@@ -1,16 +1,17 @@
 """Listing every board, then the detail queries for the rows a run will save."""
 
 import asyncio
+import copy
 import logging
+import random
+from typing import Optional
 
 import httpx
 
 from backend.models.db import Search
-from backend.scraper.ingest.source import BoardError, _error_text
+from backend.scraper.ingest.source import BoardError, DetailHalt, _error_text
 
 logger = logging.getLogger("jobnavigator.ingest")
-
-_DETAIL_CONCURRENCY = 3
 
 
 def _defer_over_budget(fresh: list, breakdown: dict, boards: dict) -> list:
@@ -29,14 +30,21 @@ def _defer_over_budget(fresh: list, breakdown: dict, boards: dict) -> list:
     return out
 
 
-def _defer_failed_details(fresh: list, breakdown: dict) -> list:
+def _defer_failed_details(
+    fresh: list, breakdown: dict, boards: Optional[dict] = None
+) -> list:
     """Drop the rows whose detail query failed and left them with no description: saved
     empty, scoring would fall back to reading the board's page, which these boards draw by
     script (Behance), so the text would be the page chrome. They are counted as `deferred`
-    and read again on the next run. A row that kept a listing text (Eluta's feed snippet) stays."""
+    and read again on the next run. A row that kept a listing text (Eluta's feed snippet)
+    stays, unless its board says that text is only a blurb (`detail_required`)."""
     out = []
     for r in fresh:
-        if r.get("detail_error") and not (r.get("description") or "").strip():
+        board = (boards or {}).get(r["source"])
+        if r.get("detail_error") and (
+            (board is not None and board.detail_required)
+            or not (r.get("description") or "").strip()
+        ):
             breakdown[r["source"]]["deferred"] = (
                 breakdown[r["source"]].get("deferred", 0) + 1
             )
@@ -74,22 +82,48 @@ async def _collect(
     return rows, breakdown
 
 
-async def _fill_details(client: httpx.AsyncClient, rows: list, boards: dict) -> None:
+async def _fill_details(
+    client: httpx.AsyncClient, rows: list, boards: dict, memo: Optional[dict] = None
+) -> None:
     """Run the board's detail query for each row that needs one. A row whose query fails
-    keeps its listing fields and gets `detail_error`."""
-    sem = asyncio.Semaphore(_DETAIL_CONCURRENCY)
+    keeps its listing fields and gets `detail_error`.
+
+    `memo` is a shared fetch's scratch space. A job page an earlier subscriber already read is
+    taken from `<board>_details` rather than requested again, and once a detail query raised
+    DetailHalt, `<board>_halt` stops every later query of that board for all subscribers.
+    Only what the page said goes in it, never what a filter decided."""
+    memo = {} if memo is None else memo
+    sems = {k: asyncio.Semaphore(b.detail_concurrency) for k, b in boards.items()}
 
     async def one(r):
-        detail = boards[r["source"]].detail
-        if detail is None:
+        key = r["source"]
+        board = boards[key]
+        if board.detail is None:
             return
-        async with sem:
+        cache = memo.setdefault(f"{key}_details", {})
+        halt = memo.setdefault(f"{key}_halt", {})
+        url = r["url"]
+        if url in cache:
+            r.update(copy.deepcopy(cache[url]))
+            return
+        async with sems[key]:
+            if halt.get("reason"):
+                r["detail_error"] = halt["reason"]
+                return
             try:
-                await detail(client, r)
+                await board.detail(client, r)
+                cache[url] = copy.deepcopy(r)
+            except DetailHalt as e:
+                if not halt.get("reason"):
+                    logger.warning(
+                        f"{key}: {e}; the remaining job pages wait for the next run"
+                    )
+                halt["reason"] = r["detail_error"] = _error_text(e)
+                return
             except Exception as e:
                 r["detail_error"] = _error_text(e)
-                logger.warning(
-                    f"{r['source']} detail failed for {r['url']}: {r['detail_error']}"
-                )
+                logger.warning(f"{key} detail failed for {url}: {r['detail_error']}")
+            if board.detail_delay:
+                await asyncio.sleep(random.uniform(*board.detail_delay))
 
     await asyncio.gather(*(one(r) for r in rows))

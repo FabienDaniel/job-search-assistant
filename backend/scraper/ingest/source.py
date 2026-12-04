@@ -12,6 +12,7 @@ from backend.countries import (
     supported_countries,
 )
 from backend.models.db import Search
+from backend.scraper._shared.dedup import make_external_id
 from backend.scraper._shared.link_kinds import _on_board
 
 MAX_RESULTS = 500  # results_wanted per board, the UI's bound
@@ -19,6 +20,12 @@ MAX_RESULTS = 500  # results_wanted per board, the UI's bound
 
 class BoardError(Exception):
     """A board failure the run history shows as is."""
+
+
+class DetailHalt(BoardError):
+    """Raised by a detail query when the board asks to be left alone (a 429 that outlived its
+    retries, a bot challenge). The board's remaining detail queries wait for the next run, and
+    under a shared fetch the later subscribers request none either."""
 
 
 @dataclass(frozen=True)
@@ -34,6 +41,18 @@ class Board:
     local_city: bool = False
     # One more rule for this board's rows: (row, search) -> why it is dropped, or None.
     check: Optional[Callable[[dict, Search], Optional[str]]] = None
+    # Detail queries in flight at once for this board, and the (low, high) seconds each one
+    # waits after its answer. Small boards ask for gentle reading.
+    detail_concurrency: int = 3
+    detail_delay: Optional[tuple] = None
+    # A row whose detail query failed waits for the next run even when its listing carried a
+    # text: the listing's text is a blurb that must not be stored as the description.
+    detail_required: bool = False
+    # The listing ignores the limit (the board publishes its whole roster in one file), so
+    # results_wanted caps the new rows a run reads instead of the listing.
+    cap_new: bool = False
+    # Last word on the Job once analysis ran, before the insert: (job, row) -> None.
+    after_analysis: Optional[Callable[..., None]] = None
 
 
 def clamp_results(value) -> int:
@@ -100,10 +119,18 @@ def make_row(**kw) -> dict:
         "ref": None,
         "apply_url": None,
         "easy_apply": False,
+        # The URL the job's id hashes, when `url` holds another link (the employer's).
+        "dedup_url": None,
     }
     base.update(kw)
     base["title"] = " ".join((base["title"] or "").split())
     return base
+
+
+def external_id(r: dict) -> str:
+    """The id dedup knows the row by. It must not change once the job page is read, so a
+    source that swaps `url` for the employer's link keeps the board's URL in `dedup_url`."""
+    return make_external_id(r["company"], r["title"], r.get("dedup_url") or r["url"])
 
 
 def too_old(r: dict, hours_old) -> Optional[str]:

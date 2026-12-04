@@ -1,0 +1,223 @@
+"""The ingest pipeline's board options: shared fetches, detail politeness and halts, rows that
+need their page, roster boards capped on new rows, a dedup URL and the after-analysis hook."""
+
+import httpx
+import pytest
+
+from backend.models.db import Job, Search
+from backend.scraper._shared.dedup import make_external_id
+from backend.scraper.ingest import details, http, pipeline
+from backend.scraper.ingest.source import Board, BoardError, DetailHalt, make_row
+from backend.scraper.targets import SharedFetch
+
+
+def _rows(n, prefix="https://board.test/jobs/"):
+    return [
+        make_row(
+            title=f"Engineer {i}",
+            company=f"Acme {i}",
+            url=f"{prefix}{i}",
+            description="blurb",
+        )
+        for i in range(n)
+    ]
+
+
+class FakeBoard:
+    """A board whose listing and detail calls are counted."""
+
+    def __init__(self, n=3, detail=True, **opts):
+        self.n = n
+        self.limits = []
+        self.pages = []
+        self.opts = opts
+        self.with_detail = detail
+
+    async def listing(self, client, search, limit):
+        self.limits.append(limit)
+        return _rows(self.n)[:limit] if not self.opts.get("cap_new") else _rows(self.n)
+
+    async def detail(self, client, row):
+        self.pages.append(row["url"])
+        row["description"] = f"Full text of {row['title']}"
+
+    def board(self, **overrides):
+        return Board(
+            "Fake",
+            self.listing,
+            self.detail if self.with_detail else None,
+            **{**self.opts, **overrides},
+        )
+
+
+@pytest.fixture
+def quiet(monkeypatch):
+    async def fake_analyze(job, db=None, arrangement=None):
+        job.work_arrangement = arrangement
+
+    monkeypatch.setattr(pipeline, "analyze_inline", fake_analyze)
+    monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
+
+
+def _search(db, **kw):
+    s = Search(
+        name="t",
+        search_mode="himalayas",
+        search_term="engineer",
+        results_wanted=kw.pop("results_wanted", 10),
+        hours_old=0,
+        company_exclude=[],
+        **kw,
+    )
+    db.add(s)
+    db.commit()
+    return s
+
+
+@pytest.mark.asyncio
+async def test_a_shared_listing_runs_once_and_each_search_keeps_its_own_count(
+    quiet, test_db
+):
+    fake = FakeBoard(n=5, detail=False)
+    boards = {"fake": fake.board()}
+    shared = SharedFetch(params={"results_wanted": 5})
+    big = _search(test_db, results_wanted=5)
+    small = _search(test_db, results_wanted=2)
+
+    res_big = await pipeline.run(big, boards, shared=shared)
+    res_small = await pipeline.run(small, boards, shared=shared)
+
+    assert fake.limits == [5]  # one listing, at the largest results_wanted
+    assert res_big["source_breakdown"]["fake"]["returned"] == 5
+    assert res_small["source_breakdown"]["fake"]["returned"] == 2
+    assert res_small["jobs_found"] == 2
+
+
+@pytest.mark.asyncio
+async def test_a_page_read_for_one_subscriber_is_not_requested_again():
+    fake = FakeBoard()
+    boards = {"fake": fake.board()}
+    memo = {}
+    async with http.http_client() as c:
+        first = [dict(r, source="fake") for r in _rows(2)]
+        await details._fill_details(c, first, boards, memo)
+        second = [dict(r, source="fake") for r in _rows(2)]
+        await details._fill_details(c, second, boards, memo)
+    assert len(fake.pages) == 2
+    assert [r["description"] for r in second] == [
+        "Full text of Engineer 0",
+        "Full text of Engineer 1",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_detail_halt_stops_the_board_for_this_run_and_later_subscribers():
+    asked = []
+
+    async def throttled(client, row):
+        asked.append(row["url"])
+        raise DetailHalt("still rate-limited (429) after retries")
+
+    boards = {"fake": Board("Fake", None, throttled, detail_concurrency=1)}
+    memo = {}
+    async with http.http_client() as c:
+        rows = [dict(r, source="fake") for r in _rows(3)]
+        await details._fill_details(c, rows, boards, memo)
+        later = [dict(r, source="fake") for r in _rows(3)]
+        await details._fill_details(c, later, boards, memo)
+    assert len(asked) == 1
+    assert all(r["detail_error"] for r in rows + later)
+    assert memo["fake_halt"]["reason"].startswith("still rate-limited")
+
+
+def test_a_required_detail_defers_a_row_that_kept_only_its_blurb():
+    rows = [
+        {"source": "roster", "description": "blurb", "detail_error": "HTTP 503"},
+        {"source": "feed", "description": "snippet", "detail_error": "HTTP 503"},
+    ]
+    boards = {
+        "roster": Board("Roster", None, detail_required=True),
+        "feed": Board("Feed", None),
+    }
+    breakdown = {"roster": {}, "feed": {}}
+    assert details._defer_failed_details(rows, breakdown, boards) == [rows[1]]
+    assert breakdown["roster"]["deferred"] == 1
+
+
+@pytest.mark.asyncio
+async def test_a_roster_board_caps_the_new_rows_it_reads_not_the_listing(
+    quiet, test_db
+):
+    fake = FakeBoard(n=6, cap_new=True)
+    search = _search(test_db, results_wanted=2)
+    res = await pipeline.run(search, {"fake": fake.board()})
+    assert res["jobs_found"] == 6  # every listed row passed the filters
+    assert len(fake.pages) == 2 and res["new_jobs"] == 2
+
+
+@pytest.mark.asyncio
+async def test_the_id_keeps_the_board_url_when_the_page_names_the_employer_link(
+    quiet, test_db
+):
+    pages = []
+
+    async def listing(client, search, limit):
+        return _rows(1)
+
+    async def detail(client, row):
+        pages.append(row["url"])
+        row["dedup_url"] = row["url"]
+        row["url"] = "https://acme.test/careers/1"
+        row["description"] = "Full text"
+
+    boards = {"fake": Board("Fake", listing, detail)}
+    search = _search(test_db)
+    await pipeline.run(search, boards)
+    await pipeline.run(search, boards)
+
+    job = test_db.query(Job).one()
+    assert job.url == "https://acme.test/careers/1"
+    assert job.external_id == make_external_id(
+        "Acme 0", "Engineer 0", "https://board.test/jobs/0"
+    )
+    assert len(pages) == 1  # the second run knows the job before reading its page
+
+
+@pytest.mark.asyncio
+async def test_after_analysis_has_the_last_word_before_the_insert(quiet, test_db):
+    seen = []
+
+    def drop_salary(job, row):
+        seen.append(row["url"])
+        job.salary_min = job.salary_max = None
+        job.salary_source = "unknown"
+
+    async def listing(client, search, limit):
+        return [dict(r, salary_min=90000) for r in _rows(1)]
+
+    boards = {"fake": Board("Fake", listing, after_analysis=drop_salary)}
+    await pipeline.run(_search(test_db), boards)
+    job = test_db.query(Job).one()
+    assert seen == ["https://board.test/jobs/0"]
+    assert (job.salary_min, job.salary_source) == (None, "unknown")
+
+
+@pytest.mark.asyncio
+async def test_get_with_retry_waits_out_a_429_then_returns_the_answer(monkeypatch):
+    waits = []
+
+    async def no_sleep(s):
+        waits.append(s)
+
+    monkeypatch.setattr(http.asyncio, "sleep", no_sleep)
+    answers = iter(
+        [httpx.Response(429, headers={"Retry-After": "7"}), httpx.Response(200)]
+    )
+    client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: next(answers)))
+    async with client:
+        resp = await http.get_with_retry(client, "https://board.test/")
+    assert resp.status_code == 200 and waits == [7.0]
+
+
+def test_a_detail_halt_is_a_board_error_shown_as_is():
+    assert issubclass(DetailHalt, BoardError)

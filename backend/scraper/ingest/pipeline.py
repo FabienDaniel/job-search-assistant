@@ -9,7 +9,6 @@ from backend.models.db import Job, Search, SessionLocal, get_existing_external_i
 from backend.scraper._shared.analysis import analyze_inline, prefetch_h1b
 from backend.scraper._shared.dedup import (
     make_content_hash,
-    make_external_id,
     mark_ignored,
 )
 from backend.scraper._shared.filters import (
@@ -27,7 +26,7 @@ from backend.scraper.ingest.details import (
 )
 from backend.scraper.ingest.filters import _rejection
 from backend.scraper.ingest.http import http_client
-from backend.scraper.ingest.source import _error_text, clamp_results
+from backend.scraper.ingest.source import _error_text, clamp_results, external_id
 from backend.scraper.ingest.store import _store
 
 logger = logging.getLogger("jobnavigator.ingest")
@@ -42,9 +41,51 @@ def _all_failed(breakdown: dict, boards: dict) -> Optional[str]:
     return None
 
 
-async def run(search: Search, boards: dict, mounts=None) -> dict:
+def _trim(rows: list, breakdown: dict, boards: dict, limit: int) -> list:
+    """A shared listing was read at the largest results_wanted among its subscribers: keep
+    this search's own first `limit` rows of each board (a `cap_new` board caps later)."""
+    out, taken = [], {}
+    for r in rows:
+        key = r["source"]
+        if not boards[key].cap_new and taken.get(key, 0) >= limit:
+            continue
+        taken[key] = taken.get(key, 0) + 1
+        out.append(r)
+    for key, n in taken.items():
+        breakdown[key]["returned"] = n
+    return out
+
+
+async def _listing(client, search: Search, boards: dict, shared) -> tuple[list, dict]:
+    """(rows, breakdown) of every board. Under a shared fetch the listing runs once for every
+    subscriber, so it reads only what the target key holds (term, place, boards), never this
+    account's filters."""
+    limit = clamp_results(search.results_wanted)
+    if shared is None:
+        return await _collect(client, search, boards, limit)
+    wanted = clamp_results(shared.params.get("results_wanted", search.results_wanted))
+    rows, breakdown = await shared.get(lambda: _collect(client, search, boards, wanted))
+    return _trim(rows, breakdown, boards, limit), breakdown
+
+
+def _cap_new(fresh: list, boards: dict, limit: int) -> list:
+    """The first `limit` new rows of each `cap_new` board; other boards' rows all stay."""
+    out, taken = [], {}
+    for r in fresh:
+        key = r["source"]
+        if boards[key].cap_new:
+            if taken.get(key, 0) >= limit:
+                continue
+            taken[key] = taken.get(key, 0) + 1
+        out.append(r)
+    return out
+
+
+async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
     """Full scrape: list → filter → details for new rows → filter by date again → save.
-    `boards` is the boards to read by key; `mounts` is what http_client takes."""
+    `boards` is the boards to read by key; `mounts` is what http_client takes. `shared` is
+    the SharedFetch of a target several accounts subscribe to (targets.py): the listing and
+    the job pages are read once for all of them, and everything after is per account."""
     start = time.time()
     breakdown = {}
     mode = search.search_mode
@@ -62,9 +103,7 @@ async def run(search: Search, boards: dict, mounts=None) -> dict:
                 )
 
             async with http_client(mounts) as client:
-                rows, breakdown = await _collect(
-                    client, search, boards, clamp_results(search.results_wanted)
-                )
+                rows, breakdown = await _listing(client, search, boards, shared)
 
                 def bump(r, field):
                     breakdown[r["source"]][field] = (
@@ -78,14 +117,14 @@ async def run(search: Search, boards: dict, mounts=None) -> dict:
                         continue
                     kept += 1
                     bump(r, "seen")
-                    if (
-                        make_external_id(r["company"], r["title"], r["url"])
-                        not in existing_ids
-                    ):
+                    if external_id(r) not in existing_ids:
                         fresh.append(r)
+                fresh = _cap_new(fresh, boards, clamp_results(search.results_wanted))
                 fresh = _defer_over_budget(fresh, breakdown, boards)
-                await _fill_details(client, fresh, boards)
-                fresh = _defer_failed_details(fresh, breakdown)
+                await _fill_details(
+                    client, fresh, boards, shared.memo if shared else None
+                )
+                fresh = _defer_failed_details(fresh, breakdown, boards)
             # Behance dates and company names arrive with the detail query.
             late = [r for r in fresh if rejected(r)]
             for r in late:
@@ -101,7 +140,7 @@ async def run(search: Search, boards: dict, mounts=None) -> dict:
             )
 
             for r in fresh:
-                ext_id = make_external_id(r["company"], r["title"], r["url"])
+                ext_id = external_id(r)
                 if ext_id in existing_ids:
                     continue
                 job = Job(
@@ -137,6 +176,9 @@ async def run(search: Search, boards: dict, mounts=None) -> dict:
                     logger.warning(
                         f"{mode} inline analysis failed for {r['title']}: {e}"
                     )
+                after = boards[r["source"]].after_analysis
+                if after is not None:
+                    after(job, r)
                 if job.h1b_jd_flag:
                     # Kept as "ignored" (as company scrapes do), so its page is read once.
                     logger.info(
