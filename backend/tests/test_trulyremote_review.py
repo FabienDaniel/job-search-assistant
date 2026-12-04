@@ -248,6 +248,27 @@ async def test_ignored_after_the_page_is_counted_and_keeps_its_description(
     assert row.status == "ignored" and row.description == "The full description."
 
 
+@pytest.mark.asyncio
+async def test_a_job_whose_page_names_no_company_is_kept_ignored(
+    monkeypatch, test_db, quiet
+):
+    """Not stored, it would be fetched again on every run."""
+    search = _search(test_db)
+    url = "https://trw.test/jobs/1"
+    requested = _serve(
+        monkeypatch,
+        [_row("Backend Engineer", url, company="")],
+        {url: _Resp(200, "# Backend Engineer\n\n## Description\n\nText.\n")},
+    )
+    r = await trulyremote.run(search)
+    test_db.expire_all()
+    assert (r["new_jobs"], r["ignored_jobs"]) == (0, 1)
+    assert test_db.query(Job).one().status == "ignored"
+
+    await trulyremote.run(search)
+    assert requested == [url], "its page is not read again"
+
+
 # ── R7: every job is remote by the board's definition ──
 
 

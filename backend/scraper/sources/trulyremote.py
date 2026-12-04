@@ -469,6 +469,12 @@ async def run(search: Search, shared=None) -> dict:
                         ignored_jobs += 1
                     continue
                 if not j["company"]:
+                    # Stored as ignored like a filtered job, so its page is not read every run.
+                    logger.info(
+                        f"trulyremote: '{j['title']}' ignored after the detail page (no company)"
+                    )
+                    if _remember_ignored(db, j, search, existing_ids):
+                        ignored_jobs += 1
                     continue
 
                 # `url` is the employer's apply link, but external_id hashes the board's job URL:
