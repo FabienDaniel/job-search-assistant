@@ -23,6 +23,7 @@ from backend.scraper._shared.analysis import analyze_inline, prefetch_h1b
 from backend.scraper._shared.dedup import make_content_hash, make_external_id
 from backend.scraper._shared.filters import (
     build_search_exclude_sets,
+    company_included,
     search_title_filters,
     title_kept,
 )
@@ -176,6 +177,8 @@ async def run(search: Search, shared=None) -> dict:
                 ok, _ = title_kept(j["title"], include_kw, exclude_kw)
                 if not ok:
                     continue
+                if not company_included(j.get("company"), search.company_filter)[0]:
+                    continue
                 company_lower = (j.get("company") or "").lower()
                 if (
                     company_lower in global_exclude_set
@@ -304,6 +307,8 @@ async def preview(search: Search, db) -> dict:
         results = []
         for j in unique:
             kept, reason = title_kept(j["title"], include_kw, exclude_kw)
+            if kept:
+                kept, reason = company_included(j.get("company"), search.company_filter)
             if kept:
                 cl = (j.get("company") or "").lower()
                 if cl in global_exclude_set:

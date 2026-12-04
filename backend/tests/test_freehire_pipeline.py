@@ -120,6 +120,47 @@ async def test_preview_applies_title_and_body_filters(monkeypatch, test_db):
     assert r["after_filter"] == 1
 
 
+@pytest.mark.asyncio
+async def test_preview_and_run_keep_only_the_companies_the_search_names(
+    monkeypatch, test_db
+):
+    import backend.scraper.sources.freehire as fh
+
+    async def fake_collect(_search):
+        return [
+            _job("Backend Engineer", "Acme", "https://a/1", slug="s1"),
+            _job("Backend Engineer", "Globex", "https://a/2", slug="s2"),
+        ]
+
+    async def noop(job, db=None, h1b_median=None):
+        pass
+
+    monkeypatch.setattr(fh, "_collect", fake_collect)
+    monkeypatch.setattr(fh, "analyze_inline", noop)
+    monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
+    search = Search(
+        name="t",
+        search_mode="freehire",
+        search_term="engineer",
+        results_wanted=10,
+        company_filter=["acme"],
+        company_exclude=[],
+    )
+    test_db.add(search)
+    test_db.commit()
+
+    r = await fh.preview(search, test_db)
+    by = {j["company"]: j for j in r["jobs"]}
+    assert by["Acme"]["kept"] is True
+    assert by["Globex"]["kept"] is False
+    assert by["Globex"]["reason"].startswith("Company filter")
+
+    res = await fh.run(search)
+    assert res["jobs_found"] == 1 and res["new_jobs"] == 1
+    test_db.expire_all()
+    assert [j.company for j in test_db.query(Job).all()] == ["Acme"]
+
+
 # ── run() save + dedup + title filter ───────────────────────────────────────
 
 
