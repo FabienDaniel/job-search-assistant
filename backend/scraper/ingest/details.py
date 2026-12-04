@@ -107,6 +107,7 @@ async def _fill_details(
             return
         cache = memo.setdefault(f"{key}_details", {})
         halt = memo.setdefault(f"{key}_halt", {})
+        misses = memo.setdefault(f"{key}_misses", {"n": 0})
         url = r["url"]
         if url in cache:
             r.update(copy.deepcopy(cache[url]))
@@ -118,6 +119,7 @@ async def _fill_details(
             try:
                 await board.detail(client, r)
                 cache[url] = copy.deepcopy(r)
+                misses["n"] = 0
             except DetailHalt as e:
                 if not halt.get("reason"):
                     logger.warning(
@@ -131,6 +133,12 @@ async def _fill_details(
             except Exception as e:
                 r["detail_error"] = _error_text(e)
                 logger.warning(f"{key} detail failed for {url}: {r['detail_error']}")
+                misses["n"] += 1
+                if board.detail_misses and misses["n"] >= board.detail_misses:
+                    halt["reason"] = (
+                        f"{misses['n']} job pages failed in a row; the rest wait for the next run"
+                    )
+                    logger.warning(f"{key}: {halt['reason']}")
             if board.detail_delay:
                 await asyncio.sleep(random.uniform(*board.detail_delay))
 

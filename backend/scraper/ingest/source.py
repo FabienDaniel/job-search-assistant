@@ -68,6 +68,10 @@ class Board:
     # The rows the title filters reject are stored as "ignored" too, so a later run skips them
     # before any filter (JobSpy's behaviour; the dashboard counts them as filtered).
     keep_rejected: bool = False
+    # After this many failed detail queries in a row the board has stopped answering (a rate
+    # limit that sends empty pages): its remaining queries wait for the next run, as after a
+    # DetailHalt. None = never.
+    detail_misses: Optional[int] = None
     # Last word on the Job once analysis ran, before the insert: (job, row) -> None.
     after_analysis: Optional[Callable[..., None]] = None
 

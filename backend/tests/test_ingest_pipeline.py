@@ -434,3 +434,20 @@ async def test_a_shared_listing_reads_the_fetch_side_values(quiet, test_db):
         _search(test_db), {"fake": Board("Fake", listing)}, shared=shared
     )
     assert asked == [(72, "t")]  # the rest is the subscriber's own
+
+
+@pytest.mark.asyncio
+async def test_a_board_stops_reading_pages_after_its_misses_in_a_row(quiet, test_db):
+    read = []
+
+    async def listing(client, search, limit):
+        return _rows(5)
+
+    async def empty_page(client, row):
+        read.append(row["url"])
+        raise ValueError("no description on the page")
+
+    board = Board("Fake", listing, empty_page, detail_concurrency=1, detail_misses=2)
+    res = await pipeline.run(_search(test_db), {"fake": board})
+    assert len(read) == 2  # the other three are stored with the listing's text
+    assert res["new_jobs"] == 5
