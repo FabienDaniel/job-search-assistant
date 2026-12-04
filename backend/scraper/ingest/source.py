@@ -62,6 +62,9 @@ class Board:
     # The listing's size comes from the board's own settings (levels.fyi's Max pages), and the
     # editor shows no Results wanted: a shared listing is not trimmed to it.
     own_size: bool = False
+    # The Job.source its jobs are stored under, when it is not the board's key (JobSpy's
+    # boards are keyed by site in the breakdown and stored as jobspy_<site>).
+    job_source: Optional[str] = None
     # Last word on the Job once analysis ran, before the insert: (job, row) -> None.
     after_analysis: Optional[Callable[..., None]] = None
 

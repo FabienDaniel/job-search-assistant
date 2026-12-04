@@ -380,3 +380,13 @@ async def test_a_board_that_sizes_its_own_listing_is_not_trimmed_when_shared(
 
     res = await pipeline.run(_search(test_db, results_wanted=2), boards, shared=shared)
     assert (res["jobs_found"], res["new_jobs"]) == (5, 5)
+
+
+@pytest.mark.asyncio
+async def test_a_board_can_name_the_source_its_jobs_are_stored_under(quiet, test_db):
+    fake = FakeBoard(n=1, detail=False)
+    boards = {"site": fake.board(job_source="vendor_site")}
+
+    res = await pipeline.run(_search(test_db), boards)
+    assert res["source_breakdown"]["site"]["new"] == 1
+    assert [j.source for j in test_db.query(Job).all()] == ["vendor_site"]

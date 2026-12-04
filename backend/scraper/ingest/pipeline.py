@@ -160,7 +160,7 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
                     title=r["title"],
                     url=r["url"],
                     apply_url=landed.get(r.get("apply_url"), r.get("apply_url")),
-                    source=r["source"],
+                    source=boards[r["source"]].job_source or r["source"],
                     search_id=search.id,
                     location=r.get("location") or None,
                     description=r.get("description") or None,
