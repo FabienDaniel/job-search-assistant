@@ -310,9 +310,9 @@ def search_key(search) -> tuple:
     if mode == "levels_fyi":
         return ("levels_fyi", target_url(search.direct_url), search.max_pages or 50)
     if mode == "freehire":
-        from backend.scraper.sources.freehire import _base_params
+        from backend.scraper.sources.freehire import query_params
 
-        return ("freehire", tuple(sorted(_base_params(search).items())))
+        return ("freehire", tuple(sorted(query_params(search).items())))
     if mode == "caribbeanjobs":
         from backend.scraper.sources.caribbeanjobs import _query_plan
 

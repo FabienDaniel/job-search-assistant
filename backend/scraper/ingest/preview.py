@@ -29,6 +29,7 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
         "mode": search.search_mode,
         "search_term": search.search_term or "",
         "location": search.location or "",
+        "direct_url": search.direct_url or "",
         "sources": list(boards),
         "results_wanted": PREVIEW_LIMIT,
     }
