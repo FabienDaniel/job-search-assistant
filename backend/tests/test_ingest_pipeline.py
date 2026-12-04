@@ -1,12 +1,14 @@
 """The ingest pipeline's board options: shared fetches, detail politeness and halts, rows that
 need their page, roster boards capped on new rows, a dedup URL and the after-analysis hook."""
 
+import json
+
 import httpx
 import pytest
 
-from backend.models.db import Job, Search
+from backend.models.db import Job, Search, Setting
 from backend.scraper._shared.dedup import make_external_id
-from backend.scraper.ingest import details, filters, http, pipeline
+from backend.scraper.ingest import details, filters, http, pipeline, preview
 from backend.scraper.ingest.source import Board, BoardError, DetailHalt, make_row
 from backend.scraper.targets import SharedFetch
 
@@ -233,3 +235,18 @@ def test_a_board_without_an_age_field_ignores_the_search_hours_old():
 
     assert why(Board("B", None)) == "Older than 24 h"
     assert why(Board("B", None, age_filter=False)) is None
+
+
+@pytest.mark.asyncio
+async def test_the_test_marks_kept_rows_whose_page_was_not_read(test_db, monkeypatch):
+    """The dashboard flags them: the body scan saw only the listing's text."""
+    test_db.add(Setting(key="body_exclusion_phrases", value=json.dumps(["no visa"])))
+    test_db.commit()
+    monkeypatch.setattr(preview, "PREVIEW_DETAIL_LIMIT", 1)
+    fake = FakeBoard(n=2)
+    search = Search(name="t", search_mode="himalayas", company_exclude=[])
+    r = await preview.preview(search, test_db, {"fake": fake.board()})
+    assert r["body_phrase_count"] == 1
+    read, unread = r["jobs"]
+    assert "body_checked" not in read
+    assert unread["body_checked"] is False

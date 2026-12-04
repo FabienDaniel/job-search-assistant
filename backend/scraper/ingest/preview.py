@@ -69,8 +69,20 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
                 if r.get("salary_max") and r["salary_max"] != r["salary_min"]:
                     salary += f" – {r['salary_max']:,}"
             desc = r.get("description") or ""
+            board = boards.get(r["source"])
+            # Kept on the listing's text alone: its job page, where a phrase may sit, was not read.
+            unread = (
+                board is not None
+                and board.detail is not None
+                and (id(r) not in sampled_ids or r.get("detail_error"))
+            )
             results.append(
                 {
+                    **(
+                        {"body_checked": False}
+                        if unread and reason is None and phrases
+                        else {}
+                    ),
                     "title": r["title"],
                     "company": r.get("company", ""),
                     "url": r["url"],
@@ -102,6 +114,7 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
             "details_sampled": len(sampled),
             "detail_limit": PREVIEW_DETAIL_LIMIT,
             "preview_note": preview_note,
+            "body_phrase_count": len(phrases),
             "raw_count": len(rows),
             "after_filter": sum(1 for x in results if x["kept"]),
             "source_breakdown": {
