@@ -45,4 +45,6 @@ def _rejection(
         and city.lower() not in (r.get("location") or "").lower()
     ):
         return f"Not in {city}"
+    if board and not board.age_filter:
+        return None
     return too_old(r, search.hours_old)

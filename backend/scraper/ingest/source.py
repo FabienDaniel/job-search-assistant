@@ -51,6 +51,9 @@ class Board:
     # The listing ignores the limit (the board publishes its whole roster in one file), so
     # results_wanted caps the new rows a run reads instead of the listing.
     cap_new: bool = False
+    # The search's Hours old applies to this board's rows. False for a board whose posting
+    # age is set elsewhere (freehire's URL), where the editor shows no Hours old field.
+    age_filter: bool = True
     # Last word on the Job once analysis ran, before the insert: (job, row) -> None.
     after_analysis: Optional[Callable[..., None]] = None
 

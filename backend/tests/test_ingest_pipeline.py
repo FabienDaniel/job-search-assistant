@@ -6,7 +6,7 @@ import pytest
 
 from backend.models.db import Job, Search
 from backend.scraper._shared.dedup import make_external_id
-from backend.scraper.ingest import details, http, pipeline
+from backend.scraper.ingest import details, filters, http, pipeline
 from backend.scraper.ingest.source import Board, BoardError, DetailHalt, make_row
 from backend.scraper.targets import SharedFetch
 
@@ -221,3 +221,15 @@ async def test_get_with_retry_waits_out_a_429_then_returns_the_answer(monkeypatc
 
 def test_a_detail_halt_is_a_board_error_shown_as_is():
     assert issubclass(DetailHalt, BoardError)
+
+
+def test_a_board_without_an_age_field_ignores_the_search_hours_old():
+    """freehire takes posting age from its URL: the hidden default of 24 h must not apply."""
+    old = dict(make_row(title="Engineer", posted="2020-01-01T00:00:00Z"), source="b")
+    search = Search(hours_old=24, company_filter=[])
+
+    def why(board):
+        return filters._rejection(old, search, {"b": board}, [], [], set(), set())
+
+    assert why(Board("B", None)) == "Older than 24 h"
+    assert why(Board("B", None, age_filter=False)) is None
