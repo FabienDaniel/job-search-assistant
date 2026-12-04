@@ -28,6 +28,11 @@ class DetailHalt(BoardError):
     under a shared fetch the later subscribers request none either."""
 
 
+class PageGone(BoardError):
+    """Raised by a detail query when the job page is gone (404, 410): the posting closed.
+    The row waits for the next run like any failed page, but the log stays quiet."""
+
+
 @dataclass(frozen=True)
 class Board:
     label: str

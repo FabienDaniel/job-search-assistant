@@ -9,7 +9,12 @@ from typing import Optional
 import httpx
 
 from backend.models.db import Search
-from backend.scraper.ingest.source import BoardError, DetailHalt, _error_text
+from backend.scraper.ingest.source import (
+    BoardError,
+    DetailHalt,
+    PageGone,
+    _error_text,
+)
 
 logger = logging.getLogger("jobnavigator.ingest")
 
@@ -120,6 +125,9 @@ async def _fill_details(
                     )
                 halt["reason"] = r["detail_error"] = _error_text(e)
                 return
+            except PageGone as e:
+                r["detail_error"] = _error_text(e)
+                logger.debug(f"{key} job page gone: {url} ({e})")
             except Exception as e:
                 r["detail_error"] = _error_text(e)
                 logger.warning(f"{key} detail failed for {url}: {r['detail_error']}")

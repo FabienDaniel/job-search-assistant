@@ -9,7 +9,13 @@ import pytest
 from backend.models.db import Job, Search, Setting
 from backend.scraper._shared.dedup import make_external_id
 from backend.scraper.ingest import details, filters, http, pipeline, preview
-from backend.scraper.ingest.source import Board, BoardError, DetailHalt, make_row
+from backend.scraper.ingest.source import (
+    Board,
+    BoardError,
+    DetailHalt,
+    PageGone,
+    make_row,
+)
 from backend.scraper.targets import SharedFetch
 
 
@@ -288,3 +294,18 @@ async def test_the_test_config_names_a_roster_boards_cap_on_new_jobs(test_db):
     assert r["config"]["results_wanted"] == 7
     r = await preview.preview(search, test_db, {"fake": FakeBoard(n=1).board()})
     assert r["config"]["results_wanted"] == preview.PREVIEW_LIMIT
+
+
+@pytest.mark.asyncio
+async def test_a_gone_page_waits_like_a_failed_one_without_a_warning(caplog):
+    async def gone(client, row):
+        raise PageGone("HTTP 404")
+
+    rows = [dict(r, source="fake") for r in _rows(1)]
+    boards = {"fake": Board("Fake", None, gone, detail_required=True)}
+    with caplog.at_level("DEBUG", logger="jobnavigator.ingest"):
+        async with http.http_client() as c:
+            await details._fill_details(c, rows, boards)
+    assert rows[0]["detail_error"] == "HTTP 404"
+    assert details._defer_failed_details(rows, {"fake": {}}, boards) == []
+    assert not [rec for rec in caplog.records if rec.levelname != "DEBUG"]
