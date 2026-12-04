@@ -103,7 +103,7 @@ Sources come in two kinds:
 - **On the ingest pipeline:** creative, himalayas, eluta, freehire, trulyremote and caribbeanjobs. They only describe their boards (how to list, how to read a job page, their own rules) and hand them to `ingest/`, which filters, dedups, saves and builds the Test report. See "The ingest pipeline" below.
 - **Hand-written:** the others carry their own run and preview loops.
 
-A source on the pipeline is a package. `parse.py` turns the board's payloads into rows and holds no I/O, so it is the most tested part. `fetch.py` does the network reads. `__init__.py` declares the `Board` and the two entry points. himalayas, eluta and creative are still single modules of the same shape.
+A source on the pipeline is a package. `parse.py` turns the board's payloads into rows and holds no I/O, so it is the most tested part. `fetch.py` does the network reads. `__init__.py` declares the `Board` and the two entry points. creative reads six boards, so it has one module per board (`behance.py`, `hollylist.py`...) instead, with their shared helpers in `common.py` and `jsonld.py`.
 
 | Module | Notes |
 |---|---|
@@ -116,7 +116,7 @@ A source on the pipeline is a package. `parse.py` turns the board's payloads int
 | `apify.py` | Presets in `PRESETS`. Each run is capped by `maxItems`, a USD charge cap and a 15 minute timeout. Filtered rows are not stored. |
 | `caribbeanjobs/` | Pipeline. One search-page query per comma-separated keyword, merged. A Cloudflare challenge fails the listing with its own message and stops the job pages like a persistent 429. A salary that is not USD per year stays in the description. |
 | `trulyremote/` | Pipeline. One roster (`llms-full.txt`, cached in-process for as long as Cache-Control allows) and one `.md` page per new job. `url` holds the employer link while the id hashes the board URL (`dedup_url`). |
-| `creative.py`, `himalayas.py`, `eluta.py` | Pipeline. Each board is a `Board`. creative picks its boards from `sources`. |
+| `creative/`, `himalayas/`, `eluta/` | Pipeline. Each board is a `Board`. creative picks its boards from `sources`. |
 | `company_pages.py` | Company career pages. See the next section. |
 
 ## Company career pages and ATS handlers
