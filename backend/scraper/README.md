@@ -100,7 +100,7 @@ Every search source exposes `async run(search, ...) -> dict` returning at least 
 
 Sources come in two kinds:
 
-- **On the ingest pipeline:** creative, himalayas, eluta, freehire, trulyremote, caribbeanjobs, apify and jobright. They only describe their boards (how to list, how to read a job page, their own rules) and hand them to `ingest/`, which filters, dedups, saves and builds the Test report. See "The ingest pipeline" below.
+- **On the ingest pipeline:** creative, himalayas, eluta, freehire, trulyremote, caribbeanjobs, apify, jobright and levelsfyi. They only describe their boards (how to list, how to read a job page, their own rules) and hand them to `ingest/`, which filters, dedups, saves and builds the Test report. See "The ingest pipeline" below.
 - **Hand-written:** the others carry their own run and preview loops.
 
 A source on the pipeline is a package. `parse.py` turns the board's payloads into rows and holds no I/O, so it is the most tested part. `fetch.py` does the network reads. `__init__.py` declares the `Board` and the two entry points. creative reads six boards, so it has one module per board (`behance.py`, `hollylist.py`...) instead, with their shared helpers in `common.py` and `jsonld.py`.
@@ -108,7 +108,7 @@ A source on the pipeline is a package. `parse.py` turns the board's payloads int
 | Module | Notes |
 |---|---|
 | `jobspy.py` | Runs `scrape_jobs` in a worker thread. Known block messages for ZipRecruiter and Google. Fills LinkedIn descriptions through `_shared/employer_text`. Rejected rows are stored as `ignored`. |
-| `levelsfyi.py` | Playwright, because the site's API responses are encrypted. Retries on zero results. Job text comes from `_shared/levels_jobs`. |
+| `levelsfyi/` | Pipeline. Playwright, because the site's API responses are encrypted. The listing reads the search URL's pages, then every listed job's page in the same browser, and retries on zero results. Its size is the search's Max pages (`own_size`). `url` is the employer's application link, and a job stored under its levels.fyi page is still known (`alt_url`). The company's own title rules are a board check. Job data comes from `_shared/levels_jobs`. |
 | `linkedin_personal.py` | The account's recommended and top-applicant collections. Human-like delays, session-expiry and rate-limit errors. |
 | `linkedin_extension.py` | No `run()`. `enrich(ids)` reads LinkedIn's Voyager API from a logged-in Playwright page. Progress is kept in memory per account for `GET /api/jobs/linkedin-import/progress`. |
 | `jobright/` | Pipeline. Logs in with the account's credentials. A search term reads the search page's first 20 jobs, otherwise the recommendations come in pages of 20 with a 7 s delay. Its job-page step replaces Jobright's AI summary with the employer's own text when it can. `url` is the employer link, and a job stored under its Jobright page is still known (`alt_url`). Jobright's match score and Require salary are board checks. |
@@ -164,6 +164,7 @@ A `Board` needs a label and `listing(client, search, limit)`. Everything else is
 - A detail query raises `DetailHalt` when the board asks to be left alone (the board's other pages wait for the next run, for every subscriber), and `PageGone` for a closed posting (the row waits, quietly). Any other exception defers the row too.
 - `check(row, search)` adds a board-only rule. `local_city` drops rows outside the search's city. `age_filter=False` turns off Hours old for a board whose editor has none.
 - `cap_new` is for a board that lists its whole roster: `results_wanted` caps the new jobs read, not the listing.
+- `own_size` is for a board whose listing is sized by its own settings (levels.fyi's Max pages): `results_wanted` caps nothing, even under a shared fetch.
 - `after_analysis(job, row)` has the last word before the insert.
 - A row's `dedup_url` keeps the job's id when `url` is swapped for the employer's link after the page is read.
 - A row's `alt_url` names a second URL the job may already be stored under. The row counts as known when either id is stored.
