@@ -1,6 +1,7 @@
 """LinkedIn salary text. No I/O."""
 
-import re
+from backend.analyzer.salary_extractor import is_non_annual
+from backend.scraper.ingest.salary import dollar_range
 
 
 def _parse_salary_text(text: str) -> dict:
@@ -10,27 +11,9 @@ def _parse_salary_text(text: str) -> dict:
         return result
 
     text = text.strip()
-    # "$45/hr" or "$8K/mo" is not a yearly figure (the bare-number rule below would read
-    # $45 as $45K); keep it as text only.
-    from backend.analyzer.salary_extractor import is_non_annual
-
-    if is_non_annual(text):
+    low, high = dollar_range(text)
+    # "$45/hr" or "$8K/mo" has no yearly figure but is still shown as text.
+    if low is not None or is_non_annual(text):
         result["salary_text"] = text
-        return result
-    # Match $120K, $120,000, $120000, $120.5K etc.
-    amounts = []
-    for m in re.finditer(r"\$([\d,]+(?:\.\d+)?)\s*([Kk])?", text):
-        num = float(m.group(1).replace(",", ""))
-        if m.group(2):  # K suffix
-            num *= 1000
-        elif num < 1000:
-            # Bare number under 1000 is likely in thousands (e.g. "$120" meaning $120K)
-            num *= 1000
-        amounts.append(int(num))
-
-    if amounts:
-        result["salary_text"] = text
-        result["salary_min"] = amounts[0]
-        if len(amounts) >= 2:
-            result["salary_max"] = amounts[-1]
+    result["salary_min"], result["salary_max"] = low, high
     return result
