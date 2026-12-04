@@ -10,7 +10,7 @@ Every job gets a `link_kind`:
 - `easy_apply`: a board listing known to have no employer link at all, applied to on the board itself:
   LinkedIn Easy Apply (found by the LinkedIn lookup), a levels.fyi job whose page data names no
   apply link (levels_jobs.py), and Behance, Hollylist and Wana Create postings with no employer link
-  (creative.py). Kept when the links alone would say `board`. The dashboard shows it as Direct.
+  (sources/creative/). Kept when the links alone would say `board`. The dashboard shows it as Direct.
 
 A host not in `BOARD_HOSTS` counts as the company's own site: a board found in the data that is
 missing from the list is added to it.

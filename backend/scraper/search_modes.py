@@ -36,7 +36,7 @@ CREATIVE_BOARDS = (
     "dribbble",
     "artstation",
     "workwithindies",
-)  # sources/creative.py BOARDS
+)  # sources/creative/__init__.py BOARDS
 # `sources` kind -> (allowed values, what they are called in an error)
 _BOARD_LISTS = {
     "jobspy": (JOBSPY_BOARDS, "JobSpy boards"),

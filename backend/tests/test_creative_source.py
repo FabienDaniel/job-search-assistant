@@ -11,6 +11,13 @@ from backend.models.db import Job, Search, Setting
 from backend.scraper import search_modes as M
 from backend.scraper.ingest import details, filters, pipeline, preview, source
 from backend.scraper.sources import creative
+from backend.scraper.sources.creative import artstation as cre_artstation
+from backend.scraper.sources.creative import behance as cre_behance
+from backend.scraper.sources.creative import dribbble as cre_dribbble
+from backend.scraper.sources.creative import hollylist as cre_hollylist
+from backend.scraper.sources.creative import jsonld as cre_jsonld
+from backend.scraper.sources.creative import wanacreate as cre_wanacreate
+from backend.scraper.sources.creative import workwithindies as cre_workwithindies
 
 
 def _search(**kw):
@@ -207,7 +214,7 @@ async def test_behance_passes_the_cookie_challenge_and_sends_the_same_token_twic
 ):
     sites.behance_pages[2] = [sites.be_node(3)]
     async with pipeline.http_client() as c:
-        rows = await creative._behance_list(c, _search(is_remote=True), 10)
+        rows = await cre_behance._behance_list(c, _search(is_remote=True), 10)
     assert [r["title"] for r in rows] == [
         "Illustrator 1",
         "Illustrator 2",
@@ -231,7 +238,7 @@ async def test_behance_stops_at_the_limit(sites):
         p: [sites.be_node(p * 10 + i) for i in range(50)] for p in (1, 2, 3)
     }
     async with pipeline.http_client() as c:
-        rows = await creative._behance_list(c, _search(), 60)
+        rows = await cre_behance._behance_list(c, _search(), 60)
     assert len(rows) == 60 and len(sites.to("www.behance.net", "/v3/graphql")) == 2
     assert "filter" not in sites.to("www.behance.net", "/v3/graphql")[0][2]["variables"]
 
@@ -241,7 +248,7 @@ async def test_behance_details_fill_text_date_and_usd_salary_and_drop_masked_fie
     sites,
 ):
     async with pipeline.http_client() as c:
-        rows = await creative._behance_list(c, _search(), 10)
+        rows = await cre_behance._behance_list(c, _search(), 10)
         for r in rows:
             r["source"] = "behance"  # _collect sets it
         await details._fill_details(c, rows, creative.BOARDS)
@@ -275,7 +282,7 @@ async def test_hollylist_drops_members_only_and_merges_both_markets_newest_first
     ]
     sites.holly["europe"] = [_holly(3, market="europe", added="2026-10-22T10:00:00Z")]
     async with pipeline.http_client() as c:
-        rows = await creative._hollylist_list(
+        rows = await cre_hollylist._hollylist_list(
             c, _search(location="London, UK", is_remote=True), 10
         )
     assert [r["title"] for r in rows] == ["Animator 3", "Animator 1"]
@@ -296,7 +303,7 @@ async def test_hollylist_drops_members_only_and_merges_both_markets_newest_first
 async def test_hollylist_pages_by_one_hundred(sites):
     sites.holly[None] = [_holly(i) for i in range(150)]
     async with pipeline.http_client() as c:
-        rows = await creative._hollylist_market(c, _search(), None, 500)
+        rows = await cre_hollylist._hollylist_market(c, _search(), None, 500)
     assert len(rows) == 150
     assert [c[2]["variables"]["skip"] for c in sites.to("www.hollylist.com")] == [
         0,
@@ -305,20 +312,22 @@ async def test_hollylist_pages_by_one_hundred(sites):
 
 
 def test_wana_filter_maps_remote_city_and_age(monkeypatch):
-    monkeypatch.setattr(creative.time, "time", lambda: 1_000_000)
+    monkeypatch.setattr(cre_wanacreate.time, "time", lambda: 1_000_000)
     assert (
-        creative._wana_filter(_search(is_remote=True, location="London", hours_old=24))
+        cre_wanacreate._wana_filter(
+            _search(is_remote=True, location="London", hours_old=24)
+        )
         == "workType:=REMOTE && createdAt_ts:>913600"
     )
     assert (
-        creative._wana_filter(_search(location="Los Angeles, CA"))
+        cre_wanacreate._wana_filter(_search(location="Los Angeles, CA"))
         == "location.city:=`Los Angeles`"
     )
-    assert creative._wana_filter(_search()) == ""
+    assert cre_wanacreate._wana_filter(_search()) == ""
 
 
 def test_wana_row_prefers_the_original_posting_url():
-    copied = creative._wana_row(
+    copied = cre_wanacreate._wana_row(
         {
             "id": "a1",
             "title": "Pixel Artist",
@@ -342,7 +351,7 @@ def test_wana_row_prefers_the_original_posting_url():
         "Draw",
     )
     assert (copied["salary_min"], copied["salary_max"]) == (60000, 80000)
-    own = creative._wana_row(
+    own = cre_wanacreate._wana_row(
         {
             "id": "a2",
             "title": "Muralist",
@@ -376,14 +385,14 @@ NOW_RSS = "Mon, 26 Oct 2026 13:56:27 -0500"
 def test_fix_escapes_keeps_valid_escapes_and_doubles_the_rest():
     raw = r'{"d": "target=\_blank \_x \n \"q\" \u00e9"}'
     assert (
-        json.loads(creative._fix_escapes(raw), strict=False)["d"]
+        json.loads(cre_jsonld._fix_escapes(raw), strict=False)["d"]
         == 'target=\_blank \_x \n "q" é'
     )
 
 
 def test_jobposting_ld_reads_a_block_with_invalid_escapes():
     page = '<script type="application/ld+json">{"@type": "JobPosting", "description": "&lt;a target=\_blank&gt;x"}</script>'
-    assert creative._jobposting_ld(page)["description"] == "&lt;a target=\_blank&gt;x"
+    assert cre_jsonld._jobposting_ld(page)["description"] == "&lt;a target=\_blank&gt;x"
 
 
 @pytest.mark.asyncio
@@ -409,7 +418,7 @@ async def test_dribbble_parses_the_feed_title_and_reads_the_page(sites):
         }
     )
     async with pipeline.http_client() as c:
-        rows = await creative._dribbble_list(
+        rows = await cre_dribbble._dribbble_list(
             c, _search(search_term="motion designer"), 10
         )
         for r in rows:
@@ -450,7 +459,7 @@ async def test_artstation_sends_remote_and_maps_localities(sites):
         ]
     }
     async with pipeline.http_client() as c:
-        rows = await creative._artstation_list(
+        rows = await cre_artstation._artstation_list(
             c, _search(search_term="artist", is_remote=True), 10
         )
     r = rows[0]
@@ -487,7 +496,7 @@ async def test_work_with_indies_reads_the_feed_and_time_zone_bands_are_remote(si
         ]
     )
     async with pipeline.http_client() as c:
-        rows = await creative._wwi_list(c, _search(), 10)
+        rows = await cre_workwithindies._wwi_list(c, _search(), 10)
     assert [(r["title"], r["company"], r["arrangement"]) for r in rows] == [
         ("Content Creator", "3Guns", "remote"),
         ("3D Environment Artist", "lightconstruct", "remote"),
@@ -737,7 +746,7 @@ async def test_run_drops_rows_whose_detail_date_is_too_old(
     test_db.add(search)
     test_db.commit()
     sites.behance_pages = {1: [sites.be_node(1)]}
-    real = creative._behance_detail
+    real = cre_behance._behance_detail
 
     async def stale(client, row):
         await real(client, row)
@@ -746,7 +755,7 @@ async def test_run_drops_rows_whose_detail_date_is_too_old(
     monkeypatch.setitem(
         creative.BOARDS,
         "behance",
-        creative.Board("Behance", creative._behance_list, stale),
+        creative.Board("Behance", cre_behance._behance_list, stale),
     )
 
     res = await creative.run(search)
@@ -775,7 +784,7 @@ async def test_a_row_dropped_after_its_page_is_kept_ignored_and_not_read_again(
     test_db.add(search)
     test_db.commit()
     sites.behance_pages = {1: [sites.be_node(1)]}
-    real = creative._behance_detail
+    real = cre_behance._behance_detail
 
     async def stale(client, row):
         await real(client, row)
@@ -784,7 +793,7 @@ async def test_a_row_dropped_after_its_page_is_kept_ignored_and_not_read_again(
     monkeypatch.setitem(
         creative.BOARDS,
         "behance",
-        creative.Board("Behance", creative._behance_list, stale),
+        creative.Board("Behance", cre_behance._behance_list, stale),
     )
 
     res = await creative.run(search)

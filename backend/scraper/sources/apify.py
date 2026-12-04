@@ -489,7 +489,7 @@ PRESETS = {
         _parse_glassdoor,
         0.40,
     ),
-    # Fallbacks for the creative mode's own Behance and Hollylist clients (sources/creative.py).
+    # Fallbacks for the creative mode's own Behance and Hollylist clients (sources/creative/).
     "apify_behance": Preset(
         "piotrv1001/behance-jobs-scraper",
         "Behance",
