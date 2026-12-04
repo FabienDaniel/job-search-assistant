@@ -27,7 +27,7 @@ backend/scraper/
 | `POST /api/scrape/company/{id}` (`main.py`) | `company_pages.scrape_single_career_page` + `record_company_scrape_log` | One company |
 | `POST /api/searches/{id}/test` | `sources.<module>.preview(search, db)` | Dry run for the Test button. Writes no jobs |
 | `POST /api/companies/{id}/test-scrape` (`api/routes_companies.py`) | `company_pages.preview(company, db)` | Dry run of a company. Writes no jobs |
-| `POST /api/jobs/linkedin-import` (`api/routes_jobs.py`) | `sources.linkedin_extension.enrich` | LinkedIn job ids pushed by the Chrome extension |
+| `POST /api/jobs/linkedin-import` (`api/routes_jobs.py`) | `sources.linkedin.extension.enrich` | LinkedIn job ids pushed by the Chrome extension |
 
 `orchestrator.run_search(search)` dispatches one search to its source module. `orchestrator.run_company(company)` does the same for one company.
 
@@ -66,7 +66,7 @@ Details that matter:
 |---|---|---|---|---|
 | `keyword` | `jobspy` | yes | python-jobspy library over LinkedIn, Indeed, ZipRecruiter, Google, Glassdoor, Bayt, Naukri, BDJobs | |
 | `levels_fyi` | `levelsfyi` | yes | Playwright on levels.fyi | URL |
-| `linkedin_personal` | `linkedin_personal` | no, own session | Playwright with the account's LinkedIn cookies | |
+| `linkedin_personal` | `linkedin.personal` | no, own session | Playwright with the account's LinkedIn cookies | |
 | `jobright` | `jobright` | no, own session | Jobright REST API with the account's login | |
 | `freehire` | `freehire` | yes | freehire.me REST API through `ingest/` | term or URL |
 | `freework` | `freework` | no | free-work.com JSON API through `_shared/job_boards.py`, French locale only | term |
@@ -109,8 +109,7 @@ A source on the pipeline is a package. `parse.py` turns the board's payloads int
 |---|---|
 | `jobspy.py` | Runs `scrape_jobs` in a worker thread. Known block messages for ZipRecruiter and Google. Fills LinkedIn descriptions through `_shared/employer_text`. Rejected rows are stored as `ignored`. |
 | `levelsfyi/` | Pipeline. Playwright, because the site's API responses are encrypted. The listing reads the search URL's pages, then every listed job's page in the same browser, and retries on zero results. Its size is the search's Max pages (`own_size`). `url` is the employer's application link, and a job stored under its levels.fyi page is still known (`alt_url`). The company's own title rules are a board check. Job data comes from `_shared/levels_jobs`. |
-| `linkedin_personal.py` | The account's recommended and top-applicant collections. Human-like delays, session-expiry and rate-limit errors. |
-| `linkedin_extension.py` | No `run()`. `enrich(ids)` reads LinkedIn's Voyager API from a logged-in Playwright page. Progress is kept in memory per account for `GET /api/jobs/linkedin-import/progress`. |
+| `linkedin/` | Everything that reads LinkedIn with an account's own session. `personal.py` is the LinkedIn Personal mode: the account's recommended and top-applicant collections (`collections.py`), then each kept job's employer link (`apply_urls.py`), with human-like delays, session-expiry and rate-limit errors. `extension.py` has no `run()`: `enrich(ids)` reads LinkedIn's Voyager API from a logged-in Playwright page, with progress kept in memory per account for `GET /api/jobs/linkedin-import/progress`. `session.py` signs the main or mock account in through Playwright, relays LinkedIn's emailed PIN and saves the cookie jar the others read (also the CLI `python -m backend.refresh_linkedin_session`). `lookup.py` finds the employer link of LinkedIn listings through the mock account's session, never the user's own, after every scrape. `browser.py` holds the cookies, the browser and sign-in they share. |
 | `jobright/` | Pipeline. Logs in with the account's credentials. A search term reads the search page's first 20 jobs, otherwise the recommendations come in pages of 20 with a 7 s delay. Its job-page step replaces Jobright's AI summary with the employer's own text when it can. `url` is the employer link, and a job stored under its Jobright page is still known (`alt_url`). Jobright's match score and Require salary are board checks. |
 | `freehire/` | Pipeline. Open API: descriptions and employer links come in the search response, so there is no job-page read. Posting age comes from the URL, so the board turns off Hours old. |
 | `apify/` | Pipeline. Each preset in `presets.PRESETS` is a board whose listing runs its actor (`fetch.listing_for`), capped by `maxItems`, a USD charge cap and a 15 minute timeout. The actors apply Hours old themselves, so the boards turn the pipeline's age check off. |
@@ -212,8 +211,6 @@ One posting reaches the app through many links: the company's board, LinkedIn, J
 | `_shared/errors.py` | `BoardNotFoundError` and `raise_if_board_gone` |
 | `_shared/employer_text.py` | Replaces a board's summary with the employer's own description |
 | `_shared/levels_jobs.py` | Reads a levels.fyi job from its page's `__NEXT_DATA__` |
-| `_shared/linkedin_session.py` | Signs the main or mock LinkedIn account in through Playwright, relays LinkedIn's emailed PIN, and saves the cookie jar the LinkedIn sources read. Also the CLI `python -m backend.refresh_linkedin_session` |
-| `_shared/linkedin_lookup.py` | Finds the employer link of LinkedIn listings through the mock account's session, never the user's own. Runs after every scrape. |
 
 ## Extending
 
@@ -244,4 +241,4 @@ These are places where scraping logic lives outside this package, or where the p
 - **Posting-URL parsing in a route.** `api/routes_applications.extract_posting` and its helpers (`_company_from_url`, `_known_posting`) read a posting's title and company from its URL inside the API layer.
 - **LinkedIn cookie paths.** The per-account jar and PIN file paths (`linkedin_*_cookies`, `linkedin_pin_file`) live in `accounts/credentials.py` with the other per-account credential paths.
 - **Smaller items.** `backend/countries.py` is the Indeed and JobSpy country vocabulary. `main.trigger_backfill_descriptions` loops over the private `_fetch_job_description`. Scrape summaries and health rules are in `scheduler.py` (`_format_scrape_summary`, `check_scrape_health`). `models/db.get_existing_external_ids` is only used by sources. `targets.now_utc` has no callers.
-- **Scoring from inside the scraper.** `orchestrator`, `company_pages` and `linkedin_extension` call `analyzer.cv_scorer.analyze_unscored_jobs` themselves rather than leaving it to the caller.
+- **Scoring from inside the scraper.** `orchestrator`, `company_pages` and `linkedin.extension` call `analyzer.cv_scorer.analyze_unscored_jobs` themselves rather than leaving it to the caller.
