@@ -538,9 +538,10 @@ def test_trulyremote_short_period_usd_is_text_only(text):
     ],
 )
 def test_caribbeanjobs_short_period_usd_is_text_only(text):
+    from backend.scraper.ingest.salary import amount_range
     from backend.scraper.sources.caribbeanjobs import parse as cj_parse
 
-    lo, hi = cj_parse._parse_salary(text)
+    lo, hi = amount_range(text)
     j = {
         "salary_min": lo,
         "salary_max": hi,

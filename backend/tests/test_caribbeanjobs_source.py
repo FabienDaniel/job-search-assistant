@@ -110,13 +110,6 @@ def test_clean_url_strips_the_tracking_query():
     assert cj_parse._clean_url("") == ""
 
 
-def test_parse_salary_reads_a_range_or_a_single_value():
-    assert cj_parse._parse_salary("85000 - 95000") == (85000, 95000)
-    assert cj_parse._parse_salary("TTD 120,000") == (120000, None)
-    assert cj_parse._parse_salary("Competitive") == (None, None)
-    assert cj_parse._parse_salary("") == (None, None)
-
-
 def test_parse_listing_date():
     assert cj_parse._parse_listing_date("Updated 18/09/2026") == "2026-09-18"
     assert cj_parse._parse_listing_date("Updated soon") is None
@@ -163,6 +156,16 @@ def test_parse_card_tolerates_a_missing_salary_and_location():
         </div></div>""")
     assert j["title"] == "Role" and j["company"] == "Co"
     assert j["location"] == "" and j["salary_min"] is None and j["posted"] is None
+
+
+def test_parse_card_reads_a_salary_written_in_thousands():
+    j = _card("""
+        <div class="job-result"><div class="job-result-title">
+          <h2><a href="/X-Job-1.aspx">Role</a></h2><h3><a href="/c">Co</a></h3>
+        </div><ul class="job-overview">
+          <li class="salary">USD 85K - 95.5K</li>
+        </ul></div>""")
+    assert (j["salary_min"], j["salary_max"]) == (85000, 95500)
 
 
 def test_parse_detail_prefers_json_ld():

@@ -8,6 +8,7 @@ from urllib.parse import parse_qsl, urljoin, urlparse
 
 from backend.analyzer import salary_extractor
 from backend.models.db import Search
+from backend.scraper.ingest.salary import amount_range
 from backend.scraper.ingest.source import make_row
 
 BASE = "https://www.caribbeanjobs.com"
@@ -76,19 +77,6 @@ def _clean_url(href: str) -> str:
     return f"{BASE}{parsed.path}"
 
 
-def _parse_salary(text: str) -> tuple[int | None, int | None]:
-    """Pull the first one or two integers out of a salary string like `85000 - 95000`."""
-    if not text:
-        return None, None
-    nums = [int(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", text)]
-    nums = [n for n in nums if n >= 1000]  # ignore stray small numbers in prose
-    if not nums:
-        return None, None
-    if len(nums) == 1:
-        return nums[0], None
-    return min(nums[0], nums[1]), max(nums[0], nums[1])
-
-
 # The board's salaries are in the local currency of each island (TTD, JMD, BBD, KYD, …) or
 # in USD, and a bare "$" is usually local dollars. `Job` has no currency column, so only a
 # salary that is explicitly USD and annual becomes salary_min/max; any other is kept as text.
@@ -150,7 +138,7 @@ def _parse_card(card) -> dict:
     upd = card.select_one("ul.job-overview li.updated-time")
     desc = card.select_one('p[itemprop="description"]')
     sal_text = _text(sal)
-    sal_min, sal_max = _parse_salary(sal_text)
+    sal_min, sal_max = amount_range(sal_text)
     return {
         "title": _text(title_a),
         "company": _text(company_a),
@@ -227,12 +215,12 @@ def _parse_detail(html: str, fallback: dict) -> dict:
         ) or {}
         if not isinstance(value, dict):
             value = {"minValue": value}
-        sal_min, sal_max = _parse_salary(str(value.get("minValue") or ""))
+        sal_min, sal_max = amount_range(str(value.get("minValue") or ""))
         if sal_min is None:
-            sal_min, sal_max = _parse_salary(str(value.get("maxValue") or ""))
+            sal_min, sal_max = amount_range(str(value.get("maxValue") or ""))
         elif sal_max is None:
             # schema.org proper: minValue and maxValue as two separate amounts
-            top, _ = _parse_salary(str(value.get("maxValue") or ""))
+            top, _ = amount_range(str(value.get("maxValue") or ""))
             if top and top > sal_min:
                 sal_max = top
         if sal_min:
@@ -281,7 +269,7 @@ def _parse_detail(html: str, fallback: dict) -> dict:
         sal_node = soup.select_one("ul.job-overview li.salary")
         if sal_node:
             sal_text = _text(sal_node)
-            out["salary_min"], out["salary_max"] = _parse_salary(sal_text)
+            out["salary_min"], out["salary_max"] = amount_range(sal_text)
             out["salary_currency"] = _currency_of(sal_text)
             out["salary_unit"] = _unit_of(sal_text)
     return out
