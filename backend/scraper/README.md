@@ -85,7 +85,7 @@ The `SearchMode` flags are documented on the dataclass. `config_error(search)` g
 `targets.py` lets several accounts with identical searches or companies share one fetch. Read its module docstring for the key of each mode.
 
 - A target is a group of searches or companies with the same key (`search_key`, `company_key`). Modes that read an account's own session or bill an account get a key with the search id, so they are never shared.
-- `SharedFetch` holds one fetch. The first subscriber fetches through `shared.get(fn)`, or `shared.get_sync(fn)` from JobSpy's worker thread. Later subscribers get a deep copy, so one account's ingest cannot change what the next account sees.
+- `SharedFetch` holds one fetch. The first subscriber fetches through `shared.get(fn)`, or `shared.get_sync(fn)` from a worker thread. Later subscribers get a deep copy, so one account's ingest cannot change what the next account sees.
 - `SharedFetch.params` holds the largest `fetch_params` among subscribers (for example `results_wanted`). Each account trims its own copy.
 - `SharedFetch.memo` caches raw follow-up pages that are the same for everyone (detail pages, the `<source>_halt` throttle flag).
 - `shared_fetch_for` keeps fetches for `REUSE_SECONDS` (10 minutes), so another run in that window reuses the result.
@@ -100,14 +100,14 @@ Every search source exposes `async run(search, ...) -> dict` returning at least 
 
 Sources come in two kinds:
 
-- **On the ingest pipeline:** creative, himalayas, eluta, freehire, trulyremote, caribbeanjobs, apify, jobright and levelsfyi. They only describe their boards (how to list, how to read a job page, their own rules) and hand them to `ingest/`, which filters, dedups, saves and builds the Test report. See "The ingest pipeline" below.
+- **On the ingest pipeline:** jobspy, creative, himalayas, eluta, freehire, trulyremote, caribbeanjobs, apify, jobright and levelsfyi. They only describe their boards (how to list, how to read a job page, their own rules) and hand them to `ingest/`, which filters, dedups, saves and builds the Test report. See "The ingest pipeline" below.
 - **Hand-written:** the others carry their own run and preview loops.
 
 A source on the pipeline is a package. `parse.py` turns the board's payloads into rows and holds no I/O, so it is the most tested part. `fetch.py` does the network reads. `__init__.py` declares the `Board` and the two entry points. creative reads six boards, so it has one module per board (`behance.py`, `hollylist.py`...) instead, with their shared helpers in `common.py` and `jsonld.py`.
 
 | Module | Notes |
 |---|---|
-| `jobspy.py` | Runs `scrape_jobs` in a worker thread. Known block messages for ZipRecruiter and Google. Fills LinkedIn descriptions through `_shared/employer_text`. Rejected rows are stored as `ignored`. |
+| `jobspy/` | Pipeline. Each board of the search is a `Board` whose listing is one `scrape_jobs` call for that board alone, in a worker thread (`fetch.listing_for`). A board that failed with no rows fails with the text `errors.py` gives it (known block messages for ZipRecruiter and Google). Jobs are stored as `jobspy_<board>` (`job_source`) and title-rejected rows as `ignored` (`keep_rejected`). LinkedIn rows have no description, so the LinkedIn board reads LinkedIn's public job page for new ones, one at a time, and stops after misses in a row (`detail_misses`). Test skips that read (`preview_details`). A shared fetch's subscribers cut its rows to their own Hours old by day, as JobSpy dates are. |
 | `levelsfyi/` | Pipeline. Playwright, because the site's API responses are encrypted. The listing reads the search URL's pages, then every listed job's page in the same browser, and retries on zero results. Its size is the search's Max pages (`own_size`). `url` is the employer's application link, and a job stored under its levels.fyi page is still known (`alt_url`). The company's own title rules are a board check. Job data comes from `_shared/levels_jobs`. |
 | `linkedin/` | Everything that reads LinkedIn with an account's own session. `personal.py` is the LinkedIn Personal mode: the account's recommended and top-applicant collections (`collections.py`), then each kept job's employer link (`apply_urls.py`), with human-like delays, session-expiry and rate-limit errors. `extension.py` has no `run()`: `enrich(ids)` reads LinkedIn's Voyager API from a logged-in Playwright page, with progress kept in memory per account for `GET /api/jobs/linkedin-import/progress`. `session.py` signs the main or mock account in through Playwright, relays LinkedIn's emailed PIN and saves the cookie jar the others read (also the CLI `python -m backend.refresh_linkedin_session`). `lookup.py` finds the employer link of LinkedIn listings through the mock account's session, never the user's own, after every scrape. `browser.py` holds the cookies, the browser and sign-in they share. |
 | `jobright/` | Pipeline. Logs in with the account's credentials. A search term reads the search page's first 20 jobs, otherwise the recommendations come in pages of 20 with a 7 s delay. Its job-page step replaces Jobright's AI summary with the employer's own text when it can. `url` is the employer link, and a job stored under its Jobright page is still known (`alt_url`). Jobright's match score and Require salary are board checks. |
@@ -237,7 +237,7 @@ Use the `test_db` or `api_client` fixture in any test that touches the database.
 
 These are places where scraping logic lives outside this package, or where the package depends on layers above it.
 
-- **JobSpy and company filters outside `_shared/filters.py`.** JobSpy runs and previews filter titles with a pandas mask (`jobspy.apply_title_filters`) that reads include keywords as a regular expression, where `title_kept` reads them as plain text. `company_pages` applies its per-company layers inline, and its preview repeats them to report a reason per row.
+- **Company filters outside `_shared/filters.py`.** `company_pages` applies its per-company layers inline, and its preview repeats them to report a reason per row.
 - **Posting-URL parsing in a route.** `api/routes_applications.extract_posting` and its helpers (`_company_from_url`, `_known_posting`) read a posting's title and company from its URL inside the API layer.
 - **LinkedIn cookie paths.** The per-account jar and PIN file paths (`linkedin_*_cookies`, `linkedin_pin_file`) live in `accounts/credentials.py` with the other per-account credential paths.
 - **Smaller items.** `backend/countries.py` is the Indeed and JobSpy country vocabulary. `main.trigger_backfill_descriptions` loops over the private `_fetch_job_description`. Scrape summaries and health rules are in `scheduler.py` (`_format_scrape_summary`, `check_scrape_health`). `models/db.get_existing_external_ids` is only used by sources. `targets.now_utc` has no callers.
