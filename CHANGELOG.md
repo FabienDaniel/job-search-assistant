@@ -22,7 +22,8 @@ Releases are named major.minor ("3.2"), with a patch number when needed ("3.2.1"
 - **Company include on freehire searches:** the "Company include · exact" list of a freehire search was shown in Test but never applied, so every company's jobs were saved. Run and Test now keep only the listed companies.
 - **freehire and TrulyRemoteWork jobs read again on every run:** a freehire job whose text hits a body-exclusion phrase, and a TrulyRemoteWork job with no company, were dropped without being remembered, so every run fetched and dropped them again. A body-excluded freehire job is now kept as ignored, like on the other boards, and a TrulyRemoteWork job with no company is dropped before its page is read.
 - **CaribbeanJobs expired postings read again on every run:** a CaribbeanJobs job whose page said the posting had expired, or that named no company even on its page, was dropped without being remembered, so every run read its page again. Both are now kept as ignored and read once.
-- **Test of a board that failed:** on Creative boards, Himalayas, Eluta, freehire, TrulyRemoteWork and CaribbeanJobs, a Test whose boards all failed showed an empty list. It now shows the board's error, as the run does, for example the Cloudflare block message on CaribbeanJobs.
+- **Apify jobs with a body-exclusion phrase read again on every run:** an Apify job whose text hit a body-exclusion phrase was dropped without being remembered, so every run fetched it again, and Apify billed it again. It is now kept as ignored, as on the other boards.
+- **Test of a board that failed:** on Creative boards, Himalayas, Eluta, freehire, TrulyRemoteWork and CaribbeanJobs, a Test whose boards all failed showed an empty list. When several boards fail for the same reason, such as a missing Apify key, the error names them on one line. It now shows the board's error, as the run does, for example the Cloudflare block message on CaribbeanJobs.
 
 ### Changed
 
