@@ -139,11 +139,11 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
                 fresh, title_rejected = [], []
                 for r in rows:
                     if rejected(r):
-                        bump(r, "filtered")
-                        if (
-                            boards[r["source"]].keep_rejected
-                            and not title_kept(r["title"], include_kw, exclude_kw)[0]
-                            and not is_known(r, existing_ids)
+                        if not boards[r["source"]].keep_rejected:
+                            bump(r, "filtered")
+                        elif not (
+                            title_kept(r["title"], include_kw, exclude_kw)[0]
+                            or is_known(r, existing_ids)
                         ):
                             title_rejected.append(r)
                         continue
@@ -241,7 +241,11 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
                     saved=False,
                 )
                 mark_ignored(job)
-                ignored_jobs += _store(db, job, ext_id, existing_ids, r)
+                if _store(db, job, ext_id, existing_ids, r):
+                    ignored_jobs += 1
+                    breakdown[r["source"]]["filtered"] = (
+                        breakdown[r["source"]].get("filtered", 0) + 1
+                    )
 
             search_obj = db.query(Search).filter(Search.id == search.id).first()
             if search_obj:

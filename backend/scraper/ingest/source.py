@@ -66,7 +66,8 @@ class Board:
     # boards are keyed by site in the breakdown and stored as jobspy_<site>).
     job_source: Optional[str] = None
     # The rows the title filters reject are stored as "ignored" too, so a later run skips them
-    # before any filter (JobSpy's behaviour; the dashboard counts them as filtered).
+    # before any filter (JobSpy's behaviour; the dashboard counts them as filtered). The
+    # breakdown's `filtered` then counts the rows newly stored that way, as JobSpy's always has.
     keep_rejected: bool = False
     # After this many failed detail queries in a row the board has stopped answering (a rate
     # limit that sends empty pages): its remaining queries wait for the next run, as after a

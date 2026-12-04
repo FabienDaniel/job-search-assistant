@@ -403,12 +403,14 @@ async def test_a_board_that_keeps_rejected_rows_stores_title_rejections_as_ignor
 
     res = await pipeline.run(search, boards)
     assert (res["new_jobs"], res["ignored_jobs"]) == (1, 1)
+    assert res["source_breakdown"]["fake"]["filtered"] == 1
     assert {(j.title, j.status) for j in test_db.query(Job).all()} == {
         ("Engineer 0", "new"),
         ("Engineer 1", "ignored"),
     }
     res = await pipeline.run(search, boards)
     assert (res["new_jobs"], res["ignored_jobs"]) == (0, 0)
+    assert "filtered" not in res["source_breakdown"]["fake"]
 
 
 @pytest.mark.asyncio
