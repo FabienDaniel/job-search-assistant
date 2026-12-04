@@ -69,7 +69,7 @@ cd frontend && npm run i18n:extract && npm run i18n:check
 
 ## Add a job-board source
 
-Copy `backend/scraper/sources/trulyremote.py` (shared fetch, detail pages, preview) and its tests (`backend/tests/test_trulyremote_*.py`). A board with its own JSON API or feed and no shared fetch needs less: describe it as a `Board` for `backend/scraper/_shared/job_boards.py`, as `sources/himalayas.py` does.
+Copy `backend/scraper/sources/trulyremote.py` (shared fetch, detail pages, preview) and its tests (`backend/tests/test_trulyremote_*.py`). A board with its own JSON API or feed and no shared fetch needs less: describe it as a `Board` for `backend/scraper/ingest/`, as `sources/himalayas.py` does.
 
 1. `backend/scraper/sources/<name>.py` exposes:
    - `async def run(search, shared=None) -> dict` returning `{"jobs_found", "new_jobs", "error", "duration"}`. It runs once per subscribing account, already scoped to that account.

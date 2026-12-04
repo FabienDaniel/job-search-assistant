@@ -1,0 +1,194 @@
+"""A full run: list, filter, read details for new rows, filter again, save."""
+
+import logging
+import time
+from datetime import datetime, timezone
+from typing import Optional
+
+from backend.models.db import Job, Search, SessionLocal, get_existing_external_ids
+from backend.scraper._shared.analysis import analyze_inline, prefetch_h1b
+from backend.scraper._shared.dedup import (
+    make_content_hash,
+    make_external_id,
+    mark_ignored,
+)
+from backend.scraper._shared.filters import (
+    build_search_exclude_sets,
+    search_title_filters,
+)
+from backend.scraper._shared.link_kinds import EASY_APPLY
+from backend.scraper._shared.posting_links import counts_as_new
+from backend.scraper._shared.postings import resolve_short_links
+from backend.scraper.ingest.details import (
+    _collect,
+    _defer_failed_details,
+    _defer_over_budget,
+    _fill_details,
+)
+from backend.scraper.ingest.filters import _rejection
+from backend.scraper.ingest.http import http_client
+from backend.scraper.ingest.source import _error_text, clamp_results
+from backend.scraper.ingest.store import _store
+
+logger = logging.getLogger("jobnavigator.ingest")
+
+
+def _all_failed(breakdown: dict, boards: dict) -> Optional[str]:
+    if breakdown and all(v.get("error") for v in breakdown.values()):
+        return " · ".join(
+            f"{boards[k].label if k in boards else k}: {v['error']}"
+            for k, v in breakdown.items()
+        )
+    return None
+
+
+async def run(search: Search, boards: dict, mounts=None) -> dict:
+    """Full scrape: list → filter → details for new rows → filter by date again → save.
+    `boards` is the boards to read by key; `mounts` is what http_client takes."""
+    start = time.time()
+    breakdown = {}
+    mode = search.search_mode
+    try:
+        db = SessionLocal()
+        new_jobs = kept = ignored_jobs = 0
+        try:
+            include_kw, exclude_kw = search_title_filters(search, db)
+            global_ex, search_ex = build_search_exclude_sets(db, search)
+            existing_ids = get_existing_external_ids(db)
+
+            def rejected(r):
+                return _rejection(
+                    r, search, boards, include_kw, exclude_kw, global_ex, search_ex
+                )
+
+            async with http_client(mounts) as client:
+                rows, breakdown = await _collect(
+                    client, search, boards, clamp_results(search.results_wanted)
+                )
+
+                def bump(r, field):
+                    breakdown[r["source"]][field] = (
+                        breakdown[r["source"]].get(field, 0) + 1
+                    )
+
+                fresh = []
+                for r in rows:
+                    if rejected(r):
+                        bump(r, "filtered")
+                        continue
+                    kept += 1
+                    bump(r, "seen")
+                    if (
+                        make_external_id(r["company"], r["title"], r["url"])
+                        not in existing_ids
+                    ):
+                        fresh.append(r)
+                fresh = _defer_over_budget(fresh, breakdown, boards)
+                await _fill_details(client, fresh, boards)
+                fresh = _defer_failed_details(fresh, breakdown)
+            # Behance dates and company names arrive with the detail query.
+            late = [r for r in fresh if rejected(r)]
+            for r in late:
+                kept -= 1
+                breakdown[r["source"]]["seen"] -= 1
+                bump(r, "filtered")
+            late_ids = {id(r) for r in late}
+            await prefetch_h1b(
+                [r.get("company") for r in fresh if id(r) not in late_ids]
+            )
+            landed = await resolve_short_links(
+                [r.get("apply_url") for r in fresh if id(r) not in late_ids]
+            )
+
+            for r in fresh:
+                ext_id = make_external_id(r["company"], r["title"], r["url"])
+                if ext_id in existing_ids:
+                    continue
+                job = Job(
+                    external_id=ext_id,
+                    content_hash=make_content_hash(r["company"], r["title"]),
+                    company=r["company"],
+                    title=r["title"],
+                    url=r["url"],
+                    apply_url=landed.get(r.get("apply_url"), r.get("apply_url")),
+                    source=r["source"],
+                    search_id=search.id,
+                    location=r.get("location") or None,
+                    description=r.get("description") or None,
+                    status="new",
+                    seen=False,
+                    saved=False,
+                )
+                if r.get("easy_apply"):
+                    job.link_kind = EASY_APPLY  # kept on insert: link_kinds.classify
+                if id(r) in late_ids:
+                    # Dropped after its job page was read (Behance dates arrive there): kept as
+                    # "ignored", so the next run's dedup skips it before reading the page again.
+                    mark_ignored(job)
+                    ignored_jobs += _store(db, job, ext_id, existing_ids, r)
+                    continue
+                if r.get("salary_min"):
+                    job.salary_min = r["salary_min"]
+                    job.salary_max = r.get("salary_max") or r["salary_min"]
+                    job.salary_source = "posting"
+                try:
+                    await analyze_inline(job, db=db, arrangement=r.get("arrangement"))
+                except Exception as e:
+                    logger.warning(
+                        f"{mode} inline analysis failed for {r['title']}: {e}"
+                    )
+                if job.h1b_jd_flag:
+                    # Kept as "ignored" (as company scrapes do), so its page is read once.
+                    logger.info(
+                        f"Ignored (body exclusion): {r['title']} @ {r.get('company') or '?'}"
+                    )
+                    mark_ignored(job)
+                if not _store(db, job, ext_id, existing_ids, r):
+                    continue
+                if job.status == "ignored":
+                    ignored_jobs += 1
+                elif counts_as_new(job):
+                    new_jobs += 1
+                    breakdown[r["source"]]["new"] += 1
+
+            search_obj = db.query(Search).filter(Search.id == search.id).first()
+            if search_obj:
+                search_obj.last_run_at = datetime.now(timezone.utc)
+            db.commit()
+        finally:
+            db.close()
+
+        duration = time.time() - start
+        from backend.activity import log_activity
+
+        log_activity(
+            "scrape",
+            f"{mode} '{search.name}': {new_jobs} new / {kept} kept in {duration:.1f}s"
+            + (
+                f" ({ignored_jobs} filtered out after the job page)"
+                if ignored_jobs
+                else ""
+            ),
+        )
+        return {
+            "jobs_found": kept,
+            "new_jobs": new_jobs,
+            "ignored_jobs": ignored_jobs,
+            "error": _all_failed(breakdown, boards),
+            "duration": duration,
+            "source_breakdown": breakdown,
+        }
+    except Exception as e:
+        duration = time.time() - start
+        msg = _error_text(e)
+        logger.error(f"{mode} scrape failed for '{search.name}': {msg}")
+        from backend.activity import log_activity
+
+        log_activity("scrape", f"{mode} '{search.name}' failed: {msg}")
+        return {
+            "jobs_found": 0,
+            "new_jobs": 0,
+            "error": msg,
+            "duration": duration,
+            "source_breakdown": breakdown,
+        }

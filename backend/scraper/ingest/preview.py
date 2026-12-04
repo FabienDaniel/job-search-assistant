@@ -1,0 +1,139 @@
+"""The Test button: the pipeline without the save."""
+
+import json
+import time
+from collections import Counter
+
+from backend.accounts.settings import get_setting
+from backend.models.db import Search
+from backend.scraper._shared.filters import (
+    build_search_exclude_sets,
+    search_title_filters,
+)
+from backend.scraper.ingest.details import (
+    _collect,
+    _defer_over_budget,
+    _fill_details,
+)
+from backend.scraper.ingest.filters import _rejection
+from backend.scraper.ingest.http import http_client
+from backend.scraper.ingest.source import _error_text
+
+PREVIEW_LIMIT = 20  # listing rows per board on Test
+PREVIEW_DETAIL_LIMIT = 20  # detail queries per Test, all boards together
+
+
+def _body_phrases(db) -> list:
+    raw = get_setting(db, "body_exclusion_phrases")
+    try:
+        return json.loads(raw) if raw else []
+    except json.JSONDecodeError:
+        return []
+
+
+async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
+    """Dry run: PREVIEW_LIMIT listing rows per board, details for the first kept rows, nothing saved."""
+    start = time.time()
+    config = {
+        "mode": search.search_mode,
+        "search_term": search.search_term or "",
+        "location": search.location or "",
+        "sources": list(boards),
+        "results_wanted": PREVIEW_LIMIT,
+    }
+    try:
+        include_kw, exclude_kw = search_title_filters(search, db)
+        global_ex, search_ex = build_search_exclude_sets(db, search)
+
+        def rejected(r):
+            return _rejection(
+                r, search, boards, include_kw, exclude_kw, global_ex, search_ex
+            )
+
+        async with http_client(mounts) as client:
+            rows, breakdown = await _collect(client, search, boards, PREVIEW_LIMIT)
+            reasons = [rejected(r) for r in rows]
+            survivors = [r for r, why in zip(rows, reasons) if why is None]
+            sampled = _defer_over_budget(survivors, breakdown, boards)[
+                :PREVIEW_DETAIL_LIMIT
+            ]
+            await _fill_details(client, sampled, boards)
+        sampled_ids = {id(r) for r in sampled}
+        phrases = _body_phrases(db)
+
+        from backend.analyzer.h1b_checker import scan_jd_for_h1b_flags
+
+        results = []
+        for r, reason in zip(rows, reasons):
+            if reason is None and id(r) in sampled_ids:
+                reason = rejected(r)
+            if reason is None and phrases and r.get("description"):
+                hit = scan_jd_for_h1b_flags(r["description"], phrases)
+                if hit["jd_flag"]:
+                    reason = f"Body exclusion: {(hit['jd_snippet'] or 'matched')[:80]}"
+            salary = None
+            if r.get("salary_min"):
+                salary = f"{r['salary_min']:,}"
+                if r.get("salary_max") and r["salary_max"] != r["salary_min"]:
+                    salary += f" – {r['salary_max']:,}"
+            desc = r.get("description") or ""
+            results.append(
+                {
+                    "title": r["title"],
+                    "company": r.get("company", ""),
+                    "url": r["url"],
+                    "source": r["source"],
+                    "location": r.get("location", ""),
+                    "salary": salary,
+                    "has_description": len(desc) > 50,
+                    "desc_length": len(desc),
+                    "kept": reason is None,
+                    "reason": reason,
+                    "posted": r.get("posted"),
+                }
+            )
+        preview_note = None
+        if len(survivors) > len(sampled):
+            caps = "".join(
+                f", and {b.label} {b.max_details} per run"
+                for b in boards.values()
+                if b.max_details
+            )
+            preview_note = (
+                f"Details sampled: the job pages of {len(sampled)} of {len(survivors)} jobs "
+                f"that passed the filters were read (at most {PREVIEW_DETAIL_LIMIT}{caps}). "
+                f"The rest show the listing's text; a run reads each new job's page."
+            )
+        return {
+            "search_name": search.name,
+            "duration": round(time.time() - start, 1),
+            "details_sampled": len(sampled),
+            "detail_limit": PREVIEW_DETAIL_LIMIT,
+            "preview_note": preview_note,
+            "raw_count": len(rows),
+            "after_filter": sum(1 for x in results if x["kept"]),
+            "source_breakdown": {
+                k: v.get("returned", 0)
+                for k, v in breakdown.items()
+                if not v.get("error")
+            },
+            "source_errors": {
+                k: v["error"] for k, v in breakdown.items() if v.get("error")
+            },
+            "company_breakdown": dict(
+                Counter(r["company"] for r in rows if r.get("company")).most_common(20)
+            ),
+            "include_keywords": include_kw,
+            "exclude_keywords": exclude_kw,
+            "company_filter": search.company_filter or [],
+            "company_exclude": list(global_ex | search_ex),
+            "jobs": results,
+            "config": config,
+        }
+    except Exception as e:
+        return {
+            "search_name": search.name,
+            "error": _error_text(e),
+            "duration": round(time.time() - start, 1),
+            "config": config,
+        }

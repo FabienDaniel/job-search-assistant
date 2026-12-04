@@ -7,7 +7,7 @@ import pytest
 
 from backend.models.db import Job, Search
 from backend.scraper import search_modes as M
-from backend.scraper._shared import job_boards
+from backend.scraper.ingest import details, pipeline, preview, source
 from backend.scraper.sources import eluta
 
 
@@ -68,13 +68,11 @@ class FakeSite:
 @pytest.fixture
 def sites(monkeypatch):
     fake = FakeSite()
-    monkeypatch.setattr(
-        job_boards,
-        "http_client",
-        lambda mounts=None: httpx.AsyncClient(
-            transport=httpx.MockTransport(fake), follow_redirects=True
-        ),
+    fake_client = lambda mounts=None: httpx.AsyncClient(
+        transport=httpx.MockTransport(fake), follow_redirects=True
     )
+    monkeypatch.setattr(pipeline, "http_client", fake_client)
+    monkeypatch.setattr(preview, "http_client", fake_client)
     return fake
 
 
@@ -88,7 +86,7 @@ def quiet(monkeypatch):
     async def fake_analyze(job, db=None, arrangement=None):
         job.work_arrangement = arrangement
 
-    monkeypatch.setattr(job_boards, "analyze_inline", fake_analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", fake_analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
 
@@ -118,14 +116,14 @@ async def test_eluta_reads_the_feed_with_a_city_radius_and_fills_text_from_micro
             '<div itemprop="description"><p>Animate <b>scenes</b></p><ul><li>Toon Boom</li></ul></div></div>'
         )
     }
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         rows = await eluta._list(
             c, _search(search_term="animator", location="Vancouver, BC"), 50
         )
         for r in rows:
             r["source"] = "eluta"
         assert rows[0]["description"] == "snippet text"
-        await job_boards._fill_details(c, rows, eluta.BOARDS)
+        await details._fill_details(c, rows, eluta.BOARDS)
     r = rows[0]
     assert (r["title"], r["company"], r["location"]) == (
         "2D Animator",
@@ -140,7 +138,7 @@ async def test_eluta_reads_the_feed_with_a_city_radius_and_fills_text_from_micro
 
 @pytest.mark.asyncio
 async def test_eluta_query_carries_sort_and_radius(sites, eluta_now):
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         await eluta._list(
             c, _search(search_term="illustrator", location="Vancouver"), 10
         )
@@ -166,7 +164,7 @@ async def test_eluta_page_without_a_description_keeps_the_feed_snippet(
         "/spl/ad-1": '<div itemscope itemtype="http://schema.org/JobPosting">'
         '<meta itemprop="description" content=""></div>'
     }
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         rows = await eluta._list(c, _search(), 10)
         await eluta._detail(c, rows[0])
     assert rows[0]["description"] == "snippet text"
@@ -180,8 +178,8 @@ async def test_eluta_refusals_fail_the_board_instead_of_becoming_jobs(
     sites.eluta_pages = {
         1: _rss([(title, "x", "", "", "Mon, 26 Oct 2026 13:56:27 GMT")])
     }
-    async with job_boards.http_client() as c:
-        with pytest.raises(job_boards.BoardError, match=title):
+    async with pipeline.http_client() as c:
+        with pytest.raises(source.BoardError, match=title):
             await eluta._list(c, _search(), 50)
 
 
@@ -190,7 +188,7 @@ def test_eluta_daily_feed_refusal_is_recognised_by_its_contact_link():
         b"<rss><channel><item><title>Daily limit</title><link>https://www.eluta.ca/contact</link>"
         b"<description>You may only check a maximum of 10 RSS feeds each day.</description></item></channel></rss>"
     )
-    with pytest.raises(job_boards.BoardError, match="10 RSS feeds each day"):
+    with pytest.raises(source.BoardError, match="10 RSS feeds each day"):
         eluta._items(xml)
 
 
@@ -201,7 +199,7 @@ async def test_eluta_reads_one_feed_page_per_run(sites, eluta_now):
         [(f"Artist {i}", f"a{i}", "Co", "Vancouver, BC", now) for i in range(20)]
     )
     sites.eluta_pages = {1: page, 2: page}
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         rows = await eluta._list(c, _search(), 50)
     assert len(rows) == 20 and len(sites.to("www.eluta.ca", "/rss")) == 1
 
@@ -211,8 +209,8 @@ def test_rows_past_a_board_detail_budget_wait_for_the_next_run():
         {"source": "behance"}
     ]
     breakdown = {"eluta": {"seen": 0, "new": 0}, "behance": {"seen": 0, "new": 0}}
-    behance = job_boards.Board("Behance", None)
-    kept = job_boards._defer_over_budget(
+    behance = source.Board("Behance", None)
+    kept = details._defer_over_budget(
         rows, breakdown, dict(eluta.BOARDS, behance=behance)
     )
     assert [r.get("i") for r in kept if r["source"] == "eluta"] == list(
@@ -229,7 +227,7 @@ async def test_run_saves_eluta_rows_up_to_the_budget_and_leaves_the_rest(
     sites, quiet, test_db, eluta_now, monkeypatch
 ):
     monkeypatch.setitem(
-        eluta.BOARDS, "eluta", job_boards.Board("Eluta", eluta._list, eluta._detail, 2)
+        eluta.BOARDS, "eluta", source.Board("Eluta", eluta._list, eluta._detail, 2)
     )
     now = "Mon, 26 Oct 2026 13:56:27 GMT"
     sites.eluta_pages = {

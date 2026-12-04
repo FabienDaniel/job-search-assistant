@@ -1,5 +1,5 @@
 """Creative boards source: Behance, Hollylist, Wana Create, Dribbble, ArtStation and Work With
-Indies, read from each site's own JSON API or feed through the job_boards.py pipeline. A search
+Indies, read from each site's own JSON API or feed through the ingest pipeline. A search
 picks boards in `sources`, the way a keyword search picks JobSpy boards, and each board's key
 ("behance", "hollylist", "wanacreate", ...) is the stored Job.source. The Apify mode has paid
 fallbacks for two of them (apify_behance, apify_hollylist).
@@ -14,7 +14,7 @@ fallbacks for two of them (apify_behance, apify_hollylist).
 | workwithindies | RSS, 100 newest, no search            | job page JSON-LD, per new job       |
 
 Where each board names the employer's apply link, and what a row without one means (the
-meaning of `apply_url` and `easy_apply` is in job_boards.py):
+meaning of `apply_url` and `easy_apply` is in ingest/__init__.py):
 
 | board      | employer's link                  | without it                                      |
 | ---------- | -------------------------------- | ----------------------------------------------- |
@@ -27,7 +27,7 @@ meaning of `apply_url` and `easy_apply` is in job_boards.py):
 
 What each board applies itself: Remote on Behance, Hollylist and Wana Create; Location on Hollylist
 (inside a market) and Wana Create (exact city name). Dribbble, ArtStation and Work With Indies take
-no Location, so job_boards._rejection keeps their rows in the city or remote; ArtStation filters
+no Location, so ingest.filters._rejection keeps their rows in the city or remote; ArtStation filters
 Remote itself. For every board, Remote drops a row the posting calls on-site or hybrid. Hours old
 is applied by Wana Create and checked in the pipeline for the others (listing date; Behance:
 detail date).
@@ -52,9 +52,11 @@ import httpx
 
 from backend.analyzer.work_arrangement import HYBRID, ONSITE, REMOTE
 from backend.models.db import Search
-from backend.scraper._shared import job_boards
 from backend.scraper._shared.html_text import html_to_text
-from backend.scraper._shared.job_boards import (
+from backend.scraper._shared.urls import host_matches
+from backend.scraper.ingest import pipeline
+from backend.scraper.ingest import preview as ingest_preview
+from backend.scraper.ingest.source import (
     Board,
     BoardError,
     annual_usd,
@@ -65,7 +67,6 @@ from backend.scraper._shared.job_boards import (
     make_row,
     term_of,
 )
-from backend.scraper._shared.urls import host_matches
 
 _ARRANGEMENT = {"REMOTE": REMOTE, "HYBRID": HYBRID, "ONSITE": ONSITE}
 
@@ -645,8 +646,8 @@ def _picked(search: Search) -> dict:
 
 
 async def run(search: Search) -> dict:
-    return await job_boards.run(search, _picked(search))
+    return await pipeline.run(search, _picked(search))
 
 
 async def preview(search: Search, db) -> dict:
-    return await job_boards.preview(search, db, _picked(search))
+    return await ingest_preview.preview(search, db, _picked(search))

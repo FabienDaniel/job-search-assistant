@@ -1,4 +1,4 @@
-"""Creative boards source: the board clients, the job_boards.py pipeline and the mode wiring (no network)."""
+"""Creative boards source: the board clients, the ingest pipeline and the mode wiring (no network)."""
 
 import json
 import time
@@ -9,7 +9,7 @@ import pytest
 
 from backend.models.db import Job, Search, Setting
 from backend.scraper import search_modes as M
-from backend.scraper._shared import job_boards
+from backend.scraper.ingest import details, filters, pipeline, preview, source
 from backend.scraper.sources import creative
 
 
@@ -174,13 +174,11 @@ class FakeSites:
 @pytest.fixture
 def sites(monkeypatch):
     fake = FakeSites()
-    monkeypatch.setattr(
-        job_boards,
-        "http_client",
-        lambda mounts=None: httpx.AsyncClient(
-            transport=httpx.MockTransport(fake), follow_redirects=True
-        ),
+    fake_client = lambda mounts=None: httpx.AsyncClient(
+        transport=httpx.MockTransport(fake), follow_redirects=True
     )
+    monkeypatch.setattr(pipeline, "http_client", fake_client)
+    monkeypatch.setattr(preview, "http_client", fake_client)
     return fake
 
 
@@ -208,7 +206,7 @@ async def test_behance_passes_the_cookie_challenge_and_sends_the_same_token_twic
     sites,
 ):
     sites.behance_pages[2] = [sites.be_node(3)]
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         rows = await creative._behance_list(c, _search(is_remote=True), 10)
     assert [r["title"] for r in rows] == [
         "Illustrator 1",
@@ -232,7 +230,7 @@ async def test_behance_stops_at_the_limit(sites):
     sites.behance_pages = {
         p: [sites.be_node(p * 10 + i) for i in range(50)] for p in (1, 2, 3)
     }
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         rows = await creative._behance_list(c, _search(), 60)
     assert len(rows) == 60 and len(sites.to("www.behance.net", "/v3/graphql")) == 2
     assert "filter" not in sites.to("www.behance.net", "/v3/graphql")[0][2]["variables"]
@@ -242,18 +240,18 @@ async def test_behance_stops_at_the_limit(sites):
 async def test_behance_details_fill_text_date_and_usd_salary_and_drop_masked_fields(
     sites,
 ):
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         rows = await creative._behance_list(c, _search(), 10)
         for r in rows:
             r["source"] = "behance"  # _collect sets it
-        await job_boards._fill_details(c, rows, creative.BOARDS)
+        await details._fill_details(c, rows, creative.BOARDS)
     job, brief = rows
     assert (job["description"], job["salary_min"], job["salary_max"]) == (
         "Full text",
         70000,
         90000,
     )
-    assert job["posted"] is not None and job_boards.too_old(job, 2) is None
+    assert job["posted"] is not None and source.too_old(job, 2) is None
     assert (
         brief["description"] == "Draw a book\n\nTen pages"
     )  # "####" is a masked field
@@ -261,12 +259,12 @@ async def test_behance_details_fill_text_date_and_usd_salary_and_drop_masked_fie
 
 
 def test_annual_usd_refuses_other_currencies_periods_and_hourly_rates():
-    assert job_boards.annual_usd(70000, 90000, "ANNUAL", "USD") == (70000, 90000)
-    assert job_boards.annual_usd(70000, None, "YEARLY", "usd") == (70000, 70000)
-    assert job_boards.annual_usd(35000, 45000, "ANNUAL", "INR") == (None, None)
-    assert job_boards.annual_usd(15, 20, "ANNUAL", "USD") == (None, None)
-    assert job_boards.annual_usd(5000, 6000, "MONTHLY", "USD") == (None, None)
-    assert job_boards.annual_usd(None, None, None, None) == (None, None)
+    assert source.annual_usd(70000, 90000, "ANNUAL", "USD") == (70000, 90000)
+    assert source.annual_usd(70000, None, "YEARLY", "usd") == (70000, 70000)
+    assert source.annual_usd(35000, 45000, "ANNUAL", "INR") == (None, None)
+    assert source.annual_usd(15, 20, "ANNUAL", "USD") == (None, None)
+    assert source.annual_usd(5000, 6000, "MONTHLY", "USD") == (None, None)
+    assert source.annual_usd(None, None, None, None) == (None, None)
 
 
 @pytest.mark.asyncio
@@ -276,7 +274,7 @@ async def test_hollylist_drops_members_only_and_merges_both_markets_newest_first
         _holly(2, public=False),
     ]
     sites.holly["europe"] = [_holly(3, market="europe", added="2026-10-22T10:00:00Z")]
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         rows = await creative._hollylist_list(
             c, _search(location="London, UK", is_remote=True), 10
         )
@@ -297,7 +295,7 @@ async def test_hollylist_drops_members_only_and_merges_both_markets_newest_first
 @pytest.mark.asyncio
 async def test_hollylist_pages_by_one_hundred(sites):
     sites.holly[None] = [_holly(i) for i in range(150)]
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         rows = await creative._hollylist_market(c, _search(), None, 500)
     assert len(rows) == 150
     assert [c[2]["variables"]["skip"] for c in sites.to("www.hollylist.com")] == [
@@ -410,7 +408,7 @@ async def test_dribbble_parses_the_feed_title_and_reads_the_page(sites):
             "applicantLocationRequirements": {"@type": "Country", "name": "Canada"},
         }
     )
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         rows = await creative._dribbble_list(
             c, _search(search_term="motion designer"), 10
         )
@@ -422,7 +420,7 @@ async def test_dribbble_parses_the_feed_title_and_reads_the_page(sites):
             rows[0]["url"],
             rows[0]["arrangement"],
         ) == ("Motion Designer", "Acme", url, "remote")
-        await job_boards._fill_details(c, rows, creative.BOARDS)
+        await details._fill_details(c, rows, creative.BOARDS)
     assert (rows[0]["description"], rows[0]["location"]) == (
         "Animate",
         "Remote: Canada",
@@ -451,7 +449,7 @@ async def test_artstation_sends_remote_and_maps_localities(sites):
             }
         ]
     }
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         rows = await creative._artstation_list(
             c, _search(search_term="artist", is_remote=True), 10
         )
@@ -488,7 +486,7 @@ async def test_work_with_indies_reads_the_feed_and_time_zone_bands_are_remote(si
             ),
         ]
     )
-    async with job_boards.http_client() as c:
+    async with pipeline.http_client() as c:
         rows = await creative._wwi_list(c, _search(), 10)
     assert [(r["title"], r["company"], r["arrangement"]) for r in rows] == [
         ("Content Creator", "3Guns", "remote"),
@@ -499,9 +497,9 @@ async def test_work_with_indies_reads_the_feed_and_time_zone_bands_are_remote(si
 def test_remote_drops_rows_the_posting_calls_onsite_and_unknown_rows_stay():
     s = _search(is_remote=True)
     assert (
-        job_boards._rejection(
+        filters._rejection(
             dict(
-                job_boards.make_row(title="Illustrator", arrangement="onsite"),
+                source.make_row(title="Illustrator", arrangement="onsite"),
                 source="dribbble",
             ),
             s,
@@ -514,8 +512,8 @@ def test_remote_drops_rows_the_posting_calls_onsite_and_unknown_rows_stay():
         == "Not remote: onsite"
     )
     assert (
-        job_boards._rejection(
-            dict(job_boards.make_row(title="Illustrator"), source="dribbble"),
+        filters._rejection(
+            dict(source.make_row(title="Illustrator"), source="dribbble"),
             s,
             creative.BOARDS,
             [],
@@ -545,13 +543,13 @@ def test_remote_behance_rows_must_be_open_to_the_search_country(
     country, location, expected
 ):
     row = dict(
-        job_boards.make_row(
+        source.make_row(
             title="Graphic Designer", location=location, arrangement="remote"
         ),
         source="behance",
     )
     assert (
-        job_boards._rejection(
+        filters._rejection(
             row,
             _search(is_remote=True, country=country),
             creative.BOARDS,
@@ -566,11 +564,11 @@ def test_remote_behance_rows_must_be_open_to_the_search_country(
 
 def test_the_country_rule_is_for_remote_behance_rows_only():
     row = dict(
-        job_boards.make_row(title="Graphic Designer", location="Spain"),
+        source.make_row(title="Graphic Designer", location="Spain"),
         source="behance",
     )
     assert (
-        job_boards._rejection(
+        filters._rejection(
             row,
             _search(is_remote=None, country="canada"),
             creative.BOARDS,
@@ -582,13 +580,13 @@ def test_the_country_rule_is_for_remote_behance_rows_only():
         is None
     )
     other = dict(
-        job_boards.make_row(
+        source.make_row(
             title="Graphic Designer", location="Spain", arrangement="remote"
         ),
         source="dribbble",
     )
     assert (
-        job_boards._rejection(
+        filters._rejection(
             other,
             _search(is_remote=True, country="canada"),
             creative.BOARDS,
@@ -604,22 +602,22 @@ def test_the_country_rule_is_for_remote_behance_rows_only():
 def test_location_is_checked_here_only_for_boards_that_cannot_filter_it():
     s = _search(location="Vancouver, BC")
     in_city = dict(
-        job_boards.make_row(title="Artist", location="Vancouver, BC, Canada"),
+        source.make_row(title="Artist", location="Vancouver, BC, Canada"),
         source="artstation",
     )
     elsewhere = dict(
-        job_boards.make_row(title="Artist", location="Montreal, QC"),
+        source.make_row(title="Artist", location="Montreal, QC"),
         source="artstation",
     )
     remote = dict(
-        job_boards.make_row(title="Artist", location="Remote", arrangement="remote"),
+        source.make_row(title="Artist", location="Remote", arrangement="remote"),
         source="artstation",
     )
     behance = dict(
-        job_boards.make_row(title="Artist", location="Montreal, QC"), source="behance"
+        source.make_row(title="Artist", location="Montreal, QC"), source="behance"
     )
     reasons = [
-        job_boards._rejection(r, s, creative.BOARDS, [], [], set(), set())
+        filters._rejection(r, s, creative.BOARDS, [], [], set(), set())
         for r in (in_city, elsewhere, remote, behance)
     ]
     assert reasons == [None, "Not in Vancouver", None, None]
@@ -635,8 +633,8 @@ async def test_collect_keeps_the_other_boards_when_one_fails(sites):
             "jobLink": "https://www.behance.net/joblist/x/1",
         }
     ]
-    async with job_boards.http_client() as c:
-        rows, breakdown = await job_boards._collect(
+    async with pipeline.http_client() as c:
+        rows, breakdown = await details._collect(
             c, _search(), creative._picked(_search()), 10
         )
     assert (
@@ -658,7 +656,7 @@ def quiet(monkeypatch):
     async def fake_analyze(job, db=None, arrangement=None):
         job.work_arrangement = arrangement
 
-    monkeypatch.setattr(job_boards, "analyze_inline", fake_analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", fake_analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
 
@@ -828,7 +826,7 @@ async def test_body_exclusion_keeps_the_job_ignored(sites, test_db, monkeypatch)
     async def flag(job, db=None, arrangement=None):
         job.h1b_jd_flag = True
 
-    monkeypatch.setattr(job_boards, "analyze_inline", flag)
+    monkeypatch.setattr(pipeline, "analyze_inline", flag)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
     res = await creative.run(search)
     assert (res["new_jobs"], res["ignored_jobs"]) == (0, 1)
@@ -838,7 +836,7 @@ async def test_body_exclusion_keeps_the_job_ignored(sites, test_db, monkeypatch)
 
 @pytest.mark.asyncio
 async def test_preview_says_when_it_sampled_the_job_pages(sites, test_db, monkeypatch):
-    monkeypatch.setattr(job_boards, "PREVIEW_DETAIL_LIMIT", 1)
+    monkeypatch.setattr(preview, "PREVIEW_DETAIL_LIMIT", 1)
     search = Search(
         name="t",
         search_mode="creative",
@@ -1091,7 +1089,7 @@ async def test_a_short_apply_link_is_stored_where_it_lands(
     async def landed(urls):
         return {u: GREENHOUSE for u in urls if u and "grnh.se" in u}
 
-    monkeypatch.setattr(job_boards, "resolve_short_links", landed)
+    monkeypatch.setattr(pipeline, "resolve_short_links", landed)
     sites.holly[None] = [_holly(1)]
     sites.holly_detail = {
         "job-h1": {"descMark": "Text", "applyAt": "https://grnh.se/abc"}
@@ -1101,7 +1099,7 @@ async def test_a_short_apply_link_is_stored_where_it_lands(
 
 
 def test_employer_apply_keeps_employer_links_only():
-    assert job_boards.employer_apply(GREENHOUSE) == GREENHOUSE
+    assert source.employer_apply(GREENHOUSE) == GREENHOUSE
     for link in (
         None,
         "",
@@ -1109,7 +1107,7 @@ def test_employer_apply_keeps_employer_links_only():
         "https://www.linkedin.com/jobs/view/1",
         "https://dribbble.com/x",
     ):
-        assert job_boards.employer_apply(link) is None
+        assert source.employer_apply(link) is None
 
 
 # ── mode wiring ─────────────────────────────────────────────────────────────
@@ -1165,7 +1163,7 @@ def test_a_new_creative_search_gets_every_board_and_refuses_others(api_client):
 
 def test_a_row_whose_detail_failed_without_text_waits_for_the_next_run():
     """Saved empty, scoring would read the board's script-drawn page instead of the posting."""
-    from backend.scraper._shared.job_boards import _defer_failed_details
+    from backend.scraper.ingest.details import _defer_failed_details
 
     failed = {"source": "behance", "description": "", "detail_error": "ReadTimeout: "}
     snippet = {

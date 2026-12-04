@@ -21,9 +21,10 @@ import httpx
 
 from backend.countries import split_country_suffix
 from backend.models.db import Search
-from backend.scraper._shared import job_boards
 from backend.scraper._shared.html_text import html_to_text
-from backend.scraper._shared.job_boards import (
+from backend.scraper.ingest import pipeline
+from backend.scraper.ingest import preview as ingest_preview
+from backend.scraper.ingest.source import (
     Board,
     BoardError,
     make_row,
@@ -144,8 +145,8 @@ BOARDS = {"eluta": Board("Eluta", _list, _detail, max_details=_MAX_DETAILS)}
 
 
 async def run(search: Search) -> dict:
-    return await job_boards.run(search, BOARDS, _mounts())
+    return await pipeline.run(search, BOARDS, _mounts())
 
 
 async def preview(search: Search, db) -> dict:
-    return await job_boards.preview(search, db, BOARDS, _mounts())
+    return await ingest_preview.preview(search, db, BOARDS, _mounts())

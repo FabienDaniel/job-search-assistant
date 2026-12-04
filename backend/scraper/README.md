@@ -11,6 +11,7 @@ backend/scraper/
   orchestrator.py    entry points, run fan-out, ScrapeLog rows and run summaries
   search_modes.py    the table of search modes (one entry per source)
   targets.py         shared fetches across accounts, target keys, due-ness
+  ingest/            the one ingest pipeline sources hand their rows to (run and Test)
   sources/           one module per search mode, plus company_pages.py
   ats/               one handler per applicant tracking system, used by company_pages
   _shared/           ingest helpers: filters, dedup, posting identity, enrichment, safety
@@ -71,10 +72,10 @@ Details that matter:
 | `apify` | `apify` | no, billed per account | Apify actors (Indeed, LinkedIn, Glassdoor, Behance, career sites) | term and a board. Paid |
 | `caribbeanjobs` | `caribbeanjobs` | yes | HTML and JSON-LD over httpx | term or URL |
 | `trulyremote` | `trulyremote` | yes, one global key | `llms-full.txt` roster plus `.md` job pages | |
-| `creative` | `creative` | no | six boards through `_shared/job_boards.py` | term and a board |
-| `himalayas` | `himalayas` | no | JSON API through `_shared/job_boards.py` | term |
-| `eluta` | `eluta` | no | RSS plus job pages through `_shared/job_boards.py`, heavily rate limited | term |
 | `freework` | `freework` | no | free-work.com JSON API through `_shared/job_boards.py`, French locale only | term |
+| `creative` | `creative` | no | six boards through `ingest/` | term and a board |
+| `himalayas` | `himalayas` | no | JSON API through `ingest/` | term |
+| `eluta` | `eluta` | no | RSS plus job pages through `ingest/`, heavily rate limited | term |
 | `linkedin_extension`, `extension` | none | | jobs arrive by push from the Chrome extension | |
 
 The `SearchMode` flags are documented on the dataclass. `config_error(search)` gives the human reason a search cannot run.
@@ -108,7 +109,7 @@ Every search source exposes `async run(search, ...) -> dict` returning at least 
 | `apify.py` | Presets in `PRESETS`. Each run is capped by `maxItems`, a USD charge cap and a 15 minute timeout. Filtered rows are not stored. |
 | `caribbeanjobs.py` | Detects Cloudflare challenges. Detail pages run at concurrency 2 with jitter and honour `Retry-After`. |
 | `trulyremote.py` | The template CONTRIBUTING.md recommends for a new source. The roster is cached in-process for as long as Cache-Control allows. |
-| `creative.py`, `himalayas.py`, `eluta.py` | Describe each board as a `Board` and hand it to `_shared/job_boards.run` and `preview`. That module is the simplest way to add a no-login JSON or feed board. |
+| `creative.py`, `himalayas.py`, `eluta.py` | Describe each board as a `Board` and hand it to `ingest.pipeline.run` and `ingest.preview.preview`. That pipeline is the simplest way to add a no-login JSON or feed board. |
 | `company_pages.py` | Company career pages. See the next section. |
 
 ## Company career pages and ATS handlers
@@ -138,7 +139,7 @@ Handler contract (`ats/<name>.py`):
 
 ## The ingest pipeline
 
-Every source follows the same order. `_shared/job_boards.run` and `company_pages.scrape_single_career_page` are the clearest examples.
+Every source follows the same order. `ingest/pipeline.run` and `company_pages.scrape_single_career_page` are the clearest examples.
 
 1. Fetch, through `shared.get` when there is a shared fetch.
 2. Filter titles and companies: `search_title_filters`, `title_kept` (or `title_filter_hit` for a caller's own wording), `company_included`, `build_search_exclude_sets` (companies: `_apply_company_filters`), all in `_shared/filters.py`.
