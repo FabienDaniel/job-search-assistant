@@ -85,6 +85,7 @@ Copy the closest source and its tests:
      async def run(search, shared=None) -> dict:
          return await pipeline.run(search, BOARDS, shared=shared)
 
+
      async def preview(search, db) -> dict:
          return await ingest_preview.preview(search, db, BOARDS)
      ```
