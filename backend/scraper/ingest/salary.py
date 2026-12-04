@@ -6,7 +6,10 @@ analyzer/salary_extractor, which decides what is stored as a yearly USD figure.
 
 import re
 
+from backend.analyzer.salary_extractor import is_non_annual
+
 _AMOUNT = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*([kK])?")
+_DOLLARS = re.compile(r"\$(\d[\d,]*(?:\.\d+)?)\s*([kK])?")
 
 
 def _low_high(nums: list[float]) -> tuple[int | None, int | None]:
@@ -28,3 +31,16 @@ def amount_range(text: str) -> tuple[int | None, int | None]:
         value = float(amount.replace(",", ""))
         nums.append(value * 1000 if k else value)
     return _low_high([n for n in nums if n >= 1000])
+
+
+def dollar_range(text: str) -> tuple[int | None, int | None]:
+    """The first one or two dollar amounts of a US board: `$120K - $180K`, `$120,000`, `$120.5k`.
+    A bare figure under 1000 is in thousands, as US boards write `$120` for $120K.
+    An hourly or monthly salary gives (None, None). Read that way, $45/hr would be $45K a year."""
+    if not text or is_non_annual(text):
+        return None, None
+    nums = []
+    for amount, k in _DOLLARS.findall(text):
+        value = float(amount.replace(",", ""))
+        nums.append(value * 1000 if k or value < 1000 else value)
+    return _low_high(nums)

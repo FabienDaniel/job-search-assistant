@@ -1,41 +1,14 @@
 """Jobright API jobs to pipeline rows. No I/O."""
 
-import re
+from backend.scraper.ingest.salary import dollar_range
 
 SITE_BASE = "https://jobright.ai"
 
 
 def _parse_salary(salary_desc: str) -> tuple:
-    """Parse salary string like '$120K - $180K/yr' into (min, max) integers."""
-    if not salary_desc:
-        return None, None
-    # "$45/hr" or "$8K/mo" is not a yearly figure (the bare-number rule below would read
-    # $45 as $45K); the text stays in salary_text.
-    from backend.analyzer.salary_extractor import is_non_annual
-
-    if is_non_annual(salary_desc):
-        return None, None
-
-    # Match patterns like $120K, $120,000, $120000
-    amounts = re.findall(r"\$[\d,]+(?:\.\d+)?[Kk]?", salary_desc)
-    parsed = []
-    for a in amounts:
-        num_str = a.replace("$", "").replace(",", "")
-        if num_str.upper().endswith("K"):
-            parsed.append(int(float(num_str[:-1]) * 1000))
-        else:
-            val = int(float(num_str))
-            # If value is small (< 1000), it's probably in K already
-            if val < 1000:
-                parsed.append(val * 1000)
-            else:
-                parsed.append(val)
-
-    if len(parsed) >= 2:
-        return min(parsed[0], parsed[1]), max(parsed[0], parsed[1])
-    elif len(parsed) == 1:
-        return parsed[0], parsed[0]
-    return None, None
+    """(min, max) from a salary string like '$120K - $180K/yr'. One figure is both."""
+    low, high = dollar_range(salary_desc)
+    return low, high or low
 
 
 def _build_description(jr: dict) -> str:
