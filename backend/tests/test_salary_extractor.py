@@ -300,7 +300,7 @@ def test_levelsfyi_card_hourly_is_skipped():
     ],
 )
 def test_jobspy_only_yearly_rows_are_stored(interval, lo, hi, ok):
-    from backend.scraper.sources.jobspy import _jobspy_yearly
+    from backend.scraper.sources.jobspy.parse import _jobspy_yearly
 
     assert _jobspy_yearly(interval, lo, hi) is ok
 

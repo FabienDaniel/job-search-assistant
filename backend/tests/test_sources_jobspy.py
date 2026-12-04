@@ -1,4 +1,4 @@
-"""Tests for sources/jobspy.py — JobSpy multi-board keyword scrape entry point."""
+"""Tests for sources/jobspy/ — JobSpy multi-board keyword scrape entry point."""
 
 from unittest.mock import AsyncMock, MagicMock
 
@@ -37,7 +37,7 @@ async def test_run_handles_empty_sources():
 
 def test_structured_arrangement_reads_only_tagged_boards():
     """Indeed, Glassdoor and ZipRecruiter tag remote themselves (jobspy 1.4.1); LinkedIn and Google guess."""
-    from backend.scraper.sources.jobspy import _structured_arrangement
+    from backend.scraper.sources.jobspy.parse import _structured_arrangement
 
     assert _structured_arrangement({"is_remote": True}, "indeed") is True
     assert _structured_arrangement({"is_remote": True}, "glassdoor") is True

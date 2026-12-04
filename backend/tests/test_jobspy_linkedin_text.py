@@ -2,72 +2,103 @@
 job page before they are stored (body exclusion and scoring need the text)."""
 
 import asyncio
+import sys
+import types
 
 import pandas as pd
 
+from backend.models.db import Job, Search
 from backend.scraper._shared.dedup import make_external_id
-from backend.scraper.sources import jobspy
+from backend.scraper.ingest import pipeline
+from backend.tests.jobspy_support import run_jobspy
 
 LONG = "Design distributed systems for payments. " * 20
 
+ROWS = [
+    {
+        "site": "linkedin",
+        "company": "Acme",
+        "title": "Engineer",
+        "job_url": "https://www.linkedin.com/jobs/view/1",
+        "description": None,
+    },
+    {
+        "site": "linkedin",
+        "company": "Acme",
+        "title": "Old role",
+        "job_url": "https://www.linkedin.com/jobs/view/2",
+        "description": None,
+    },
+    {
+        "site": "indeed",
+        "company": "Beta",
+        "title": "Engineer",
+        "job_url": "https://www.indeed.com/viewjob?jk=3",
+        "description": None,
+    },
+]
 
-def _df():
-    return pd.DataFrame(
-        [
-            {
-                "site": "linkedin",
-                "company": "Acme",
-                "title": "Engineer",
-                "job_url": "https://www.linkedin.com/jobs/view/1",
-                "description": None,
-            },
-            {
-                "site": "linkedin",
-                "company": "Acme",
-                "title": "Old role",
-                "job_url": "https://www.linkedin.com/jobs/view/2",
-                "description": None,
-            },
-            {
-                "site": "indeed",
-                "company": "Beta",
-                "title": "Engineer",
-                "job_url": "https://www.indeed.com/viewjob?jk=3",
-                "description": None,
-            },
-        ]
+
+def _run(test_db, monkeypatch, fetch):
+    """One JobSpy run over ROWS, with the Old role already stored and analysis left out."""
+    import jobspy.model  # noqa: F401  keep the real Country enum importable
+
+    mod = types.ModuleType("jobspy")
+    mod.scrape_jobs = lambda **kw: pd.DataFrame(ROWS)
+    mod.model = sys.modules["jobspy.model"]
+    monkeypatch.setitem(sys.modules, "jobspy", mod)
+    monkeypatch.setattr(
+        "backend.scraper.ats._descriptions._fetch_job_description", fetch
+    )
+    real_sleep = asyncio.sleep
+    monkeypatch.setattr(
+        "backend.scraper.ingest.details.asyncio.sleep", lambda s: real_sleep(0)
     )
 
+    async def no_analysis(job, db=None, arrangement=None):
+        return None
 
-def test_new_linkedin_rows_get_the_listing_text(monkeypatch):
+    monkeypatch.setattr(pipeline, "analyze_inline", no_analysis)
+    old = "https://www.linkedin.com/jobs/view/2"
+    test_db.add(
+        Job(
+            external_id=make_external_id("Acme", "Old role", old),
+            company="Acme",
+            title="Old role",
+            url=old,
+            source="jobspy_linkedin",
+            status="new",
+        )
+    )
+    search = Search(
+        name="kw",
+        search_mode="keyword",
+        sources=["linkedin", "indeed"],
+        search_term="engineer",
+        title_exclude_keywords=[],
+        company_exclude=[],
+    )
+    test_db.add(search)
+    test_db.commit()
+    return run_jobspy(search)
+
+
+def test_new_linkedin_rows_get_the_listing_text(test_db, monkeypatch):
     calls = []
 
     async def fake_fetch(url, job=None):
         calls.append(url)
         return LONG
 
-    monkeypatch.setattr(
-        "backend.scraper.ats._descriptions._fetch_job_description", fake_fetch
+    _run(test_db, monkeypatch, fake_fetch)
+    # not the stored one, not Indeed
+    assert calls == ["https://www.linkedin.com/jobs/view/1"]
+    new = (
+        test_db.query(Job)
+        .filter(Job.source == "jobspy_linkedin", Job.title == "Engineer")
+        .one()
     )
-    monkeypatch.setattr(
-        "backend.scraper._shared.employer_text.asyncio.sleep",
-        lambda s: asyncio.sleep(0),
-    )
-    df = _df()
-    existing = {
-        make_external_id("Acme", "Old role", "https://www.linkedin.com/jobs/view/2")
-    }
-    loop = asyncio.new_event_loop()
-    try:
-        n = jobspy._fill_linkedin_descriptions(df, existing, loop)
-    finally:
-        loop.close()
-    assert n == 1
-    assert calls == [
-        "https://www.linkedin.com/jobs/view/1"
-    ]  # not the stored one, not Indeed
-    assert df.iloc[0]["description"] == LONG
-    assert df.iloc[1]["description"] is None
+    assert new.description == LONG
 
 
 class _Page:
@@ -98,26 +129,14 @@ def test_the_linkedin_fetch_keeps_the_description_html(monkeypatch):
     assert "Show more" not in html and "Découvrez comment" not in html
 
 
-def test_the_description_html_reaches_the_row(monkeypatch):
+def test_the_description_html_reaches_the_job(test_db, monkeypatch):
     async def fake_fetch(url, job=None):
         job["description_html"] = "<p>formatted</p>"
         return LONG
 
-    monkeypatch.setattr(
-        "backend.scraper.ats._descriptions._fetch_job_description", fake_fetch
-    )
-    monkeypatch.setattr(
-        "backend.scraper._shared.employer_text.asyncio.sleep",
-        lambda s: asyncio.sleep(0),
-    )
-    df = _df()
-    existing = {
-        make_external_id("Acme", "Old role", "https://www.linkedin.com/jobs/view/2")
+    _run(test_db, monkeypatch, fake_fetch)
+    by_source = {
+        j.source: j for j in test_db.query(Job).filter(Job.title == "Engineer")
     }
-    loop = asyncio.new_event_loop()
-    try:
-        jobspy._fill_linkedin_descriptions(df, existing, loop)
-    finally:
-        loop.close()
-    assert df.iloc[0]["description_html"] == "<p>formatted</p>"
-    assert df.iloc[2]["description_html"] is None  # Indeed: not fetched
+    assert by_source["jobspy_linkedin"].description_html == "<p>formatted</p>"
+    assert by_source["jobspy_indeed"].description_html is None  # Indeed: not fetched

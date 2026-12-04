@@ -54,7 +54,7 @@ def _search(db, sources, exclude=None):
 
 def test_every_stored_row_is_accounted_for(test_db):
     """new_jobs + ignored_jobs == the rows the run actually inserted; two of the five postings are rejected by the title filter and stored `ignored`."""
-    from backend.scraper.sources.jobspy import _run_sync
+    from backend.tests.jobspy_support import run_jobspy
 
     _fake_jobspy(
         [
@@ -67,7 +67,7 @@ def test_every_stored_row_is_accounted_for(test_db):
     )
     search = _search(test_db, ["indeed"], exclude=["intern"])
 
-    result = _run_sync(search)
+    result = run_jobspy(search)
 
     stored = test_db.query(Job).filter(Job.search_id == search.id).all()
     kept = [j for j in stored if j.status != "ignored"]
@@ -82,7 +82,7 @@ def test_every_stored_row_is_accounted_for(test_db):
 
 def test_filtered_rows_ride_into_the_per_board_breakdown(test_db):
     from backend.scraper.orchestrator import filtered_count
-    from backend.scraper.sources.jobspy import _run_sync
+    from backend.tests.jobspy_support import run_jobspy
 
     _fake_jobspy(
         [
@@ -93,7 +93,7 @@ def test_filtered_rows_ride_into_the_per_board_breakdown(test_db):
     )
     search = _search(test_db, ["indeed", "linkedin"], exclude=["intern"])
 
-    result = _run_sync(search)
+    result = run_jobspy(search)
 
     bd = result["source_breakdown"]
     assert bd["indeed"]["seen"] == 1 and bd["indeed"]["new"] == 1
@@ -104,12 +104,12 @@ def test_filtered_rows_ride_into_the_per_board_breakdown(test_db):
 
 def test_no_filtered_key_when_nothing_was_rejected(test_db):
     from backend.scraper.orchestrator import filtered_count
-    from backend.scraper.sources.jobspy import _run_sync
+    from backend.tests.jobspy_support import run_jobspy
 
     _fake_jobspy([_row("indeed", "Program Manager", "Acme", "https://indeed.test/a")])
     search = _search(test_db, ["indeed"])
 
-    result = _run_sync(search)
+    result = run_jobspy(search)
 
     assert result["ignored_jobs"] == 0
     assert "filtered" not in result["source_breakdown"]["indeed"]
@@ -120,12 +120,12 @@ def test_no_filtered_key_when_nothing_was_rejected(test_db):
 
 
 async def _run_and_summarize(test_db, monkeypatch, search):
-    """Drive the real _run_sync through _run_search_by_id, then build the Run-history line the way the trigger endpoint does."""
+    """Drive the real JobSpy run through _run_search_by_id, then build the Run-history line the way the trigger endpoint does."""
     import backend.scraper.orchestrator as orch
-    from backend.scraper.sources.jobspy import _run_sync
+    from backend.scraper.sources import jobspy
 
     async def fake_run_search(s, proxy_url=None):
-        return _run_sync(s)
+        return await jobspy.run(s)
 
     monkeypatch.setattr(orch, "run_search", fake_run_search)
     result = await orch._run_search_by_id(str(search.id), auto_score=False)
