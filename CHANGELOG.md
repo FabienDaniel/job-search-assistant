@@ -18,6 +18,14 @@ Releases are named major.minor ("3.2"), with a patch number when needed ("3.2.1"
 - **Reader view spacing:** LinkedIn postings showed a blank line plus a paragraph gap between every paragraph, so a short posting filled several screens. The reader now drops line breaks that sit next to a paragraph, list or heading, removes empty paragraphs, and uses tighter line height and margins at 14px. The "LinkedIn posting" label now sits on the same line as the seniority and employment type instead of above it. Cached pages share the same layout. Jobs already saved show the change without a rescrape.
 - **Skip my active companies on LinkedIn capture:** the option on the LinkedIn Extension search did nothing. Jobs captured from LinkedIn collections at a company you track (aliases included) are now skipped when it is ticked, as for the other searches. The Save to Job Feed button still keeps them, since each save is a choice made for that job, and its Extension search no longer shows the option.
 - **Company include on LinkedIn capture:** the LinkedIn Extension search's "Company include · exact" list did nothing. Jobs captured from LinkedIn collections now come in only from the listed companies (exact name, any case), as on the other searches. An empty list still keeps every company. The Extension search behind Save to Job Feed, which never applied the list, no longer shows it.
+- **freehire salaries in other currencies:** a freehire job with a yearly salary in euros, pounds or any currency other than US dollars was stored as a dollar figure, so it passed salary filters it should not have. Only US-dollar yearly salaries are stored as figures now.
+- **Company include on freehire searches:** the "Company include · exact" list of a freehire search was shown in Test but never applied, so every company's jobs were saved. Run and Test now keep only the listed companies.
+- **freehire and TrulyRemoteWork jobs read again on every run:** a freehire job whose text hits a body-exclusion phrase, and a TrulyRemoteWork job with no company, were dropped without being remembered, so every run fetched and dropped them again. A body-excluded freehire job is now kept as ignored, like on the other boards, and a TrulyRemoteWork job with no company is dropped before its page is read.
+
+### Changed
+
+- **Test marks jobs whose text was not checked on more boards:** on Creative boards and Eluta searches, Test now flags a kept job whose job page it did not read ("body not checked"), as TrulyRemoteWork already did. Its body-exclusion check saw only the listing's short text.
+- **Run history counts for freehire and TrulyRemoteWork:** both now show a per-board breakdown like the other boards. A TrulyRemoteWork job dropped after its page is read counts as filtered rather than found, and a freehire job without a link is no longer counted as found.
 
 ### Added
 
