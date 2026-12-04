@@ -5,8 +5,6 @@ import logging
 import time
 from datetime import datetime, timezone
 
-from sqlalchemy.exc import IntegrityError
-
 from backend.models.db import (
     Company,
     Job,
@@ -25,6 +23,7 @@ from backend.scraper._shared.filters import _apply_company_filters
 from backend.scraper._shared.posting_links import counts_as_new
 from backend.scraper.ats import registry
 from backend.scraper.ats._descriptions import _fetch_descriptions_parallel
+from backend.scraper.ingest.store import _store
 from backend.scraper.sources.company_pages.fetch import _ats_labels_for, _fetch_postings
 
 logger = logging.getLogger("jobnavigator.scraper.sources.company_pages")
@@ -325,23 +324,11 @@ async def scrape_single_career_page(
                     )
                     mark_ignored(job)
 
-                try:
-                    with db.begin_nested():
-                        db.add(job)
-                        db.flush()
+                if _store(
+                    db, job, ext_id, existing_ids, {**j, "company": company.name}
+                ):
                     if job.status == "new":
                         new_jobs += counts_as_new(job)
-                    existing_ids.add(ext_id)
-                except IntegrityError:
-                    logger.debug(
-                        f"Duplicate external_id for '{j['title']}' at {company.name}, skipping"
-                    )
-                    continue
-                except Exception as e:
-                    logger.warning(
-                        f"Insert failed for '{j['title']}' at {company.name} ({j['url']}): {e}"
-                    )
-                    continue
 
             # Save filtered-out jobs as "ignored" for dedup purposes
             for j in filtered_out:
@@ -360,18 +347,7 @@ async def scrape_single_career_page(
                     saved=False,
                     location=j.get("location") or None,
                 )
-                try:
-                    with db.begin_nested():
-                        db.add(job)
-                        db.flush()
-                    existing_ids.add(ext_id)
-                except IntegrityError:
-                    continue
-                except Exception as e:
-                    logger.warning(
-                        f"Insert failed for ignored job '{j['title']}' at {company.name} ({j['url']}): {e}"
-                    )
-                    continue
+                _store(db, job, ext_id, existing_ids, {**j, "company": company.name})
 
             refreshed = _refresh_known_jobs(db, known_here) if known_here else 0
 
