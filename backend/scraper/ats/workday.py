@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 
 from backend.analyzer.location import COUNT_ONLY, canonical, group_pieces
-from backend.scraper._shared.errors import raise_if_board_gone
+from backend.scraper.ats.errors import raise_if_board_gone
 from backend.scraper.ingest.filters import _validate_job
 from backend.scraper.web.urls import host_matches
 

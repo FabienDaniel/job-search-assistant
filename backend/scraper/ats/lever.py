@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 import httpx
 
-from backend.scraper._shared.errors import raise_if_board_gone
+from backend.scraper.ats.errors import raise_if_board_gone
 from backend.scraper.ingest.filters import _validate_job
 
 logger = logging.getLogger("jobnavigator.scraper.ats.lever")

@@ -929,7 +929,7 @@ def _fake_httpx(monkeypatch, module, status):
 async def test_board_404_raises_board_not_found(monkeypatch, mod_name, url, test_db):
     import importlib
 
-    from backend.scraper._shared.errors import BoardNotFoundError
+    from backend.scraper.ats.errors import BoardNotFoundError
 
     mod = importlib.import_module(f"backend.scraper.ats.{mod_name}")
     _fake_httpx(monkeypatch, mod, 404)
