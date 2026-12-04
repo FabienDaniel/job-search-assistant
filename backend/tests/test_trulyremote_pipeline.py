@@ -1,12 +1,18 @@
 """trulyremote orchestrator wiring + preview/run pipeline (no network); uses the shared `test_db`
 fixture, which rebinds the module-level SessionLocal so run() hits the test DB."""
 
+import dataclasses
 import json
 
 import pytest
 
 from backend.models.db import Job, Search, Setting
+from backend.scraper.ingest import pipeline
+from backend.scraper.ingest import preview as ingest_preview
+from backend.scraper.ingest.source import BoardError
 from backend.scraper.sources import trulyremote
+from backend.scraper.sources.trulyremote import fetch as tr_fetch
+from backend.scraper.sources.trulyremote import parse as tr_parse
 
 
 def _job(
@@ -35,16 +41,31 @@ def _job(
 
 
 def _patch_fetch(monkeypatch, jobs, details=None, fetch_calls=None):
+    """Serve `jobs` as the roster and `details` (job URL -> the row its page gives) as the
+    job pages; without `details` every page repeats the roster row. `fetch_calls` collects
+    the job URLs whose page was read, one list per run or Test."""
+    reads = {"batch": []}
+
     async def fake_roster(client):
-        return jobs
-
-    async def fake_details(client, candidates):
+        reads["batch"] = []
         if fetch_calls is not None:
-            fetch_calls.append([j["url"] for j in candidates])
-        return {j["url"]: dict(j) for j in candidates} if details is None else details
+            fetch_calls.append(reads["batch"])
+        return [dict(j) for j in jobs]
 
-    monkeypatch.setattr(trulyremote, "_fetch_roster", fake_roster)
-    monkeypatch.setattr(trulyremote, "_fetch_details", fake_details)
+    async def fake_page(client, row):
+        reads["batch"].append(row["url"])
+        if details is not None and row["url"] not in details:
+            raise BoardError("page not read")
+        page = row if details is None else {**row, **details[row["url"]]}
+        row.update(tr_parse.finish(page))
+
+    board = trulyremote.BOARDS["trulyremote"]
+    monkeypatch.setattr(tr_fetch, "_fetch_roster", fake_roster)
+    monkeypatch.setitem(
+        trulyremote.BOARDS,
+        "trulyremote",
+        dataclasses.replace(board, detail=fake_page, detail_delay=None),
+    )
 
 
 # ── orchestrator wiring ─────────────────────────────────────────────────────
@@ -153,7 +174,7 @@ async def test_run_saves_and_filters(monkeypatch, test_db):
     async def noop_analyze(job, db=None, h1b_median=None, arrangement=None):
         pass
 
-    monkeypatch.setattr(trulyremote, "analyze_inline", noop_analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", noop_analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     res = await trulyremote.run(search)
@@ -184,7 +205,7 @@ async def test_run_reports_a_seen_count_for_an_already_stored_job(monkeypatch, t
     async def noop(job, db=None, h1b_median=None, arrangement=None):
         pass
 
-    monkeypatch.setattr(trulyremote, "analyze_inline", noop)
+    monkeypatch.setattr(pipeline, "analyze_inline", noop)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     first = await trulyremote.run(search)
@@ -222,7 +243,7 @@ async def test_run_stores_a_detail_salary_as_posting(monkeypatch, test_db):
     async def noop(job, db=None, h1b_median=None, arrangement=None):
         pass
 
-    monkeypatch.setattr(trulyremote, "analyze_inline", noop)
+    monkeypatch.setattr(pipeline, "analyze_inline", noop)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     await trulyremote.run(search)
@@ -259,7 +280,7 @@ async def test_run_keeps_a_non_usd_salary_as_text(monkeypatch, test_db):
     async def noop(job, db=None, h1b_median=None, arrangement=None):
         pass
 
-    monkeypatch.setattr(trulyremote, "analyze_inline", noop)
+    monkeypatch.setattr(pipeline, "analyze_inline", noop)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     await trulyremote.run(search)
@@ -291,7 +312,7 @@ async def test_run_drops_after_detail_and_records_it_ignored(monkeypatch, test_d
     async def noop(job, db=None, h1b_median=None, arrangement=None):
         pass
 
-    monkeypatch.setattr(trulyremote, "analyze_inline", noop)
+    monkeypatch.setattr(pipeline, "analyze_inline", noop)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     first = await trulyremote.run(search)
@@ -325,7 +346,7 @@ async def test_run_caps_new_jobs_to_results_wanted(monkeypatch, test_db):
     async def noop(job, db=None, h1b_median=None, arrangement=None):
         pass
 
-    monkeypatch.setattr(trulyremote, "analyze_inline", noop)
+    monkeypatch.setattr(pipeline, "analyze_inline", noop)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     res = await trulyremote.run(search)
@@ -334,7 +355,7 @@ async def test_run_caps_new_jobs_to_results_wanted(monkeypatch, test_db):
 
 @pytest.mark.asyncio
 async def test_preview_caps_detail_pages(monkeypatch, test_db):
-    monkeypatch.setattr(trulyremote, "PREVIEW_DETAIL_LIMIT", 2)
+    monkeypatch.setattr(ingest_preview, "PREVIEW_DETAIL_LIMIT", 2)
     search = Search(
         name="t",
         search_mode="trulyremote",
@@ -349,4 +370,4 @@ async def test_preview_caps_detail_pages(monkeypatch, test_db):
     r = await trulyremote.preview(search, test_db)
     assert r["details_sampled"] == 2 and r["detail_limit"] == 2
     assert len(calls) == 1 and len(calls[0]) == 2
-    assert r["preview_note"] and "first 2 of 5" in r["preview_note"]
+    assert r["preview_note"] and "2 of 5" in r["preview_note"]

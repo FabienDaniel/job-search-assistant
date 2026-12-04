@@ -7,13 +7,16 @@ S-06 "Company include · exact" is honoured by TrulyRemote, CaribbeanJobs and Ap
 S-10 Ignored rows carry no content_hash, so they never refuse the user's own save.
 """
 
+import dataclasses
 import json
 
 import pytest
 
 from backend.accounts.context import unscoped, use_account
 from backend.models.db import Account, Job, ScrapeLog, Search
+from backend.scraper.ingest import details, pipeline
 from backend.scraper.sources import apify, caribbeanjobs, trulyremote
+from backend.scraper.sources.trulyremote import fetch as tr_fetch
 
 
 @pytest.fixture
@@ -35,13 +38,13 @@ def _quiet(monkeypatch):
     async def analyze(job, db=None, **kw):
         job.h1b_jd_flag = "visa" in (job.description or "").lower()
 
-    for mod in (trulyremote, caribbeanjobs):
-        monkeypatch.setattr(mod.asyncio, "sleep", no_sleep)
-        monkeypatch.setattr(mod, "analyze_inline", analyze)
+    monkeypatch.setattr("asyncio.sleep", no_sleep)
+    monkeypatch.setattr(caribbeanjobs, "analyze_inline", analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
-    trulyremote._roster_cache.update(rows=None, expires=0.0)
+    tr_fetch._roster_cache.update(rows=None, expires=0.0)
     yield
-    trulyremote._roster_cache.update(rows=None, expires=0.0)
+    tr_fetch._roster_cache.update(rows=None, expires=0.0)
 
 
 class _Resp:
@@ -161,8 +164,8 @@ def _tr_serve(monkeypatch, rows, page_for):
         requested.append(job_url)
         return page_for(job_url)
 
-    monkeypatch.setattr(trulyremote, "_fetch_roster", fake_roster)
-    monkeypatch.setattr(trulyremote, "_get", fake_get)
+    monkeypatch.setattr(tr_fetch, "_fetch_roster", fake_roster)
+    monkeypatch.setattr(tr_fetch, "_get", fake_get)
     return requested
 
 
@@ -324,7 +327,11 @@ async def test_trulyremote_a_throttle_stop_holds_for_every_subscriber(
     import backend.scraper.orchestrator as orch
 
     a, b = accounts
-    monkeypatch.setattr(trulyremote, "_DETAIL_CONCURRENCY", 1)
+    monkeypatch.setitem(
+        trulyremote.BOARDS,
+        "trulyremote",
+        dataclasses.replace(trulyremote.BOARDS["trulyremote"], detail_concurrency=1),
+    )
     rows = [_tr_row(f"Engineer {i}", f"https://trw.test/jobs/{i}") for i in range(3)]
     state = {"throttled": True}
     requested = _tr_serve(
@@ -377,13 +384,13 @@ async def test_two_accounts_run_alls_back_to_back_fetch_the_board_once(
         lambda u: _Resp(200, _tr_md(next(r["title"] for r in rows if r["url"] == u))),
     )
     rosters = []
-    serve_roster = trulyremote._fetch_roster
+    serve_roster = tr_fetch._fetch_roster
 
     async def counted_roster(client):
         rosters.append(1)
         return await serve_roster(client)
 
-    monkeypatch.setattr(trulyremote, "_fetch_roster", counted_roster)
+    monkeypatch.setattr(tr_fetch, "_fetch_roster", counted_roster)
     _search(test_db, "trulyremote")
     with use_account(b):
         _search(test_db, "trulyremote")
@@ -430,23 +437,20 @@ async def test_a_halt_from_an_earlier_subscriber_skips_the_reads_but_not_the_cac
     async def fake_get(client, url, params=None):
         raise AssertionError("no request after the stop")
 
-    monkeypatch.setattr(trulyremote, "_get", fake_get)
-    cached = {
-        "title": "Read",
-        "company": "Acme",
-        "url": "https://trw.test/jobs/1",
-        "description": "x",
+    monkeypatch.setattr(tr_fetch, "_get", fake_get)
+    rows = [
+        dict(_tr_row("Read", "https://trw.test/jobs/1"), source="trulyremote"),
+        dict(_tr_row("Unread", "https://trw.test/jobs/2"), source="trulyremote"),
+    ]
+    memo = {
+        "trulyremote_details": {
+            "https://trw.test/jobs/1": dict(rows[0], description="The full text")
+        },
+        "trulyremote_halt": {"reason": "still rate-limited (429) after retries"},
     }
-    out = await trulyremote._fetch_details(
-        None,
-        [
-            _tr_row("Read", "https://trw.test/jobs/1"),
-            _tr_row("Unread", "https://trw.test/jobs/2"),
-        ],
-        cache={"https://trw.test/jobs/1": cached},
-        halt={"reason": "still rate-limited (429) after retries"},
-    )
-    assert list(out) == ["https://trw.test/jobs/1"]
+    await details._fill_details(None, rows, trulyremote.BOARDS, memo)
+    assert rows[0]["description"] == "The full text" and "detail_error" not in rows[0]
+    assert rows[1]["detail_error"] == "still rate-limited (429) after retries"
 
 
 # ══ S-06: Company include ════════════════════════════════════════════════════

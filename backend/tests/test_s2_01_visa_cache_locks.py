@@ -272,8 +272,12 @@ async def test_prefetch_fills_each_new_company_once_before_any_write(
 async def test_trulyremote_ingest_looks_up_before_it_writes(test_db, h1b, monkeypatch):
     """A real source end to end: every live lookup happens while the ingest has written
     nothing, and the stored jobs still carry the company data."""
+    import dataclasses
+
     from backend.models.db import SessionLocal
     from backend.scraper.sources import trulyremote
+    from backend.scraper.sources.trulyremote import fetch as tr_fetch
+    from backend.scraper.sources.trulyremote import parse as tr_parse
 
     search = Search(
         name="s201",
@@ -305,11 +309,16 @@ async def test_trulyremote_ingest_looks_up_before_it_writes(test_db, h1b, monkey
     async def fake_roster(client):
         return roster
 
-    async def fake_details(client, candidates, **kw):
-        return {j["url"]: dict(j) for j in candidates}
+    async def fake_page(client, row):
+        row.update(tr_parse.finish(row))
 
-    monkeypatch.setattr(trulyremote, "_fetch_roster", fake_roster)
-    monkeypatch.setattr(trulyremote, "_fetch_details", fake_details)
+    board = trulyremote.BOARDS["trulyremote"]
+    monkeypatch.setattr(tr_fetch, "_fetch_roster", fake_roster)
+    monkeypatch.setitem(
+        trulyremote.BOARDS,
+        "trulyremote",
+        dataclasses.replace(board, detail=fake_page, detail_delay=None),
+    )
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     rows_at_lookup = []

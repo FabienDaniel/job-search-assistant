@@ -3,19 +3,24 @@ next run, a throttling board stops the run's page reads, the detail fields come 
 only explicit dollars count as USD, ignored rows are counted, the remote flag is the source's,
 the preview carries body_phrase_count, the roster honours Cache-Control, and `posted` stays ISO."""
 
+import dataclasses
 import json
 
 import pytest
 
 from backend.models.db import Job, Search, Setting
+from backend.scraper.ingest import pipeline
+from backend.scraper.ingest import preview as ingest_preview
 from backend.scraper.sources import trulyremote
+from backend.scraper.sources.trulyremote import fetch as tr_fetch
+from backend.scraper.sources.trulyremote import parse as tr_parse
 
 
 @pytest.fixture(autouse=True)
 def _fresh_roster_cache():
-    trulyremote._roster_cache.update(rows=None, expires=0.0)
+    tr_fetch._roster_cache.update(rows=None, expires=0.0)
     yield
-    trulyremote._roster_cache.update(rows=None, expires=0.0)
+    tr_fetch._roster_cache.update(rows=None, expires=0.0)
 
 
 def _row(title, url, company="Acme", desc="A short blurb"):
@@ -73,8 +78,8 @@ def quiet(monkeypatch):
         calls.append(kw)
         job.h1b_jd_flag = False
 
-    monkeypatch.setattr(trulyremote.asyncio, "sleep", no_sleep)
-    monkeypatch.setattr(trulyremote, "analyze_inline", fake_analyze)
+    monkeypatch.setattr("asyncio.sleep", no_sleep)
+    monkeypatch.setattr(pipeline, "analyze_inline", fake_analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
     return calls
 
@@ -92,8 +97,8 @@ def _serve(monkeypatch, rows, pages):
         resp = pages[job_url]
         return resp.pop(0) if isinstance(resp, list) else resp
 
-    monkeypatch.setattr(trulyremote, "_fetch_roster", fake_roster)
-    monkeypatch.setattr(trulyremote, "_get", fake_get)
+    monkeypatch.setattr(tr_fetch, "_fetch_roster", fake_roster)
+    monkeypatch.setattr(tr_fetch, "_get", fake_get)
     return requested
 
 
@@ -158,7 +163,12 @@ async def test_a_gone_job_page_is_skipped_quietly(monkeypatch, test_db, quiet, c
 
 @pytest.mark.asyncio
 async def test_a_throttled_page_stops_the_remaining_reads(monkeypatch, test_db, quiet):
-    monkeypatch.setattr(trulyremote, "_DETAIL_CONCURRENCY", 1)
+    board = trulyremote.BOARDS["trulyremote"]
+    monkeypatch.setitem(
+        trulyremote.BOARDS,
+        "trulyremote",
+        dataclasses.replace(board, detail_concurrency=1),
+    )
     search = _search(test_db)
     urls = [f"https://trw.test/jobs/{i}" for i in range(5)]
     pages = {u: _Resp(200, _md(f"Role {i}")) for i, u in enumerate(urls)}
@@ -178,7 +188,7 @@ async def test_a_throttled_page_stops_the_remaining_reads(monkeypatch, test_db, 
 
 def test_detail_fields_are_read_from_the_header_only():
     body = "We are hiring.\n\n**Location:** Berlin office\n**Salary:** €50,000\n**Apply:** https://evil.test"
-    out = trulyremote._parse_detail(
+    out = tr_parse._parse_detail(
         _md("Engineer", body=body, extra_head="**Salary:** $150k - $200k\n"),
         {"title": "x", "company": "", "url": "u"},
     )
@@ -224,10 +234,10 @@ def test_detail_fields_are_read_from_the_header_only():
     ],
 )
 def test_only_explicit_dollars_are_stored_as_usd(text, usd_annual):
-    assert trulyremote._salary_fields(text)["salary_usd_annual"] is usd_annual
+    assert tr_parse._salary_fields(text)["salary_usd_annual"] is usd_annual
 
 
-# ── R6: ignored rows are counted, keep their description, and seen is not decremented ──
+# ── R6: ignored rows are counted and keep their description ──
 
 
 @pytest.mark.asyncio
@@ -244,29 +254,24 @@ async def test_ignored_after_the_page_is_counted_and_keeps_its_description(
     r = await trulyremote.run(search)
     test_db.expire_all()
     row = test_db.query(Job).one()
-    assert (r["new_jobs"], r["ignored_jobs"], r["jobs_found"]) == (0, 1, 1)
+    # Dropped after its page: counted as filtered, not found, as on every pipeline board.
+    assert (r["new_jobs"], r["ignored_jobs"], r["jobs_found"]) == (0, 1, 0)
     assert row.status == "ignored" and row.description == "The full description."
 
 
 @pytest.mark.asyncio
-async def test_a_job_whose_page_names_no_company_is_kept_ignored(
+async def test_a_roster_job_with_no_company_is_filtered_before_its_page(
     monkeypatch, test_db, quiet
 ):
-    """Not stored, it would be fetched again on every run."""
+    """Never stored and never read: the next run drops it again from the roster alone."""
     search = _search(test_db)
     url = "https://trw.test/jobs/1"
-    requested = _serve(
-        monkeypatch,
-        [_row("Backend Engineer", url, company="")],
-        {url: _Resp(200, "# Backend Engineer\n\n## Description\n\nText.\n")},
-    )
+    requested = _serve(monkeypatch, [_row("Backend Engineer", url, company="")], {})
     r = await trulyremote.run(search)
     test_db.expire_all()
-    assert (r["new_jobs"], r["ignored_jobs"]) == (0, 1)
-    assert test_db.query(Job).one().status == "ignored"
-
-    await trulyremote.run(search)
-    assert requested == [url], "its page is not read again"
+    assert (r["new_jobs"], r["ignored_jobs"], r["jobs_found"]) == (0, 0, 0)
+    assert r["source_breakdown"]["trulyremote"]["filtered"] == 1
+    assert test_db.query(Job).count() == 0 and requested == []
 
 
 # ── R7: every job is remote by the board's definition ──
@@ -282,7 +287,7 @@ async def test_the_remote_flag_comes_from_the_source(monkeypatch, test_db, quiet
         {url: _Resp(200, _md("Backend Engineer"))},
     )
     await trulyremote.run(search)
-    assert quiet == [{"arrangement": True}]
+    assert quiet == [{"arrangement": "remote"}]
 
 
 def test_a_true_arrangement_sets_remote_whatever_the_location_says():
@@ -307,7 +312,7 @@ async def test_preview_has_body_phrase_count_and_marks_unread_rows(
         )
     )
     test_db.commit()
-    monkeypatch.setattr(trulyremote, "PREVIEW_DETAIL_LIMIT", 1)
+    monkeypatch.setattr(ingest_preview, "PREVIEW_DETAIL_LIMIT", 1)
     a, b = "https://trw.test/jobs/a", "https://trw.test/jobs/b"
     _serve(
         monkeypatch,
@@ -337,7 +342,7 @@ class _RosterClient:
         self.headers = headers
         self.calls = 0
 
-    async def get(self, url, params=None):
+    async def get(self, url, params=None, **kw):
         self.calls += 1
         r = _Resp(
             200,
@@ -351,20 +356,20 @@ class _RosterClient:
 @pytest.mark.asyncio
 async def test_the_roster_is_reused_for_its_cache_lifetime(monkeypatch):
     clock = [1000.0]
-    monkeypatch.setattr(trulyremote.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(tr_fetch.time, "monotonic", lambda: clock[0])
     client = _RosterClient(
         {"Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400"}
     )
 
-    rows = await trulyremote._fetch_roster(client)
+    rows = await tr_fetch._fetch_roster(client)
     rows[0]["title"] = "changed by a caller"
-    again = await trulyremote._fetch_roster(client)
+    again = await tr_fetch._fetch_roster(client)
     assert client.calls == 1 and again[0]["title"] == "Engineer", (
         "a cached copy, never the caller's"
     )
 
     clock[0] += 3601
-    await trulyremote._fetch_roster(client)
+    await tr_fetch._fetch_roster(client)
     assert client.calls == 2
 
 
@@ -374,8 +379,8 @@ async def test_the_roster_is_reused_for_its_cache_lifetime(monkeypatch):
 )
 async def test_the_roster_is_not_cached_without_permission(headers):
     client = _RosterClient(headers)
-    await trulyremote._fetch_roster(client)
-    await trulyremote._fetch_roster(client)
+    await tr_fetch._fetch_roster(client)
+    await tr_fetch._fetch_roster(client)
     assert client.calls == 2
 
 
@@ -390,7 +395,7 @@ async def test_the_roster_is_not_cached_without_permission(headers):
     ],
 )
 def test_cache_ttl(value, ttl):
-    assert trulyremote._cache_ttl({"Cache-Control": value}) == ttl
+    assert tr_fetch._cache_ttl({"Cache-Control": value}) == ttl
 
 
 # ── R13: posted stays ISO ──
@@ -407,12 +412,12 @@ def test_cache_ttl(value, ttl):
     ],
 )
 def test_iso_date(value, iso):
-    assert trulyremote._iso_date(value) == iso
+    assert tr_parse._iso_date(value) == iso
 
 
 def test_an_unparseable_page_date_keeps_the_roster_date():
     text = _md("Engineer").replace("Fri Oct 16 2026", "recently")
-    out = trulyremote._parse_detail(
+    out = tr_parse._parse_detail(
         text, {"title": "x", "company": "", "url": "u", "posted": "2026-10-01"}
     )
     assert out["posted"] == "2026-10-01"

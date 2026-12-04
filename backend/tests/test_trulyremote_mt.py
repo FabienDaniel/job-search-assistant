@@ -8,7 +8,9 @@ import pytest
 
 from backend.accounts.context import unscoped, use_account
 from backend.models.db import Account, Job, ScrapeLog, Search, Setting
+from backend.scraper.ingest import pipeline
 from backend.scraper.sources import trulyremote
+from backend.scraper.sources.trulyremote import fetch as tr_fetch
 
 
 @pytest.fixture
@@ -88,10 +90,10 @@ def _patch(monkeypatch, rows, titles, roster_calls, detail_urls):
     async def no_sleep(_s):
         return None
 
-    monkeypatch.setattr(trulyremote, "_fetch_roster", fake_roster)
-    monkeypatch.setattr(trulyremote, "_get", fake_get)
-    monkeypatch.setattr(trulyremote, "analyze_inline", no_analyze)
-    monkeypatch.setattr(trulyremote.asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(tr_fetch, "_fetch_roster", fake_roster)
+    monkeypatch.setattr(tr_fetch, "_get", fake_get)
+    monkeypatch.setattr(pipeline, "analyze_inline", no_analyze)
+    monkeypatch.setattr("asyncio.sleep", no_sleep)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
 
@@ -184,11 +186,21 @@ async def test_preview_reads_the_accounts_own_body_exclusion_phrases(
             }
         ]
 
-    async def fake_details(client, candidates, cache=None):
-        return {}
+    class _Unread:
+        status_code = 500
+        text = ""
+        headers = {}
 
-    monkeypatch.setattr(trulyremote, "_fetch_roster", fake_roster)
-    monkeypatch.setattr(trulyremote, "_fetch_details", fake_details)
+    async def no_page(client, url, params=None):
+        return _Unread()  # the body scan sees only the roster's blurb
+
+    monkeypatch.setattr(tr_fetch, "_fetch_roster", fake_roster)
+
+    async def no_sleep(_s):
+        return None
+
+    monkeypatch.setattr(tr_fetch, "_get", no_page)
+    monkeypatch.setattr("asyncio.sleep", no_sleep)
 
     r = await trulyremote.preview(
         Search(

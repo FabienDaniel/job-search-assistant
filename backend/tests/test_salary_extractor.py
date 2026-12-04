@@ -522,9 +522,9 @@ def test_yearly_usd(low, high, currency, period, stored):
     ],
 )
 def test_trulyremote_short_period_usd_is_text_only(text):
-    from backend.scraper.sources import trulyremote
+    from backend.scraper.sources.trulyremote import parse
 
-    fields = trulyremote._salary_fields(text)
+    fields = parse._salary_fields(text)
     assert fields["salary_usd_annual"] is False and fields["salary_text"] == text
 
 
