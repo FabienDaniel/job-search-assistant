@@ -16,7 +16,8 @@ from backend.scraper.ingest.details import (
 )
 from backend.scraper.ingest.filters import _rejection
 from backend.scraper.ingest.http import http_client
-from backend.scraper.ingest.source import _error_text, clamp_results
+from backend.scraper.ingest.pipeline import _all_failed
+from backend.scraper.ingest.source import BoardError, _error_text, clamp_results
 
 PREVIEW_LIMIT = 20  # listing rows per board on Test
 PREVIEW_DETAIL_LIMIT = 20  # detail queries per Test, all boards together
@@ -49,6 +50,10 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
 
         async with http_client(mounts) as client:
             rows, breakdown = await _collect(client, search, boards, PREVIEW_LIMIT)
+            # As on a run: when no board answered, that is the Test's error, not an empty list.
+            failed = _all_failed(breakdown, boards)
+            if failed:
+                raise BoardError(failed)
             reasons = [rejected(r) for r in rows]
             survivors = [r for r, why in zip(rows, reasons) if why is None]
             sampled = _defer_over_budget(survivors, breakdown, boards)[

@@ -309,3 +309,19 @@ async def test_a_gone_page_waits_like_a_failed_one_without_a_warning(caplog):
     assert rows[0]["detail_error"] == "HTTP 404"
     assert details._defer_failed_details(rows, {"fake": {}}, boards) == []
     assert not [rec for rec in caplog.records if rec.levelname != "DEBUG"]
+
+
+@pytest.mark.asyncio
+async def test_a_test_whose_boards_all_failed_reports_their_error(test_db):
+    async def listing(client, search, limit):
+        raise BoardError("blocked")
+
+    async def fine(client, search, limit):
+        return [make_row(title="Role", company="A", url="https://b.test/1")]
+
+    search = Search(name="t", search_mode="himalayas", company_exclude=[])
+    r = await preview.preview(search, test_db, {"fake": Board("Fake", listing)})
+    assert r["error"] == "Fake: blocked"
+    boards = {"fake": Board("Fake", listing), "ok": Board("Ok", fine)}
+    r = await preview.preview(search, test_db, boards)
+    assert "error" not in r and r["source_errors"] == {"fake": "blocked"}
