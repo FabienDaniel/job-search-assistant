@@ -215,10 +215,19 @@ async def test_get_with_retry_waits_out_a_429_then_returns_the_answer(monkeypatc
     answers = iter(
         [httpx.Response(429, headers={"Retry-After": "7"}), httpx.Response(200)]
     )
-    client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: next(answers)))
+    agents = []
+
+    def answer(request):
+        agents.append(request.headers["User-Agent"])
+        return next(answers)
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(answer))
     async with client:
-        resp = await http.get_with_retry(client, "https://board.test/")
+        resp = await http.get_with_retry(
+            client, "https://board.test/", headers={"User-Agent": "Board/1"}
+        )
     assert resp.status_code == 200 and waits == [7.0]
+    assert agents == ["Board/1", "Board/1"]  # every attempt sends the board's headers
 
 
 def test_a_detail_halt_is_a_board_error_shown_as_is():

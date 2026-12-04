@@ -31,16 +31,22 @@ def retry_after(resp) -> float:
 
 
 async def get_with_retry(
-    client: httpx.AsyncClient, url: str, params=None, label: str = "", tries: int = 3
+    client: httpx.AsyncClient,
+    url: str,
+    params=None,
+    label: str = "",
+    tries: int = 3,
+    **request,
 ) -> httpx.Response:
     """GET with a bounded backoff on 429, so a throttling board slows a run down instead of
-    failing it. The last answer comes back as is, 429 included, for the caller to decide."""
-    resp = await client.get(url, params=params)
+    failing it. The last answer comes back as is, 429 included, for the caller to decide.
+    `request` goes to every attempt (a board's own headers)."""
+    resp = await client.get(url, params=params, **request)
     for attempt in range(tries - 1):
         if resp.status_code != 429:
             return resp
         wait = retry_after(resp) or 5.0 * (2**attempt)
         logger.warning(f"{label or url} rate-limited (429); waiting {wait:.0f}s")
         await asyncio.sleep(wait)
-        resp = await client.get(url, params=params)
+        resp = await client.get(url, params=params, **request)
     return resp
