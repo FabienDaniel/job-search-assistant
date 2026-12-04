@@ -72,6 +72,10 @@ class Board:
     # limit that sends empty pages): its remaining queries wait for the next run, as after a
     # DetailHalt. None = never.
     detail_misses: Optional[int] = None
+    # Test reads this board's job pages too. False when they are slow and paced (JobSpy's
+    # LinkedIn descriptions, 1.5 s apart), since the keyword Test answers in the request: its
+    # rows then show as not checked against the body exclusions.
+    preview_details: bool = True
     # Last word on the Job once analysis ran, before the insert: (job, row) -> None.
     after_analysis: Optional[Callable[..., None]] = None
 

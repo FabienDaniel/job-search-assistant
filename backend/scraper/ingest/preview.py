@@ -55,7 +55,11 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
             if failed:
                 raise BoardError(failed)
             reasons = [rejected(r) for r in rows]
-            survivors = [r for r, why in zip(rows, reasons) if why is None]
+            survivors = [
+                r
+                for r, why in zip(rows, reasons)
+                if why is None and boards[r["source"]].preview_details
+            ]
             sampled = _defer_over_budget(survivors, breakdown, boards)[
                 :PREVIEW_DETAIL_LIMIT
             ]

@@ -451,3 +451,17 @@ async def test_a_board_stops_reading_pages_after_its_misses_in_a_row(quiet, test
     res = await pipeline.run(_search(test_db), {"fake": board})
     assert len(read) == 2  # the other three are stored with the listing's text
     assert res["new_jobs"] == 5
+
+
+@pytest.mark.asyncio
+async def test_a_board_can_skip_its_job_pages_on_test(test_db):
+    test_db.add(Setting(key="body_exclusion_phrases", value='["citizen"]'))
+    test_db.commit()
+    fake = FakeBoard(n=2)
+
+    out = await preview.preview(
+        _search(test_db), test_db, {"fake": fake.board(preview_details=False)}
+    )
+    assert fake.pages == []
+    assert [j.get("body_checked") for j in out["jobs"]] == [False, False]
+    assert out["preview_note"] is None
