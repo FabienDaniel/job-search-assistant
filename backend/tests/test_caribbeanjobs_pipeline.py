@@ -1,12 +1,17 @@
 """caribbeanjobs orchestrator wiring + preview/run pipeline (no network); uses the shared `test_db`
 fixture, which rebinds the module-level SessionLocal so run() hits the test DB."""
 
+import dataclasses
 import json
 
 import pytest
 
 from backend.models.db import Job, Search, Setting
+from backend.scraper.ingest import pipeline
+from backend.scraper.ingest.source import BoardError
 from backend.scraper.sources import caribbeanjobs
+from backend.scraper.sources.caribbeanjobs import fetch as cj_fetch
+from backend.scraper.sources.caribbeanjobs import parse as cj_parse
 
 
 def _job(
@@ -33,14 +38,26 @@ def _job(
 
 
 def _patch_fetch(monkeypatch, jobs, details=None):
+    """Serve `jobs` as the listing's cards and `details` (job URL -> what its page says) as
+    the job pages; without `details` every page repeats its card."""
+
     async def fake_listings(client, base, keywords, wanted):
-        return jobs
+        return [dict(j) for j in jobs]
 
-    async def fake_details(client, candidates):
-        return {j["url"]: dict(j) for j in candidates} if details is None else details
+    async def fake_page(client, row):
+        if details is not None and row["url"] not in details:
+            raise BoardError("page not read")
+        row.update(
+            cj_parse.finish(row["card"] if details is None else details[row["url"]])
+        )
 
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_fetch_details", fake_details)
+    board = caribbeanjobs.BOARDS["caribbeanjobs"]
+    monkeypatch.setattr(cj_fetch, "_fetch_listings", fake_listings)
+    monkeypatch.setitem(
+        caribbeanjobs.BOARDS,
+        "caribbeanjobs",
+        dataclasses.replace(board, detail=fake_page, detail_delay=None),
+    )
 
 
 # ── orchestrator wiring ─────────────────────────────────────────────────────
@@ -204,7 +221,7 @@ async def test_run_saves_dedups_and_filters(monkeypatch, test_db):
     async def noop_analyze(job, db=None, h1b_median=None, arrangement=None):
         pass
 
-    monkeypatch.setattr(caribbeanjobs, "analyze_inline", noop_analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", noop_analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     res = await caribbeanjobs.run(search)
@@ -219,11 +236,11 @@ async def test_run_saves_dedups_and_filters(monkeypatch, test_db):
 
 
 @pytest.mark.asyncio
-async def test_run_keeps_body_excluded_as_ignored_and_skips_expired_jobs(
+async def test_run_keeps_body_excluded_and_expired_jobs_as_ignored(
     monkeypatch, test_db
 ):
-    """A body-excluded job is stored as ignored (its page is read once, as company scrapes
-    do); an expired one is not stored."""
+    """A body-excluded job and one whose page says it expired are stored as ignored, so their
+    pages are read once (as company scrapes do)."""
     search = Search(
         name="t",
         search_mode="caribbeanjobs",
@@ -250,16 +267,17 @@ async def test_run_keeps_body_excluded_as_ignored_and_skips_expired_jobs(
         if "citizen" in (job.description or "").lower():
             job.h1b_jd_flag = True
 
-    monkeypatch.setattr(caribbeanjobs, "analyze_inline", analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     res = await caribbeanjobs.run(search)
-    assert res["new_jobs"] == 1 and res["ignored_jobs"] == 1
+    assert res["new_jobs"] == 1 and res["ignored_jobs"] == 2
 
     test_db.expire_all()
     assert {(j.title, j.status) for j in test_db.query(Job).all()} == {
         ("Clean Role", "new"),
         ("Citizens Only Role", "ignored"),
+        ("Expired Role", "ignored"),
     }
 
 
@@ -283,7 +301,7 @@ async def test_run_reports_a_seen_count_for_an_already_stored_job(monkeypatch, t
     async def noop(job, db=None, h1b_median=None, arrangement=None):
         pass
 
-    monkeypatch.setattr(caribbeanjobs, "analyze_inline", noop)
+    monkeypatch.setattr(pipeline, "analyze_inline", noop)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     first = await caribbeanjobs.run(search)
@@ -322,7 +340,7 @@ async def test_run_stores_a_detail_salary_as_posting(monkeypatch, test_db):
     async def noop_analyze(job, db=None, h1b_median=None, arrangement=None):
         pass
 
-    monkeypatch.setattr(caribbeanjobs, "analyze_inline", noop_analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", noop_analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     await caribbeanjobs.run(search)

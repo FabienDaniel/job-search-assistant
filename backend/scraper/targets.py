@@ -314,9 +314,9 @@ def search_key(search) -> tuple:
 
         return ("freehire", tuple(sorted(query_params(search).items())))
     if mode == "caribbeanjobs":
-        from backend.scraper.sources.caribbeanjobs import _query_plan
+        from backend.scraper.sources.caribbeanjobs.parse import query_plan
 
-        base, keywords = _query_plan(search)
+        base, keywords = query_plan(search)
         # Keyword order is kept: the merged listing is cut to results_wanted in query order.
         return (
             "caribbeanjobs",

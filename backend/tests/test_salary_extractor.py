@@ -538,37 +538,35 @@ def test_trulyremote_short_period_usd_is_text_only(text):
     ],
 )
 def test_caribbeanjobs_short_period_usd_is_text_only(text):
-    from backend.scraper.sources import caribbeanjobs
+    from backend.scraper.sources.caribbeanjobs import parse as cj_parse
 
-    lo, hi = caribbeanjobs._parse_salary(text)
+    lo, hi = cj_parse._parse_salary(text)
     j = {
         "salary_min": lo,
         "salary_max": hi,
-        "salary_currency": caribbeanjobs._currency_of(text),
-        "salary_unit": caribbeanjobs._unit_of(text),
+        "salary_currency": cj_parse._currency_of(text),
+        "salary_unit": cj_parse._unit_of(text),
     }
     assert j["salary_currency"] == "USD"
-    assert caribbeanjobs._usd_annual(j) == (None, None)
+    assert cj_parse._usd_annual(j) == (None, None)
 
 
 def test_caribbeanjobs_json_ld_period_from_the_amount_text_or_unit_text():
-    from backend.scraper.sources import caribbeanjobs
+    from backend.scraper.sources.caribbeanjobs import parse as cj_parse
 
     raw = """<script id="jobPostingSchema" type="application/ld+json">
         {"@type": "JobPosting", "title": "Accountant",
          "baseSalary": {"currency": "USD", "value": {"minValue": "4,000 a month", "maxValue": "6,000"}}}
         </script>"""
-    out = caribbeanjobs._parse_detail(
-        raw, {"title": "x", "company": "Acme", "location": ""}
-    )
-    assert out["salary_unit"] == "MONTH" and caribbeanjobs._usd_annual(out) == (
+    out = cj_parse._parse_detail(raw, {"title": "x", "company": "Acme", "location": ""})
+    assert out["salary_unit"] == "MONTH" and cj_parse._usd_annual(out) == (
         None,
         None,
     )
     per_month = raw.replace(
         '"maxValue": "6,000"', '"maxValue": "6,000", "unitText": "per_month"'
     )
-    out = caribbeanjobs._parse_detail(
+    out = cj_parse._parse_detail(
         per_month, {"title": "x", "company": "Acme", "location": ""}
     )
     assert out["salary_unit"] == "MONTH"

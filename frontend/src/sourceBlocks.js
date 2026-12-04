@@ -13,7 +13,7 @@ export const SOURCE_BLOCKS = {
 
 // Whole search modes whose site refuses this scraper from some networks. The editor shows
 // the reason under the mode note; the run then fails with the backend's text
-// (backend/scraper/sources/caribbeanjobs.py `CLOUDFLARE_BLOCKED`). Change both places together.
+// (backend/scraper/sources/caribbeanjobs/fetch.py `CLOUDFLARE_BLOCKED`). Change both places together.
 export const MODE_BLOCKS = {
   caribbeanjobs: t`caribbeanjobs.com answers many networks with a Cloudflare challenge, which this scraper does not pass. From such a network every run and Test fails and says so.`,
 }

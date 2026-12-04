@@ -15,7 +15,10 @@ import pytest
 from backend.accounts.context import unscoped, use_account
 from backend.models.db import Account, Job, ScrapeLog, Search
 from backend.scraper.ingest import details, pipeline
+from backend.scraper.ingest import http as ingest_http
 from backend.scraper.sources import apify, caribbeanjobs, trulyremote
+from backend.scraper.sources.caribbeanjobs import fetch as cj_fetch
+from backend.scraper.sources.caribbeanjobs import parse as cj_parse
 from backend.scraper.sources.trulyremote import fetch as tr_fetch
 
 
@@ -39,7 +42,7 @@ def _quiet(monkeypatch):
         job.h1b_jd_flag = "visa" in (job.description or "").lower()
 
     monkeypatch.setattr("asyncio.sleep", no_sleep)
-    monkeypatch.setattr(caribbeanjobs, "analyze_inline", analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", analyze)
     monkeypatch.setattr(pipeline, "analyze_inline", analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
     tr_fetch._roster_cache.update(rows=None, expires=0.0)
@@ -120,8 +123,8 @@ def _cj_serve(monkeypatch, rows, pages):
             raise resp
         return resp
 
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_get", fake_get)
+    monkeypatch.setattr(cj_fetch, "_fetch_listings", fake_listings)
+    monkeypatch.setattr(cj_fetch, "_get", fake_get)
     return requested
 
 
@@ -203,11 +206,21 @@ async def test_caribbeanjobs_an_unread_page_is_retried_next_run(
     assert job.description == "The full description from the job page."
 
 
+def _cj_one_page_at_a_time(monkeypatch):
+    board = caribbeanjobs.BOARDS["caribbeanjobs"]
+    monkeypatch.setitem(
+        caribbeanjobs.BOARDS,
+        "caribbeanjobs",
+        dataclasses.replace(board, detail_concurrency=1),
+    )
+
+
 @pytest.mark.asyncio
 async def test_caribbeanjobs_body_exclusion_and_expiry_see_the_page_read_on_the_retry(
     test_db, monkeypatch
 ):
-    """The cases the blurb used to slip past: a visa line and an expired posting on the page."""
+    """The cases the blurb used to slip past: a visa line and an expired posting on the page.
+    Both are kept as ignored once their page is read, so it is not read again."""
     search = _search(test_db, "caribbeanjobs", search_term="engineer")
     visa, old = "https://cj.test/visa", "https://cj.test/old"
     _cj_serve(
@@ -233,7 +246,8 @@ async def test_caribbeanjobs_body_exclusion_and_expiry_see_the_page_read_on_the_
     test_db.expire_all()
     assert r2["new_jobs"] == 0
     assert {(j.title, j.status) for j in test_db.query(Job).all()} == {
-        ("Visa Role", "ignored")
+        ("Visa Role", "ignored"),
+        ("Old Role", "ignored"),
     }
 
 
@@ -274,7 +288,7 @@ async def test_caribbeanjobs_preview_flags_a_sampled_page_that_failed(
 async def test_caribbeanjobs_a_throttled_or_challenged_page_stops_the_remaining_reads(
     test_db, monkeypatch, stop
 ):
-    monkeypatch.setattr(caribbeanjobs, "_DETAIL_CONCURRENCY", 1)
+    _cj_one_page_at_a_time(monkeypatch)
     search = _search(test_db, "caribbeanjobs", search_term="engineer")
     urls = [f"https://cj.test/{i}" for i in range(5)]
     pages = {u: _Resp(200, _cj_page(f"Engineer {i}")) for i, u in enumerate(urls)}
@@ -301,20 +315,18 @@ async def test_caribbeanjobs_get_still_backs_off_before_the_stop(monkeypatch):
         def __init__(self):
             self.n = 0
 
-        async def get(self, url, params=None):
+        async def get(self, url, params=None, **kw):
             self.n += 1
             return _Resp(429)
 
-    monkeypatch.setattr(caribbeanjobs.asyncio, "sleep", fake_sleep)
-    monkeypatch.setattr(caribbeanjobs, "_DETAIL_CONCURRENCY", 1)
+    monkeypatch.setattr(ingest_http.asyncio, "sleep", fake_sleep)
+    _cj_one_page_at_a_time(monkeypatch)
     client = _Client()
-    out = await caribbeanjobs._fetch_details(
-        client, [_cj_row("A", "https://cj.test/1"), _cj_row("B", "https://cj.test/2")]
-    )
-    assert out == {}
-    assert client.n == caribbeanjobs._RATE_LIMIT_TRIES, (
-        "one page's retries, then no second page"
-    )
+    rows = [_cj_row("A", "https://cj.test/1"), _cj_row("B", "https://cj.test/2")]
+    rows = [{**cj_parse.listing_row(r), "source": "caribbeanjobs"} for r in rows]
+    await details._fill_details(client, rows, caribbeanjobs.BOARDS)
+    assert all(r.get("detail_error") for r in rows)
+    assert client.n == 3, "one page's three tries, then no second page"
     assert waits == [5.0, 10.0]
 
 
@@ -414,7 +426,7 @@ async def test_caribbeanjobs_a_throttle_stop_holds_for_every_subscriber(
     import backend.scraper.orchestrator as orch
 
     a, b = accounts
-    monkeypatch.setattr(caribbeanjobs, "_DETAIL_CONCURRENCY", 1)
+    _cj_one_page_at_a_time(monkeypatch)
     rows = [_cj_row(f"Engineer {i}", f"https://cj.test/{i}") for i in range(3)]
     requested = _cj_serve(monkeypatch, rows, {r["url"]: _Resp(429) for r in rows})
     _search(test_db, "caribbeanjobs", search_term="engineer")

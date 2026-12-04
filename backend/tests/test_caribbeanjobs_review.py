@@ -2,11 +2,18 @@
 reads at most PREVIEW_DETAIL_LIMIT detail pages, the filters re-run after a detail page renames
 a job, and a local-currency salary stays text instead of reading as USD."""
 
+import dataclasses
+
 import pytest
 
 from backend.accounts.context import unscoped
 from backend.models.db import Job, ScrapeLog, Search
+from backend.scraper.ingest import details, pipeline
+from backend.scraper.ingest import http as ingest_http
+from backend.scraper.ingest import preview as ingest_preview
 from backend.scraper.sources import caribbeanjobs
+from backend.scraper.sources.caribbeanjobs import fetch as cj_fetch
+from backend.scraper.sources.caribbeanjobs import parse as cj_parse
 
 
 class _Resp:
@@ -46,6 +53,35 @@ def _job(title, company, url, **kw):
     return row
 
 
+def _fake_pages(monkeypatch, rows, pages=None, fetched=None):
+    """Serve `rows` as the listing's cards. Each job page repeats its card, with `pages`
+    (job URL -> fields the page changes) on top. `fetched` collects the URLs read."""
+
+    async def fake_listings(client, base, keywords, wanted):
+        return [dict(r) for r in rows]
+
+    async def fake_page(client, row):
+        if fetched is not None:
+            fetched.append(row["url"])
+        row.update(
+            cj_parse.finish({**row["card"], **(pages or {}).get(row["url"], {})})
+        )
+
+    board = caribbeanjobs.BOARDS["caribbeanjobs"]
+    monkeypatch.setattr(cj_fetch, "_fetch_listings", fake_listings)
+    monkeypatch.setitem(
+        caribbeanjobs.BOARDS,
+        "caribbeanjobs",
+        dataclasses.replace(board, detail=fake_page, detail_delay=None),
+    )
+
+
+def _card_row(job):
+    row = cj_parse.listing_row(job)
+    row["source"] = "caribbeanjobs"
+    return row
+
+
 def _search(db, **kw):
     kw.setdefault("name", "CJ")
     kw.setdefault("search_mode", "caribbeanjobs")
@@ -70,8 +106,8 @@ def quiet(monkeypatch):
     async def no_sleep(_s):
         return None
 
-    monkeypatch.setattr(caribbeanjobs, "analyze_inline", noop_analyze)
-    monkeypatch.setattr(caribbeanjobs.asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(pipeline, "analyze_inline", noop_analyze)
+    monkeypatch.setattr(ingest_http.asyncio, "sleep", no_sleep)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
 
@@ -92,7 +128,7 @@ def quiet(monkeypatch):
     ],
 )
 def test_challenge_responses_are_recognised(resp):
-    assert caribbeanjobs._is_cloudflare_challenge(resp) is True
+    assert cj_fetch._is_cloudflare_challenge(resp) is True
 
 
 @pytest.mark.parametrize(
@@ -108,7 +144,7 @@ def test_challenge_responses_are_recognised(resp):
     ],
 )
 def test_ordinary_responses_are_not_a_challenge(resp):
-    assert caribbeanjobs._is_cloudflare_challenge(resp) is False
+    assert cj_fetch._is_cloudflare_challenge(resp) is False
 
 
 def _challenge_everything(monkeypatch):
@@ -120,7 +156,7 @@ def _challenge_everything(monkeypatch):
             403, CF_PAGE, {"cf-mitigated": "challenge", "server": "cloudflare"}
         )
 
-    monkeypatch.setattr(caribbeanjobs, "_get", fake_get)
+    monkeypatch.setattr(cj_fetch, "_get", fake_get)
     return calls
 
 
@@ -129,7 +165,7 @@ async def test_run_reports_the_challenge_in_words(test_db, monkeypatch, quiet):
     calls = _challenge_everything(monkeypatch)
     s = _search(test_db)
     res = await caribbeanjobs.run(s)
-    assert res["error"].startswith(CF_TEXT) and "HTTP 403" in res["error"]
+    assert CF_TEXT in res["error"] and "HTTP 403" in res["error"]
     assert res["new_jobs"] == 0
     assert len(calls) == 1, "the first challenged listing page stops the run"
 
@@ -147,7 +183,7 @@ async def test_preview_reports_the_challenge_in_words(test_db, monkeypatch):
         ),
         test_db,
     )
-    assert r["error"].startswith(CF_TEXT)
+    assert CF_TEXT in r["error"]
 
 
 @pytest.mark.asyncio
@@ -165,10 +201,8 @@ async def test_scheduled_run_stores_the_challenge_as_the_search_error(
         logs = (
             test_db.query(ScrapeLog).filter(ScrapeLog.source == "caribbeanjobs").all()
         )
-    assert logs and all((l.error or "").startswith(CF_TEXT) for l in logs)
-    assert len(CF_TEXT) + len(" (HTTP 403)") <= 160, (
-        "health shows the first 160 characters"
-    )
+    assert logs and all(CF_TEXT in (l.error or "") for l in logs)
+    assert len(logs[0].error) <= 160, "health shows the first 160 characters"
 
 
 @pytest.mark.asyncio
@@ -179,13 +213,14 @@ async def test_a_challenged_detail_page_is_not_returned_and_not_cached(monkeypat
     async def no_sleep(_s):
         return None
 
-    monkeypatch.setattr(caribbeanjobs, "_get", fake_get)
-    monkeypatch.setattr(caribbeanjobs.asyncio, "sleep", no_sleep)
-    cache = {}
-    out = await caribbeanjobs._fetch_details(
-        None, [_job("A", "Acme", "https://cj.test/1")], cache=cache
-    )
-    assert out == {} and cache == {}
+    monkeypatch.setattr(cj_fetch, "_get", fake_get)
+    monkeypatch.setattr(ingest_http.asyncio, "sleep", no_sleep)
+    memo = {}
+    row = _card_row(_job("A", "Acme", "https://cj.test/1"))
+    await details._fill_details(None, [row], caribbeanjobs.BOARDS, memo)
+    assert row["detail_error"] == "behind a Cloudflare challenge"
+    assert memo["caribbeanjobs_details"] == {}
+    assert memo["caribbeanjobs_halt"]["reason"] == "behind a Cloudflare challenge"
 
 
 # ── b. Test samples at most PREVIEW_DETAIL_LIMIT detail pages ────────────────
@@ -193,25 +228,14 @@ async def test_a_challenged_detail_page_is_not_returned_and_not_cached(monkeypat
 
 def _patch_listing(monkeypatch, rows):
     fetched = []
-
-    async def fake_listings(client, base, keywords, wanted):
-        return [dict(r) for r in rows]
-
-    async def fake_details(client, candidates, cache=None):
-        fetched.extend(c["url"] for c in candidates)
-        return {
-            c["url"]: dict(c, description="Full description from the job page " * 3)
-            for c in candidates
-        }
-
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_fetch_details", fake_details)
+    page = {"description": "Full description from the job page " * 3}
+    _fake_pages(monkeypatch, rows, {r["url"]: page for r in rows}, fetched)
     return fetched
 
 
 @pytest.mark.asyncio
 async def test_preview_reads_at_most_the_detail_limit_and_says_so(test_db, monkeypatch):
-    n = caribbeanjobs.PREVIEW_DETAIL_LIMIT + 11
+    n = ingest_preview.PREVIEW_DETAIL_LIMIT + 11
     fetched = _patch_listing(
         monkeypatch,
         [_job(f"Accountant {i}", "Acme", f"https://cj.test/{i}") for i in range(n)],
@@ -226,9 +250,9 @@ async def test_preview_reads_at_most_the_detail_limit_and_says_so(test_db, monke
         ),
         test_db,
     )
-    assert len(fetched) == caribbeanjobs.PREVIEW_DETAIL_LIMIT == 20
+    assert len(fetched) == ingest_preview.PREVIEW_DETAIL_LIMIT == 20
     assert r["details_sampled"] == 20 and r["raw_count"] == n
-    assert "first 20 of 31" in r["preview_note"]
+    assert "20 of 31" in r["preview_note"]
 
 
 @pytest.mark.asyncio
@@ -265,21 +289,11 @@ async def test_run_rechecks_the_title_and_company_after_the_detail_page(
         _job("Accountant III", "Acme", "https://cj.test/3"),
     ]
 
-    async def fake_listings(client, base, keywords, wanted):
-        return [dict(r) for r in rows]
-
-    async def fake_details(client, candidates, cache=None):
-        renamed = {
-            "https://cj.test/1": {
-                "title": "Accounting Intern"
-            },  # now excluded by title
-            "https://cj.test/2": {"company": "Blocked Corp"},  # now an excluded company
-            "https://cj.test/3": {},
-        }
-        return {c["url"]: {**c, **renamed[c["url"]]} for c in candidates}
-
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_fetch_details", fake_details)
+    renamed = {
+        "https://cj.test/1": {"title": "Accounting Intern"},  # now excluded by title
+        "https://cj.test/2": {"company": "Blocked Corp"},  # now an excluded company
+    }
+    _fake_pages(monkeypatch, rows, renamed)
     s = _search(
         test_db, title_exclude_keywords=["intern"], company_exclude=["blocked corp"]
     )
@@ -297,9 +311,8 @@ async def test_run_rechecks_the_title_and_company_after_the_detail_page(
         "https://cj.test/2": "Accountant II",
     }
     assert res["new_jobs"] == 1 and res["ignored_jobs"] == 2
-    assert (
-        res["jobs_found"] == 3
-    )  # all three passed the listing filters; no `seen -= 1`
+    # A job its page drops counts as filtered, not found, as on every ingest board.
+    assert res["jobs_found"] == 1
 
 
 # ── d. a job dropped after its page is read is remembered, so the page is read once ──
@@ -312,10 +325,9 @@ LD_PAGE = (
 
 
 def test_detail_fetches_are_two_at_a_time_about_a_second_apart():
-    assert caribbeanjobs._DETAIL_CONCURRENCY == 2
-    gaps = [caribbeanjobs._detail_gap() for _ in range(200)]
-    assert all(0.7 <= g <= 1.3 for g in gaps)
-    assert len({round(g, 3) for g in gaps}) > 1  # jittered, not a fixed beat
+    board = caribbeanjobs.BOARDS["caribbeanjobs"]
+    assert board.detail_concurrency == 2
+    assert board.detail_delay == (0.75, 1.25)  # jittered, not a fixed beat
 
 
 @pytest.mark.asyncio
@@ -328,12 +340,12 @@ async def test_detail_fetches_sleep_the_jittered_gap(monkeypatch):
     async def fake_get(client, url, params=None):
         return _Resp(200, LD_PAGE.format(title="Accountant"))
 
-    monkeypatch.setattr(caribbeanjobs.asyncio, "sleep", fake_sleep)
-    monkeypatch.setattr(caribbeanjobs, "_get", fake_get)
-    await caribbeanjobs._fetch_details(
-        None, [_job("A", "Acme", f"https://cj.test/{i}") for i in range(3)]
-    )
-    assert len(slept) == 3 and all(0.7 <= s <= 1.3 for s in slept)
+    monkeypatch.setattr(ingest_http.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(cj_fetch, "_get", fake_get)
+    rows = [_card_row(_job("A", "Acme", f"https://cj.test/{i}")) for i in range(3)]
+    await details._fill_details(None, rows, caribbeanjobs.BOARDS)
+    assert len(slept) == 3 and all(0.75 <= s <= 1.25 for s in slept)
+    assert len(set(slept)) > 1
 
 
 @pytest.mark.asyncio
@@ -357,8 +369,8 @@ async def test_a_job_the_detail_title_drops_is_stored_ignored_and_not_fetched_ag
         fetched.append(url)
         return _Resp(200, LD_PAGE.format(title=detail_titles[url]))
 
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_get", fake_get)
+    monkeypatch.setattr(cj_fetch, "_fetch_listings", fake_listings)
+    monkeypatch.setattr(cj_fetch, "_get", fake_get)
     s = _search(test_db, title_exclude_keywords=["intern"])
 
     first = await caribbeanjobs.run(s)
@@ -373,7 +385,7 @@ async def test_a_job_the_detail_title_drops_is_stored_ignored_and_not_fetched_ag
         "https://cj.test/1": ("Accounting Intern", "ignored"),
         "https://cj.test/2": ("Senior Accountant", "new"),
     }
-    assert (first["new_jobs"], first["ignored_jobs"], first["jobs_found"]) == (1, 1, 2)
+    assert (first["new_jobs"], first["ignored_jobs"], first["jobs_found"]) == (1, 1, 1)
     assert (second["new_jobs"], second["ignored_jobs"], second["jobs_found"]) == (
         0,
         0,
@@ -385,14 +397,14 @@ async def test_a_job_the_detail_title_drops_is_stored_ignored_and_not_fetched_ag
 
 
 def test_currency_and_unit_are_read_from_the_salary_text():
-    assert caribbeanjobs._currency_of("TT$ 8,000 - 10,000 per month") == "TTD"
-    assert caribbeanjobs._currency_of("J$2,400,000") == "JMD"
-    assert caribbeanjobs._currency_of("US$ 60,000") == "USD"
-    assert caribbeanjobs._currency_of("USD 60,000 annually") == "USD"
-    assert caribbeanjobs._currency_of("85000 - 95000") == ""
-    assert caribbeanjobs._unit_of("TT$ 8,000 per month") == "MONTH"
-    assert caribbeanjobs._unit_of("60,000 per annum") == "YEAR"
-    assert caribbeanjobs._unit_of("85000 - 95000") == ""
+    assert cj_parse._currency_of("TT$ 8,000 - 10,000 per month") == "TTD"
+    assert cj_parse._currency_of("J$2,400,000") == "JMD"
+    assert cj_parse._currency_of("US$ 60,000") == "USD"
+    assert cj_parse._currency_of("USD 60,000 annually") == "USD"
+    assert cj_parse._currency_of("85000 - 95000") == ""
+    assert cj_parse._unit_of("TT$ 8,000 per month") == "MONTH"
+    assert cj_parse._unit_of("60,000 per annum") == "YEAR"
+    assert cj_parse._unit_of("85000 - 95000") == ""
 
 
 def test_detail_json_ld_currency_and_unit_are_kept():
@@ -400,13 +412,13 @@ def test_detail_json_ld_currency_and_unit_are_kept():
         {"@type": "JobPosting", "title": "Accountant",
          "baseSalary": {"currency": "TTD", "value": {"minValue": 8000, "maxValue": 10000, "unitText": "MONTH"}}}
         </script>"""
-    out = caribbeanjobs._parse_detail(
+    out = cj_parse._parse_detail(
         html, {"title": "x", "company": "Acme", "location": ""}
     )
     assert (out["salary_min"], out["salary_max"]) == (8000, 10000)
     assert out["salary_currency"] == "TTD" and out["salary_unit"] == "MONTH"
-    assert caribbeanjobs._usd_annual(out) == (None, None)
-    assert caribbeanjobs._salary_display(out) == "TTD 8,000 – 10,000 / month"
+    assert cj_parse._usd_annual(out) == (None, None)
+    assert cj_parse._salary_display(out) == "TTD 8,000 – 10,000 / month"
 
 
 @pytest.mark.parametrize(
@@ -421,7 +433,7 @@ def test_detail_json_ld_currency_and_unit_are_kept():
 )
 def test_only_usd_per_year_becomes_numbers(currency, unit, stored):
     assert (
-        caribbeanjobs._usd_annual(
+        cj_parse._usd_annual(
             {
                 "salary_min": 60000,
                 "salary_max": 70000,
@@ -459,14 +471,6 @@ async def test_run_keeps_a_local_salary_as_text_and_drops_the_extractors_dollar_
         ),
     ]
 
-    async def fake_listings(client, base, keywords, wanted):
-        return [dict(r) for r in rows]
-
-    async def fake_details(client, candidates, cache=None):
-        return {
-            c["url"]: dict(c) for c in candidates
-        }  # each page read, nothing new on it
-
     async def extractor_like(job, db=None, **kw):
         # what apply_salary_to_job does with "$8,000 - $10,000" in the text: read it as USD
         job.h1b_jd_flag = False
@@ -478,10 +482,9 @@ async def test_run_keeps_a_local_salary_as_text_and_drops_the_extractors_dollar_
     async def no_sleep(_s):
         return None
 
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_fetch_details", fake_details)
-    monkeypatch.setattr(caribbeanjobs, "analyze_inline", extractor_like)
-    monkeypatch.setattr(caribbeanjobs.asyncio, "sleep", no_sleep)
+    _fake_pages(monkeypatch, rows)  # each page read, nothing new on it
+    monkeypatch.setattr(pipeline, "analyze_inline", extractor_like)
+    monkeypatch.setattr(ingest_http.asyncio, "sleep", no_sleep)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     await caribbeanjobs.run(_search(test_db))
@@ -537,17 +540,9 @@ async def test_run_reads_only_an_explicit_usd_salary_from_the_description(
             salary_min=4000,
             salary_max=6000,
             salary_currency="USD",
-            salary_unit=caribbeanjobs._unit_of("USD 4,000 - 6,000 a month"),
+            salary_unit=cj_parse._unit_of("USD 4,000 - 6,000 a month"),
         ),
     ]
-
-    async def fake_listings(client, base, keywords, wanted):
-        return [dict(r) for r in rows]
-
-    async def fake_details(client, candidates, cache=None):
-        return {
-            c["url"]: dict(c) for c in candidates
-        }  # each page read, nothing new on it
 
     async def real_salary(job, db=None, **kw):
         job.h1b_jd_flag = False
@@ -556,10 +551,9 @@ async def test_run_reads_only_an_explicit_usd_salary_from_the_description(
     async def no_sleep(_s):
         return None
 
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_fetch_details", fake_details)
-    monkeypatch.setattr(caribbeanjobs, "analyze_inline", real_salary)
-    monkeypatch.setattr(caribbeanjobs.asyncio, "sleep", no_sleep)
+    _fake_pages(monkeypatch, rows)  # each page read, nothing new on it
+    monkeypatch.setattr(pipeline, "analyze_inline", real_salary)
+    monkeypatch.setattr(ingest_http.asyncio, "sleep", no_sleep)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     await caribbeanjobs.run(_search(test_db))

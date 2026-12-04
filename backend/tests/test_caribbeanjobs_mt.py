@@ -8,7 +8,10 @@ import pytest
 
 from backend.accounts.context import unscoped, use_account
 from backend.models.db import Account, Job, ScrapeLog, Search, Setting
+from backend.scraper.ingest import http as ingest_http
+from backend.scraper.ingest import pipeline
 from backend.scraper.sources import caribbeanjobs
+from backend.scraper.sources.caribbeanjobs import fetch as cj_fetch
 
 
 @pytest.fixture
@@ -109,10 +112,10 @@ async def test_two_accounts_share_one_listing_fetch_and_each_detail_page(
     async def no_sleep(_s):
         return None
 
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_get", fake_get)
-    monkeypatch.setattr(caribbeanjobs, "analyze_inline", no_analyze)
-    monkeypatch.setattr(caribbeanjobs.asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(cj_fetch, "_fetch_listings", fake_listings)
+    monkeypatch.setattr(cj_fetch, "_get", fake_get)
+    monkeypatch.setattr(pipeline, "analyze_inline", no_analyze)
+    monkeypatch.setattr(ingest_http.asyncio, "sleep", no_sleep)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     _search(test_db, title_exclude_keywords=["intern"], results_wanted=10)
@@ -176,10 +179,10 @@ async def test_a_job_ignored_after_its_page_is_kept_in_its_own_account(
     async def no_sleep(_s):
         return None
 
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_get", fake_get)
-    monkeypatch.setattr(caribbeanjobs, "analyze_inline", no_analyze)
-    monkeypatch.setattr(caribbeanjobs.asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(cj_fetch, "_fetch_listings", fake_listings)
+    monkeypatch.setattr(cj_fetch, "_get", fake_get)
+    monkeypatch.setattr(pipeline, "analyze_inline", no_analyze)
+    monkeypatch.setattr(ingest_http.asyncio, "sleep", no_sleep)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     _search(test_db, title_exclude_keywords=["intern"])
@@ -232,11 +235,20 @@ async def test_preview_reads_the_accounts_own_body_exclusion_phrases(
             }
         ]
 
-    async def fake_details(client, candidates, cache=None):
-        return {}
+    class _Unread:
+        status_code = 500
+        headers = {}
+        text = ""
 
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_fetch_details", fake_details)
+    async def no_page(client, url, params=None):
+        return _Unread()
+
+    async def no_sleep(_s):
+        return None
+
+    monkeypatch.setattr(cj_fetch, "_fetch_listings", fake_listings)
+    monkeypatch.setattr(cj_fetch, "_get", no_page)
+    monkeypatch.setattr(ingest_http.asyncio, "sleep", no_sleep)
 
     r = await caribbeanjobs.preview(
         Search(
