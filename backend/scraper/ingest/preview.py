@@ -16,7 +16,7 @@ from backend.scraper.ingest.details import (
 )
 from backend.scraper.ingest.filters import _rejection
 from backend.scraper.ingest.http import http_client
-from backend.scraper.ingest.source import _error_text
+from backend.scraper.ingest.source import _error_text, clamp_results
 
 PREVIEW_LIMIT = 20  # listing rows per board on Test
 PREVIEW_DETAIL_LIMIT = 20  # detail queries per Test, all boards together
@@ -31,7 +31,12 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
         "location": search.location or "",
         "direct_url": search.direct_url or "",
         "sources": list(boards),
-        "results_wanted": PREVIEW_LIMIT,
+        # A roster board lists everything: its cap is the search's new jobs per run.
+        "results_wanted": (
+            clamp_results(search.results_wanted)
+            if any(b.cap_new for b in boards.values())
+            else PREVIEW_LIMIT
+        ),
     }
     try:
         include_kw, exclude_kw = search_title_filters(search, db)

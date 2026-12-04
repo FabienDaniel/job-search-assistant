@@ -267,3 +267,15 @@ async def test_the_test_shows_a_non_usd_salary_as_posted(test_db):
     search = Search(name="t", search_mode="himalayas", company_exclude=[])
     r = await preview.preview(search, test_db, {"fake": Board("Fake", listing)})
     assert [j["salary"] for j in r["jobs"]] == ["90,000", "€65K"]
+
+
+@pytest.mark.asyncio
+async def test_the_test_config_names_a_roster_boards_cap_on_new_jobs(test_db):
+    search = Search(
+        name="t", search_mode="himalayas", company_exclude=[], results_wanted=7
+    )
+    roster = FakeBoard(n=1, detail=False, cap_new=True)
+    r = await preview.preview(search, test_db, {"fake": roster.board()})
+    assert r["config"]["results_wanted"] == 7
+    r = await preview.preview(search, test_db, {"fake": FakeBoard(n=1).board()})
+    assert r["config"]["results_wanted"] == preview.PREVIEW_LIMIT
