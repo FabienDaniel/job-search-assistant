@@ -886,7 +886,7 @@ async def preview(company: Company, db) -> dict:
                 handler = registry.detect(target_url)
                 if handler is not None:
                     jobs, rejected = await handler.scrape(
-                        target_url, debug=True, browser=browser
+                        target_url, debug=True, browser=browser, max_pages=max_pages
                     )
                     all_jobs.extend(jobs)
                     all_rejected.extend(rejected)
