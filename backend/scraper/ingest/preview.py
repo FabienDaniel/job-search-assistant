@@ -1,10 +1,11 @@
 """The Test button: the pipeline without the save."""
 
+import re
 import time
 from collections import Counter
 
 from backend.analyzer.h1b_checker import load_exclusion_phrases
-from backend.models.db import Search
+from backend.models.db import Search, get_global_title_exclude
 from backend.scraper._shared.filters import (
     build_search_exclude_sets,
     search_title_filters,
@@ -38,6 +39,9 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
             if any(b.cap_new for b in boards.values())
             else PREVIEW_LIMIT
         ),
+        "hours_old": search.hours_old,
+        "is_remote": search.is_remote,
+        "job_type": search.job_type,
     }
     try:
         include_kw, exclude_kw = search_title_filters(search, db)
@@ -47,6 +51,23 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
             return _rejection(
                 r, search, boards, include_kw, exclude_kw, global_ex, search_ex
             )
+
+        # The global title-exclude list is its own layer in the report: a row only it drops
+        # is not "excluded by this search's filters".
+        own_exclude = search.title_exclude_keywords or []
+        global_kw = [k for k in get_global_title_exclude(db) or [] if str(k).strip()]
+
+        def search_rejected(r):
+            return _rejection(
+                r, search, boards, include_kw, own_exclude, global_ex, search_ex
+            )
+
+        def global_hits(title):
+            return [
+                kw
+                for kw in global_kw
+                if re.search(r"\b" + re.escape(str(kw)) + r"\b", title, re.IGNORECASE)
+            ]
 
         async with http_client(mounts) as client:
             rows, breakdown = await _collect(client, search, boards, PREVIEW_LIMIT)
@@ -70,12 +91,21 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
         from backend.analyzer.h1b_checker import scan_jd_for_h1b_flags
 
         results = []
+        passed_search = 0
         for r, reason in zip(rows, reasons):
             if reason is None and id(r) in sampled_ids:
                 reason = rejected(r)
+            global_by, body_by = [], None
+            if reason is not None and search_rejected(r) is None:
+                global_by = global_hits(r["title"])
+                if global_by:
+                    reason = f"[Global] Excluded by: {', '.join(global_by)}"
+            if reason is None or global_by:
+                passed_search += 1
             if reason is None and phrases and r.get("description"):
                 hit = scan_jd_for_h1b_flags(r["description"], phrases)
                 if hit["jd_flag"]:
+                    body_by = hit["matched_phrase"] or "matched"
                     reason = f"Body exclusion: {(hit['jd_snippet'] or 'matched')[:80]}"
             # Without USD figures, the salary as the posting wrote it (€65K - €105K).
             salary = r.get("salary_text") or None
@@ -95,7 +125,7 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
                 {
                     **(
                         {"body_checked": False}
-                        if unread and reason is None and phrases
+                        if (unread or not desc) and reason is None and phrases
                         else {}
                     ),
                     "title": r["title"],
@@ -109,6 +139,8 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
                     "kept": reason is None,
                     "reason": reason,
                     "posted": r.get("posted"),
+                    "global_excluded_by": global_by,
+                    "body_excluded_by": body_by,
                 }
             )
         preview_note = None
@@ -130,6 +162,15 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
             "detail_limit": PREVIEW_DETAIL_LIMIT,
             "preview_note": preview_note,
             "body_phrase_count": len(phrases),
+            # Footer arithmetic: the rows that passed this search's own filters, then how many
+            # of those the global title list and the body phrases dropped.
+            "after_search_filter": passed_search,
+            "global_excluded_count": sum(1 for x in results if x["global_excluded_by"]),
+            "global_exclude_keyword_count": len(global_kw),
+            "body_excluded_count": sum(1 for x in results if x["body_excluded_by"]),
+            "body_unchecked_count": sum(
+                1 for x in results if x.get("body_checked") is False
+            ),
             "raw_count": len(rows),
             "after_filter": sum(1 for x in results if x["kept"]),
             "source_breakdown": {

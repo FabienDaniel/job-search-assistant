@@ -142,4 +142,4 @@ async def test_preview_drops_titles_on_the_global_exclude_list_like_the_run(
         ("Product Manager", True),
         ("Staff Product Manager", False),
     ]
-    assert out["jobs"][1]["reason"] == "Excluded by: staff"
+    assert out["jobs"][1]["reason"] == "[Global] Excluded by: staff"

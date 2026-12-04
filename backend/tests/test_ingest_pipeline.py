@@ -73,7 +73,7 @@ def _search(db, **kw):
         search_mode="himalayas",
         search_term="engineer",
         results_wanted=kw.pop("results_wanted", 10),
-        hours_old=0,
+        hours_old=kw.pop("hours_old", 0),
         company_exclude=kw.pop("company_exclude", []),
         **kw,
     )
@@ -465,3 +465,41 @@ async def test_a_board_can_skip_its_job_pages_on_test(test_db):
     assert fake.pages == []
     assert [j.get("body_checked") for j in out["jobs"]] == [False, False]
     assert out["preview_note"] is None
+
+
+@pytest.mark.asyncio
+async def test_the_test_reports_the_global_title_layer_and_the_body_counts(test_db):
+    """The keyword Test footer: what this search's own filters kept, then what the global
+    title list and the body phrases dropped, each named on its row."""
+    import json
+
+    test_db.add(Setting(key="title_exclude_global", value=json.dumps(["2"])))
+    test_db.add(Setting(key="body_exclusion_phrases", value=json.dumps(["citizen"])))
+    test_db.commit()
+
+    async def listing(client, search, limit):
+        rows = _rows(4)
+        rows[0]["description"] = "Must be a citizen."
+        rows[3]["description"] = ""
+        return rows
+
+    search = _search(
+        test_db, title_exclude_keywords=["1"], hours_old=24, is_remote=True
+    )
+    out = await preview.preview(search, test_db, {"fake": Board("Fake", listing)})
+
+    by_title = {j["title"]: j for j in out["jobs"]}
+    assert by_title["Engineer 0"]["body_excluded_by"] == "citizen"
+    assert by_title["Engineer 1"]["reason"] == "Excluded by: 1"
+    assert by_title["Engineer 2"]["reason"] == "[Global] Excluded by: 2"
+    assert by_title["Engineer 2"]["global_excluded_by"] == ["2"]
+    assert by_title["Engineer 3"]["body_checked"] is False
+    assert (
+        out["after_search_filter"],
+        out["global_excluded_count"],
+        out["global_exclude_keyword_count"],
+        out["body_excluded_count"],
+        out["body_unchecked_count"],
+        out["after_filter"],
+    ) == (3, 1, 1, 1, 1, 1)
+    assert (out["config"]["hours_old"], out["config"]["is_remote"]) == (24, True)
