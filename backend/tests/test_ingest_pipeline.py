@@ -250,3 +250,20 @@ async def test_the_test_marks_kept_rows_whose_page_was_not_read(test_db, monkeyp
     read, unread = r["jobs"]
     assert "body_checked" not in read
     assert unread["body_checked"] is False
+
+
+@pytest.mark.asyncio
+async def test_the_test_shows_a_non_usd_salary_as_posted(test_db):
+    async def listing(client, search, limit):
+        return [
+            make_row(
+                title="Paid", company="A", url="https://b.test/1", salary_min=90000
+            ),
+            make_row(
+                title="Euro", company="B", url="https://b.test/2", salary_text="€65K"
+            ),
+        ]
+
+    search = Search(name="t", search_mode="himalayas", company_exclude=[])
+    r = await preview.preview(search, test_db, {"fake": Board("Fake", listing)})
+    assert [j["salary"] for j in r["jobs"]] == ["90,000", "€65K"]

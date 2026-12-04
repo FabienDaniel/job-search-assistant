@@ -63,7 +63,8 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
                 hit = scan_jd_for_h1b_flags(r["description"], phrases)
                 if hit["jd_flag"]:
                     reason = f"Body exclusion: {(hit['jd_snippet'] or 'matched')[:80]}"
-            salary = None
+            # Without USD figures, the salary as the posting wrote it (€65K - €105K).
+            salary = r.get("salary_text") or None
             if r.get("salary_min"):
                 salary = f"{r['salary_min']:,}"
                 if r.get("salary_max") and r["salary_max"] != r["salary_min"]:
