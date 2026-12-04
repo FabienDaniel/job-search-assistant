@@ -206,7 +206,7 @@ async def test_run_saves_dedups_and_filters(monkeypatch, test_db):
 
 
 @pytest.mark.asyncio
-async def test_run_skips_body_excluded_jobs(monkeypatch, test_db):
+async def test_run_stores_body_excluded_jobs_as_ignored(monkeypatch, test_db):
     search = Search(
         name="t",
         search_mode="freehire",
@@ -242,11 +242,17 @@ async def test_run_skips_body_excluded_jobs(monkeypatch, test_db):
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     res = await fh.run(search)
-    assert res["new_jobs"] == 1  # the citizen-flagged job is skipped
+    assert res["new_jobs"] == 1 and res["ignored_jobs"] == 1
 
     test_db.expire_all()
-    titles = [j.title for j in test_db.query(Job).all()]
-    assert titles == ["Clean Role"]
+    rows = {j.title: j for j in test_db.query(Job).all()}
+    assert rows["Clean Role"].status == "new"
+    # Stored as ignored, so the next run's dedup knows it and the feed never shows it.
+    assert rows["Citizens Only Role"].status == "ignored"
+    assert rows["Citizens Only Role"].content_hash is None
+
+    res = await fh.run(search)
+    assert (res["new_jobs"], res["ignored_jobs"]) == (0, 0)
 
 
 @pytest.mark.asyncio

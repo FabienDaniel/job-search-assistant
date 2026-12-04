@@ -20,7 +20,11 @@ from backend.models.db import (
     get_existing_external_ids,
 )
 from backend.scraper._shared.analysis import analyze_inline, prefetch_h1b
-from backend.scraper._shared.dedup import make_content_hash, make_external_id
+from backend.scraper._shared.dedup import (
+    make_content_hash,
+    make_external_id,
+    mark_ignored,
+)
 from backend.scraper._shared.filters import (
     build_search_exclude_sets,
     company_included,
@@ -150,7 +154,7 @@ async def run(search: Search, shared=None) -> dict:
         logger.info(f"freehire '{search.name}': {len(unique)} jobs fetched")
 
         db = SessionLocal()
-        new_jobs = 0
+        new_jobs = ignored_jobs = 0
         try:
             include_kw, exclude_kw = search_title_filters(search, db)
             global_exclude_set, search_exclude_set = build_search_exclude_sets(
@@ -226,16 +230,20 @@ async def run(search: Search, shared=None) -> dict:
                     )
 
                 if job.h1b_jd_flag:
+                    # Kept as "ignored" (as company scrapes do), so the next run's dedup knows it.
                     logger.info(
-                        f"Skipping (body exclusion): {j['title']} @ {job.company or j.get('company') or '?'}"
+                        f"Ignored (body exclusion): {j['title']} @ {job.company or j.get('company') or '?'}"
                     )
-                    continue
+                    mark_ignored(job)
 
                 try:
                     with db.begin_nested():
                         db.add(job)
                         db.flush()
-                    new_jobs += counts_as_new(job)
+                    if job.status == "ignored":
+                        ignored_jobs += 1
+                    else:
+                        new_jobs += counts_as_new(job)
                     existing_ids.add(ext_id)
                 except IntegrityError:
                     logger.debug(
@@ -265,6 +273,7 @@ async def run(search: Search, shared=None) -> dict:
         return {
             "jobs_found": kept,
             "new_jobs": new_jobs,
+            "ignored_jobs": ignored_jobs,
             "error": None,
             "duration": duration,
         }
