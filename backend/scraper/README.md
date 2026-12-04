@@ -12,7 +12,7 @@ backend/scraper/
   search_modes.py    the table of search modes (one entry per source)
   targets.py         shared fetches across accounts, target keys, due-ness
   ingest/            the one ingest pipeline sources hand their rows to (run and Test)
-  sources/           one module or package per search mode, plus company_pages.py
+  sources/           one module or package per search mode, plus company_pages/
   ats/               one handler per applicant tracking system, used by company_pages
   _shared/           ingest helpers: filters, dedup, posting identity, enrichment, safety
 ```
@@ -116,11 +116,11 @@ A source on the pipeline is a package. `parse.py` turns the board's payloads int
 | `caribbeanjobs/` | Pipeline. One search-page query per comma-separated keyword, merged. A Cloudflare challenge fails the listing with its own message and stops the job pages like a persistent 429. A salary that is not USD per year stays in the description. |
 | `trulyremote/` | Pipeline. One roster (`llms-full.txt`, cached in-process for as long as Cache-Control allows) and one `.md` page per new job. `url` holds the employer link while the id hashes the board URL (`dedup_url`). |
 | `creative/`, `himalayas/`, `eluta/` | Pipeline. Each board is a `Board`. creative picks its boards from `sources`. |
-| `company_pages.py` | Company career pages. See the next section. |
+| `company_pages/` | Company career pages. See the next section. |
 
 ## Company career pages and ATS handlers
 
-`sources/company_pages.py` scrapes each company's `scrape_urls`. Each URL goes to the handler of the applicant tracking system it belongs to, or to the generic Playwright scraper.
+`sources/company_pages/` scrapes each company's `scrape_urls`. Each URL goes to the handler of the applicant tracking system it belongs to, or to the generic Playwright scraper. `fetch.py` reads the URLs, `company.py` ingests one company, `batch.py` runs the scheduled pass over every due company and `dry_run.py` is the Test button. `ats/` stays outside the package, because the reader view, the still-open checks and the API routes use the handlers too.
 
 Handler contract (`ats/<name>.py`):
 
@@ -139,7 +139,7 @@ Handler contract (`ats/<name>.py`):
 
 `ats/registry.py` holds the one ordered list of handlers (`HANDLERS`). `detect(url)` picks the handler, `scrape_type(url)` gives its label for the dashboard chip, target keys and telemetry, and `needs_browser(urls)` decides whether Chromium is launched at all, so a company that only uses API handlers never starts a browser. The order matters: checks that can match any host (Phenom's `POST|` spec, TalentBrew's AJAX path, Oracle's `/sites/` path) come first. `detectAts` in `frontend/src/screens/Companies.jsx` mirrors the list for the live chip.
 
-`company_pages._dispatch_ats` calls the registry's handler or the generic reader. `_fetch_postings` is the fetch half that a shared company target runs once.
+`company_pages.fetch._dispatch_ats` calls the registry's handler or the generic reader. `_fetch_postings` is the fetch half that a shared company target runs once. Max pages reaches the Playwright handlers on runs and on Test alike.
 
 `ats/_descriptions.py` fetches a job's description after the listing. `_fetch_job_description` tries the ATS's own detail API first (`_fetch_description_ats`), then falls back to the page HTML through the SSRF guard, rejecting bot walls and script blobs.
 
@@ -179,7 +179,7 @@ What `pipeline.run` does, in order:
 7. Insert in a savepoint (`store._store`) and count with `counts_as_new`, so a copy of a known posting is not "+1 new".
 8. Stamp `last_run_at`, commit, `log_activity`, and return the result with its `source_breakdown` (`seen`, `new`, `filtered`, `deferred`, `error` per board).
 
-The hand-written sources and `company_pages.scrape_single_career_page` follow the same order with the same `_shared/` helpers: the filters in `_shared/filters.py`, `make_external_id` and `make_content_hash` in `_shared/dedup.py`, and `prefetch_h1b` before the first `db.add`.
+The hand-written sources and `company_pages.scrape_single_career_page` follow the same order with the same helpers (company pages insert through `store._store` too): the filters in `_shared/filters.py`, `make_external_id` and `make_content_hash` in `_shared/dedup.py`, and `prefetch_h1b` before the first `db.add`.
 
 After the source returns, the orchestrator writes the `ScrapeLog` row. When the search has auto-scoring on and found new jobs, it runs `analyzer.cv_scorer.analyze_unscored_jobs`, which also sends the Telegram alert for jobs above the fit threshold.
 
