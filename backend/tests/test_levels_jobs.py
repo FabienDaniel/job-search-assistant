@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from backend.scraper._shared import levels_jobs
-from backend.scraper._shared.link_kinds import BOARD, EASY_APPLY
+from backend.scraper.postings.link_kinds import BOARD, EASY_APPLY
 from backend.tests.test_posting_links import _job
 
 URL = "https://www.levels.fyi/jobs?jobId=2aqd5gvmeceks"

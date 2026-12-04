@@ -3,8 +3,8 @@
 import re
 
 from backend.scraper._shared import levels_jobs
-from backend.scraper._shared.postings import is_short_link
 from backend.scraper.ingest.source import make_row
+from backend.scraper.postings.postings import is_short_link
 
 
 def _is_levelsfyi(url: str) -> bool:

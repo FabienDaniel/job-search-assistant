@@ -38,9 +38,9 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func
 
-from backend.scraper._shared.link_kinds import classify
-from backend.scraper._shared.postings import is_employer_key, posting_key, unwrap
-from backend.scraper._shared.same_role import (
+from backend.scraper.postings.link_kinds import classify
+from backend.scraper.postings.postings import is_employer_key, posting_key, unwrap
+from backend.scraper.postings.same_role import (
     is_template,
     role_hash,
     same_text,
@@ -458,7 +458,7 @@ class _CompanyTexts:
 
     def template(self, job) -> bool:
         from backend.models.db import Job
-        from backend.scraper._shared.same_role import shingles
+        from backend.scraper.postings.same_role import shingles
 
         company = _norm(job.company)
         if company not in self.cache:

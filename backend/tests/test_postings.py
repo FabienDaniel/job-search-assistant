@@ -2,7 +2,7 @@
 
 import pytest
 
-from backend.scraper._shared.postings import (
+from backend.scraper.postings.postings import (
     is_employer_key,
     is_short_link,
     posting_key,

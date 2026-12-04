@@ -1,4 +1,4 @@
-// Link kinds (backend scraper/_shared/link_kinds.py) and the still-open marker (still_open.py).
+// Link kinds (backend scraper/postings/link_kinds.py) and the still-open marker (still_open.py).
 import { describe, it, expect } from 'vitest'
 import { LINK_KINDS, closedTag, linkKindParam, linkTag, openLink } from '../linkKinds'
 

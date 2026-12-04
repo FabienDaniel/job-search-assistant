@@ -17,8 +17,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlparse
 
-from backend.scraper._shared.postings import posting_key
 from backend.scraper._shared.urls import host_matches
+from backend.scraper.postings.postings import posting_key
 
 OPEN, CLOSED, UNKNOWN = "open", "closed", "unknown"
 FRESH_FOR = timedelta(hours=24)
@@ -226,7 +226,7 @@ def _as_dict(job) -> dict:
 async def ensure_checked(db, job, force: bool = False) -> dict:
     """The job's open state, checked again when the last answer is older than a day (or `force`)."""
     from backend.models.db import LinkedinLookup
-    from backend.scraper._shared.link_kinds import job_link
+    from backend.scraper.postings.link_kinds import job_link
 
     checked = job.open_checked_at
     if checked is not None and checked.tzinfo is None:

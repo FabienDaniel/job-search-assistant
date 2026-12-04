@@ -6,9 +6,6 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from backend.models.db import Job, Search, SessionLocal, get_existing_external_ids
-from backend.scraper._shared.link_kinds import EASY_APPLY
-from backend.scraper._shared.posting_links import counts_as_new
-from backend.scraper._shared.postings import resolve_short_links
 from backend.scraper.ingest.analysis import analyze_inline, prefetch_h1b
 from backend.scraper.ingest.dedup import (
     make_content_hash,
@@ -34,6 +31,9 @@ from backend.scraper.ingest.source import (
     is_known,
 )
 from backend.scraper.ingest.store import _store
+from backend.scraper.postings.link_kinds import EASY_APPLY
+from backend.scraper.postings.posting_links import counts_as_new
+from backend.scraper.postings.postings import resolve_short_links
 
 logger = logging.getLogger("jobnavigator.ingest")
 

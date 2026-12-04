@@ -187,16 +187,16 @@ After the source returns, the orchestrator writes the `ScrapeLog` row. When the 
 
 One posting reaches the app through many links: the company's board, LinkedIn, Jobright, levels.fyi, a tracking redirect. These modules join them.
 
-- `_shared/postings.py`: `posting_key(url)` reads the posting's identity out of a link (`greenhouse:8686811002`) through a chain of per-system readers. `READER_VERSION` must be bumped when a reader changes what key a link gets. `seed.migrate_posting_keys` then re-keys stored jobs on the next boot.
-- `_shared/posting_links.py`: a SQLAlchemy `before_flush` listener (`install_posting_links`, called from `models/db.py`) that gives every new job a `posting_key`, `apply_url` and `link_kind`, then links it to the posting it repeats. It applies three rules: same key, same role proven from the text within 60 days, or a board-only copy that a newly arrived employer posting supersedes. Copies get `duplicate_of` and `copy_kind`.
-- `_shared/same_role.py`: decides whether two texts with one company and title are one role. Near enough is not enough: the texts must match apart from places, codes and pay, and a company template proves nothing.
+- `postings/postings.py`: `posting_key(url)` reads the posting's identity out of a link (`greenhouse:8686811002`) through a chain of per-system readers. `READER_VERSION` must be bumped when a reader changes what key a link gets. `seed.migrate_posting_keys` then re-keys stored jobs on the next boot.
+- `postings/posting_links.py`: a SQLAlchemy `before_flush` listener (`install_posting_links`, called from `models/db.py`) that gives every new job a `posting_key`, `apply_url` and `link_kind`, then links it to the posting it repeats. It applies three rules: same key, same role proven from the text within 60 days, or a board-only copy that a newly arrived employer posting supersedes. Copies get `duplicate_of` and `copy_kind`.
+- `postings/same_role.py`: decides whether two texts with one company and title are one role. Near enough is not enough: the texts must match apart from places, codes and pay, and a company template proves nothing.
 - `ingest/dedup.py`: URL normalisation (tracking parameters come from settings) and the `external_id` and `content_hash` hashes.
-- `_shared/link_kinds.py`: `direct`, `board` or `easy_apply` for every job. A new board's host goes in `BOARD_HOSTS`.
+- `postings/link_kinds.py`: `direct`, `board` or `easy_apply` for every job. A new board's host goes in `BOARD_HOSTS`.
 
 ## Posting status and safety
 
 - `_shared/still_open.py`: checks on demand whether a posting is still open (when a job is opened, or a résumé is made for it), cached for a day. A bot wall or an error gives `unknown`, never closed.
-- `_shared/missing_postings.py`: marks a company's posting closed when it is missing from two full scrapes in a row. Only handlers that return the whole board count (`_full_board`).
+- `postings/missing_postings.py`: marks a company's posting closed when it is missing from two full scrapes in a row. Only handlers that return the whole board count (`_full_board`).
 - `_shared/url_safety.py`: SSRF guard. `safe_get` resolves the host once and connects to the checked IP, so DNS rebinding cannot reach internal addresses. Use it for any URL a user can supply.
 - `_shared/bot_wall.py`: recognises Cloudflare and login interstitials, so they are never stored as job text.
 

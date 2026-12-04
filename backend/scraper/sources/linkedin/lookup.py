@@ -20,15 +20,15 @@ import json
 import logging
 from contextlib import asynccontextmanager
 
-from backend.scraper._shared.link_kinds import (
+from backend.scraper._shared.urls import host_matches
+from backend.scraper.postings.link_kinds import (
     BOARD,
     DIRECT,
     EASY_APPLY,
     classify,
     link_kind,
 )
-from backend.scraper._shared.postings import is_short_link, unwrap
-from backend.scraper._shared.urls import host_matches
+from backend.scraper.postings.postings import is_short_link, unwrap
 
 logger = logging.getLogger("jobnavigator.linkedin_lookup")
 
@@ -113,7 +113,7 @@ def apply_result(db, linkedin_id: str, apply_url, result: str, closed=None) -> i
     from sqlalchemy import or_
 
     from backend.models.db import Job
-    from backend.scraper._shared.posting_links import key_of, relink
+    from backend.scraper.postings.posting_links import key_of, relink
 
     rows = (
         db.query(Job)
@@ -288,7 +288,7 @@ def short_link_verdict(url: str, got):
     from urllib.parse import urlparse
 
     from backend.scraper._shared.bot_wall import is_bot_wall
-    from backend.scraper._shared.posting_links import employer_link
+    from backend.scraper.postings.posting_links import employer_link
 
     if got is None:
         return "retry", "the short link could not be followed"
@@ -330,7 +330,7 @@ def _short_link_rows(db, limit: int):
     from sqlalchemy import or_
 
     from backend.models.db import Job
-    from backend.scraper._shared.postings import SHORT_LINK_HOSTS
+    from backend.scraper.postings.postings import SHORT_LINK_HOSTS
 
     now = datetime.now(timezone.utc)
     rows = (
@@ -368,8 +368,8 @@ async def resolve_stored_short_links(limit: int = 50, follow=None) -> int:
 
     from backend.accounts.context import unscoped
     from backend.models.db import SessionLocal
-    from backend.scraper._shared.posting_links import key_of, relink
     from backend.scraper._shared.still_open import CLOSED, UNKNOWN, _fetch
+    from backend.scraper.postings.posting_links import key_of, relink
 
     follow = follow or _fetch
     done = 0
@@ -422,7 +422,7 @@ async def _linkedin_pass(
 ) -> dict:
     from backend.accounts.context import unscoped
     from backend.models.db import LinkedinLookup, SessionLocal
-    from backend.scraper._shared.postings import resolve_short_link
+    from backend.scraper.postings.postings import resolve_short_link
 
     resolve = resolve or resolve_short_link
     out = {

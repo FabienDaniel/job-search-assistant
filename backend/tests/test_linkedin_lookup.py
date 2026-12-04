@@ -167,7 +167,7 @@ async def test_lookup_follows_a_short_employer_link(test_db):
 
 
 def test_ad_redirectors_are_short_links():
-    from backend.scraper._shared.postings import is_short_link
+    from backend.scraper.postings.postings import is_short_link
 
     assert is_short_link(
         "https://tnl2.jometer.com/v2/job?jz=581jn4dfa&utm_source=joveo"

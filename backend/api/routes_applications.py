@@ -12,7 +12,7 @@ from backend.accounts.settings import default_resume_ids, get_setting
 from backend.models.db import Application, Company, Job, SessionLocal, get_db, utcnow
 from backend.scraper._shared import page_cache
 from backend.scraper._shared.bot_wall import is_bot_wall
-from backend.scraper._shared.link_kinds import job_link
+from backend.scraper.postings.link_kinds import job_link
 
 logger = logging.getLogger("jobnavigator.applications")
 

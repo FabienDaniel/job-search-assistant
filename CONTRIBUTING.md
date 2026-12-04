@@ -94,8 +94,8 @@ Copy the closest source and its tests:
 2. Turn off what the board's editor does not offer. A board with no Hours old field sets `age_filter=False`, or the hidden default of 24 h filters its jobs.
 3. Register the mode: one `SearchMode(...)` entry in `backend/scraper/search_modes.py` (label, `module`, and the flags: `shareable` to share fetches across accounts, `background_test` for a slow Test, `needs_query` / `needs_url`, `boards`, `paid`, `fetch_params`). The run dispatch, the API's mode and source checks, the Test path and shared fetches all read it. A shareable mode also needs its target key in `targets.search_key`.
 4. Frontend: the matching entry in `frontend/src/searchModes.js` (label, badge, `cls`, `needsQuery`, default sources; a test fails when the two tables differ), the editor fields in `frontend/src/screens/Searches.jsx`, a badge colour pair for its `cls` in `theme.css` (light and dark), and source labels in `JobFeed.jsx` and `Applications.jsx`.
-5. Add the board's host to `BOARD_HOSTS` in `backend/scraper/_shared/link_kinds.py`.
-6. If its links name a posting on a job system, teach `backend/scraper/_shared/postings.py` to read the posting key (and bump `READER_VERSION`), so its jobs join the same posting from other sources.
+5. Add the board's host to `BOARD_HOSTS` in `backend/scraper/postings/link_kinds.py`.
+6. If its links name a posting on a job system, teach `backend/scraper/postings/postings.py` to read the posting key (and bump `READER_VERSION`), so its jobs join the same posting from other sources.
 
 ## Add an ATS handler
 
@@ -105,7 +105,7 @@ Copy `backend/scraper/ats/lever.py` (pure HTTP) or `meta.py` (Playwright) and `b
 2. Register it in `HANDLERS` in `backend/scraper/ats/registry.py`: its module, its chip label, and `browser=True` if it drives Playwright. Mind the order: a check that can match any host goes before the hostname checks. The run, the Test scrape, target keys and labels all read this list, and `test_ats_registry.py` fails when a handler module is missing from it.
 3. Mirror the check in `detectAts` in `frontend/src/screens/Companies.jsx`.
 4. Optional: a description fetcher in `backend/scraper/ats/_descriptions.py`, and `ATS_SLUGS` in `frontend/src/screens/Companies.jsx` for the chip.
-5. Read its job links in `backend/scraper/_shared/postings.py` (a posting key, then bump `READER_VERSION`). If the API returns the whole board in one go, add it to `_full_board` in `backend/scraper/_shared/missing_postings.py`, so postings that leave the board are marked closed.
+5. Read its job links in `backend/scraper/postings/postings.py` (a posting key, then bump `READER_VERSION`). If the API returns the whole board in one go, add it to `_full_board` in `backend/scraper/postings/missing_postings.py`, so postings that leave the board are marked closed.
 
 ## Add a résumé or cover-letter template
 

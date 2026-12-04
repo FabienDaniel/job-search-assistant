@@ -1190,7 +1190,7 @@ def run_migrations(db):
             "ALTER TABLE searches ADD COLUMN IF NOT EXISTS require_salary BOOLEAN DEFAULT FALSE",
             "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS scoring_report JSONB",
             "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS cv_score_names JSON",  # 3.1: score keys are résumé ids
-            # 3.1: the posting a job is, whatever link spelled it (scraper/_shared/posting_links.py)
+            # 3.1: the posting a job is, whatever link spelled it (scraper/postings/posting_links.py)
             "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS apply_url VARCHAR",
             "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS posting_key VARCHAR",
             "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS duplicate_of UUID REFERENCES jobs(id) ON DELETE SET NULL",
@@ -2109,7 +2109,7 @@ POSTING_KEYS_MIGRATED_KEY = "posting_keys_migrated"
 
 def migrate_posting_keys(db, batch: int = 1000) -> dict:
     """On start, when the stored posting keys were read by older readers (postings.READER_VERSION):
-    key every stored job again and bring its duplicates in line (scraper/_shared/posting_links.py).
+    key every stored job again and bring its duplicates in line (scraper/postings/posting_links.py).
 
     Every job gets `role_hash` (same_role.role_hash), `posting_key` from its links, and `apply_url` when its link wraps the employer's
     posting (a click tracker); no request is made. A key a row took over from its duplicate (an
@@ -2119,14 +2119,14 @@ def migrate_posting_keys(db, batch: int = 1000) -> dict:
     are one role become duplicates. Rows the user acted on are never changed.
     Returns {"rekeyed": n, "unlinked": n, "linked": n}."""
     from backend.models.db import Account, Job
-    from backend.scraper._shared.link_kinds import classify
-    from backend.scraper._shared.posting_links import (
+    from backend.scraper.postings.link_kinds import classify
+    from backend.scraper.postings.posting_links import (
         employer_link,
         key_of,
         relink_account,
     )
-    from backend.scraper._shared.postings import READER_VERSION, is_employer_key
-    from backend.scraper._shared.same_role import role_hash
+    from backend.scraper.postings.postings import READER_VERSION, is_employer_key
+    from backend.scraper.postings.same_role import role_hash
 
     row = install_row(db, POSTING_KEYS_MIGRATED_KEY)
     done = int(row.value) if row is not None and str(row.value or "").isdigit() else 0

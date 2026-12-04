@@ -9,7 +9,7 @@ board's summary stays when the fetch fails or gives too little text.
 import asyncio
 import logging
 
-from backend.scraper._shared.link_kinds import BOARD, link_kind
+from backend.scraper.postings.link_kinds import BOARD, link_kind
 
 logger = logging.getLogger("jobnavigator.employer_text")
 

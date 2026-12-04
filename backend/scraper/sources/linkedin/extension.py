@@ -17,8 +17,8 @@ from backend.models.db import (
     build_company_lookup,
     get_existing_external_ids,
 )
-from backend.scraper._shared.postings import is_short_link, resolve_short_link
 from backend.scraper.ingest.dedup import make_content_hash, make_external_id
+from backend.scraper.postings.postings import is_short_link, resolve_short_link
 
 logger = logging.getLogger("jobnavigator.jobs")
 

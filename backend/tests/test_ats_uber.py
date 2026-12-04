@@ -92,8 +92,8 @@ async def test_a_refused_first_page_is_an_error_not_an_empty_board():
 
 
 def test_the_posting_key_and_the_label():
-    from backend.scraper._shared.postings import posting_key
     from backend.scraper.ats.registry import scrape_type
+    from backend.scraper.postings.postings import posting_key
 
     # Uber kept its ids when it moved: 160013 is the same posting on both sites
     assert (

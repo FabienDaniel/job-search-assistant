@@ -13,7 +13,6 @@ from backend.models.db import (
     get_existing_external_ids,
 )
 from backend.scraper._shared.browser import _get_browser
-from backend.scraper._shared.posting_links import counts_as_new
 from backend.scraper.ats import registry
 from backend.scraper.ats._descriptions import _fetch_descriptions_parallel
 from backend.scraper.ingest.dedup import (
@@ -24,6 +23,7 @@ from backend.scraper.ingest.dedup import (
 )
 from backend.scraper.ingest.filters import _apply_company_filters
 from backend.scraper.ingest.store import _store
+from backend.scraper.postings.posting_links import counts_as_new
 from backend.scraper.sources.company_pages.fetch import _ats_labels_for, _fetch_postings
 
 logger = logging.getLogger("jobnavigator.scraper.sources.company_pages")
@@ -375,7 +375,7 @@ async def scrape_single_career_page(
                 }
             comp.last_scraped_at = datetime.now(timezone.utc)
             # Postings gone from a full scrape twice in a row are marked closed.
-            from backend.scraper._shared.missing_postings import note_scrape
+            from backend.scraper.postings.missing_postings import note_scrape
 
             missing = note_scrape(db, comp, target_urls, all_postings, url_errors)
             if missing["closed"] or missing["reopened"]:

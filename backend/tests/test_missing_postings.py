@@ -3,7 +3,7 @@
 import pytest
 
 from backend.models.db import Company, Job
-from backend.scraper._shared import missing_postings as mp
+from backend.scraper.postings import missing_postings as mp
 from backend.tests.test_posting_links import _job
 
 BOARD = ["https://job-boards.greenhouse.io/acme"]

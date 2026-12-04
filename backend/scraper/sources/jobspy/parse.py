@@ -1,8 +1,8 @@
 """JobSpy DataFrame rows to pipeline rows. No I/O."""
 
-from backend.scraper._shared.posting_links import employer_link
-from backend.scraper._shared.postings import is_short_link
 from backend.scraper.ingest.source import make_row
+from backend.scraper.postings.posting_links import employer_link
+from backend.scraper.postings.postings import is_short_link
 
 
 def _clean(v):

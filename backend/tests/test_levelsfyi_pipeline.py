@@ -4,8 +4,8 @@ the job dicts `_scrape_levelsfyi` returns."""
 import pytest
 
 from backend.models.db import Company, Job, Search
-from backend.scraper._shared.link_kinds import EASY_APPLY
 from backend.scraper.ingest.dedup import make_external_id
+from backend.scraper.postings.link_kinds import EASY_APPLY
 from backend.scraper.sources import levelsfyi
 from backend.scraper.sources.levelsfyi import fetch as lv_fetch
 

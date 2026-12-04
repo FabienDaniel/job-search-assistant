@@ -11,9 +11,9 @@ from sqlalchemy.exc import IntegrityError
 
 from backend.accounts.settings import get_setting
 from backend.models.db import Job, Search, SessionLocal, get_existing_external_ids
-from backend.scraper._shared.posting_links import counts_as_new
-from backend.scraper._shared.postings import resolve_short_links
 from backend.scraper.ingest.dedup import make_content_hash, make_external_id
+from backend.scraper.postings.posting_links import counts_as_new
+from backend.scraper.postings.postings import resolve_short_links
 from backend.scraper.sources.linkedin.apply_urls import _enrich_apply_urls
 from backend.scraper.sources.linkedin.browser import (
     DELAY_BETWEEN_COLLECTIONS,

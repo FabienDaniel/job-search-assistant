@@ -34,7 +34,7 @@ from backend.models.db import (
     TracerLink,
     get_db,
 )
-from backend.scraper._shared.link_kinds import job_link
+from backend.scraper.postings.link_kinds import job_link
 
 logger = logging.getLogger("jobnavigator.cover_letters")
 

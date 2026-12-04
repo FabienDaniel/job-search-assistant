@@ -65,8 +65,8 @@ def note_scrape(db, company, target_urls, postings, url_errors) -> dict:
     """Count this scrape for the company's direct rows (caller commits). Returns
     {"counted": bool, "closed": n, "reopened": n}."""
     from backend.models.db import Job
-    from backend.scraper._shared.postings import posting_key
     from backend.scraper.ingest.dedup import make_external_id
+    from backend.scraper.postings.postings import posting_key
 
     out = {"counted": False, "closed": 0, "reopened": 0}
     if not is_full_scrape(target_urls, postings, url_errors):

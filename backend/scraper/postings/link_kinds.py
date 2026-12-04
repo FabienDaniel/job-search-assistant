@@ -18,7 +18,7 @@ missing from the list is added to it.
 
 from urllib.parse import urlparse
 
-from backend.scraper._shared.postings import (
+from backend.scraper.postings.postings import (
     _host,
     _is,
     is_employer_key,
