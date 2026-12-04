@@ -275,7 +275,7 @@ def test_linkedin_personal_salary_string_hourly_is_text_only():
 
 
 def test_levelsfyi_card_hourly_is_skipped():
-    from backend.scraper.sources import levelsfyi
+    from backend.scraper.sources.levelsfyi import parse as levelsfyi
 
     assert levelsfyi._parse_levelsfyi_salary("Austin, TX · Remote · $45/hr")[2:] == (
         None,

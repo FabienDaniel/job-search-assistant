@@ -211,7 +211,7 @@ class _Page:
     ],
 )
 async def test_scrape_detail_says_whether_the_data_was_read(job, found, link):
-    from backend.scraper.sources.levelsfyi import _levelsfyi_extract_detail
+    from backend.scraper.sources.levelsfyi.fetch import _levelsfyi_extract_detail
 
     data = {"props": {"pageProps": {"initialJobDetails": job}}}
     got = await _levelsfyi_extract_detail(_Page(data), URL)
