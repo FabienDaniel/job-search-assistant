@@ -325,3 +325,14 @@ async def test_a_test_whose_boards_all_failed_reports_their_error(test_db):
     boards = {"fake": Board("Fake", listing), "ok": Board("Ok", fine)}
     r = await preview.preview(search, test_db, boards)
     assert "error" not in r and r["source_errors"] == {"fake": "blocked"}
+
+
+def test_boards_that_failed_the_same_way_share_one_line():
+    boards = {"a": Board("A", None), "b": Board("B", None), "c": Board("C", None)}
+    failed = {
+        "a": {"error": "no key"},
+        "b": {"error": "HTTP 500"},
+        "c": {"error": "no key"},
+    }
+    assert pipeline._all_failed(failed, boards) == "A, C: no key · B: HTTP 500"
+    assert pipeline._all_failed({**failed, "b": {"returned": 1}}, boards) is None

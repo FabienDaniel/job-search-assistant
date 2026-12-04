@@ -33,12 +33,16 @@ logger = logging.getLogger("jobnavigator.ingest")
 
 
 def _all_failed(breakdown: dict, boards: dict) -> Optional[str]:
-    if breakdown and all(v.get("error") for v in breakdown.values()):
-        return " · ".join(
-            f"{boards[k].label if k in boards else k}: {v['error']}"
-            for k, v in breakdown.items()
+    """The run's error when no board answered. Boards that failed the same way share one line
+    ("Indeed, Greenhouse: the Apify API key is not set")."""
+    if not breakdown or not all(v.get("error") for v in breakdown.values()):
+        return None
+    by_error = {}
+    for k, v in breakdown.items():
+        by_error.setdefault(v["error"], []).append(
+            boards[k].label if k in boards else k
         )
-    return None
+    return " · ".join(f"{', '.join(labels)}: {e}" for e, labels in by_error.items())
 
 
 def _trim(rows: list, breakdown: dict, boards: dict, limit: int) -> list:
