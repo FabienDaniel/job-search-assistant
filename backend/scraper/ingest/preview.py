@@ -1,10 +1,9 @@
 """The Test button: the pipeline without the save."""
 
-import json
 import time
 from collections import Counter
 
-from backend.accounts.settings import get_setting
+from backend.analyzer.h1b_checker import load_exclusion_phrases
 from backend.models.db import Search
 from backend.scraper._shared.filters import (
     build_search_exclude_sets,
@@ -21,14 +20,6 @@ from backend.scraper.ingest.source import _error_text
 
 PREVIEW_LIMIT = 20  # listing rows per board on Test
 PREVIEW_DETAIL_LIMIT = 20  # detail queries per Test, all boards together
-
-
-def _body_phrases(db) -> list:
-    raw = get_setting(db, "body_exclusion_phrases")
-    try:
-        return json.loads(raw) if raw else []
-    except json.JSONDecodeError:
-        return []
 
 
 async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
@@ -59,7 +50,7 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
             ]
             await _fill_details(client, sampled, boards)
         sampled_ids = {id(r) for r in sampled}
-        phrases = _body_phrases(db)
+        phrases = load_exclusion_phrases(db)
 
         from backend.analyzer.h1b_checker import scan_jd_for_h1b_flags
 
