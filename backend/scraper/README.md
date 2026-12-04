@@ -151,7 +151,7 @@ Handler contract (`ats/<name>.py`):
 |---|---|
 | `source.py` | `Board`, the row helpers (`make_row`, `external_id`, `too_old`, `annual_usd`...), `BoardError`, `DetailHalt`, `PageGone` |
 | `details.py` | Listing every board, the per-run detail budget, and the detail runner: concurrency, delay, halt and the shared-fetch page memo |
-| `filters.py` | `_rejection`: title, company include and exclude, Remote, the board's city and own `check`, Hours old |
+| `reject.py` | `_rejection`: title, company include and exclude, Remote, the board's city and own `check`, Hours old |
 | `store.py` | The savepoint insert |
 | `pipeline.py` | `run` |
 | `preview.py` | `preview`, the Test report |
@@ -171,7 +171,7 @@ A `Board` needs a label and `listing(client, search, limit)`. Everything else is
 What `pipeline.run` does, in order:
 
 1. List every board, through `shared.get` when there is a shared fetch (at the largest `results_wanted` of the subscribers, then trimmed per search).
-2. Filter each row (`filters._rejection`) and skip known ids (`external_id`, `get_existing_external_ids`).
+2. Filter each row (`reject._rejection`) and skip known ids (`external_id`, `get_existing_external_ids`).
 3. Read the job pages of the new rows that passed, within each board's budget. Under a shared fetch the pages and a throttle stop are kept in `shared.memo` as `<board>_details` and `<board>_halt`, so no page is read twice.
 4. Filter again with what the page said. A row dropped here is stored through `mark_ignored`, so its page is never read again.
 5. `prefetch_h1b`, then `resolve_short_links` on the employer links.

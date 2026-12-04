@@ -27,7 +27,7 @@ meaning of `apply_url` and `easy_apply` is in ingest/__init__.py):
 
 What each board applies itself: Remote on Behance, Hollylist and Wana Create; Location on Hollylist
 (inside a market) and Wana Create (exact city name). Dribbble, ArtStation and Work With Indies take
-no Location, so ingest.filters._rejection keeps their rows in the city or remote; ArtStation filters
+no Location, so ingest.reject._rejection keeps their rows in the city or remote; ArtStation filters
 Remote itself. For every board, Remote drops a row the posting calls on-site or hybrid. Hours old
 is applied by Wana Create and checked in the pipeline for the others (listing date; Behance:
 detail date).

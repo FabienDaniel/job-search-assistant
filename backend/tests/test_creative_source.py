@@ -9,7 +9,7 @@ import pytest
 
 from backend.models.db import Job, Search, Setting
 from backend.scraper import search_modes as M
-from backend.scraper.ingest import details, filters, pipeline, preview, source
+from backend.scraper.ingest import details, pipeline, preview, reject, source
 from backend.scraper.sources import creative
 from backend.scraper.sources.creative import artstation as cre_artstation
 from backend.scraper.sources.creative import behance as cre_behance
@@ -506,7 +506,7 @@ async def test_work_with_indies_reads_the_feed_and_time_zone_bands_are_remote(si
 def test_remote_drops_rows_the_posting_calls_onsite_and_unknown_rows_stay():
     s = _search(is_remote=True)
     assert (
-        filters._rejection(
+        reject._rejection(
             dict(
                 source.make_row(title="Illustrator", arrangement="onsite"),
                 source="dribbble",
@@ -521,7 +521,7 @@ def test_remote_drops_rows_the_posting_calls_onsite_and_unknown_rows_stay():
         == "Not remote: onsite"
     )
     assert (
-        filters._rejection(
+        reject._rejection(
             dict(source.make_row(title="Illustrator"), source="dribbble"),
             s,
             creative.BOARDS,
@@ -558,7 +558,7 @@ def test_remote_behance_rows_must_be_open_to_the_search_country(
         source="behance",
     )
     assert (
-        filters._rejection(
+        reject._rejection(
             row,
             _search(is_remote=True, country=country),
             creative.BOARDS,
@@ -577,7 +577,7 @@ def test_the_country_rule_is_for_remote_behance_rows_only():
         source="behance",
     )
     assert (
-        filters._rejection(
+        reject._rejection(
             row,
             _search(is_remote=None, country="canada"),
             creative.BOARDS,
@@ -595,7 +595,7 @@ def test_the_country_rule_is_for_remote_behance_rows_only():
         source="dribbble",
     )
     assert (
-        filters._rejection(
+        reject._rejection(
             other,
             _search(is_remote=True, country="canada"),
             creative.BOARDS,
@@ -626,7 +626,7 @@ def test_location_is_checked_here_only_for_boards_that_cannot_filter_it():
         source.make_row(title="Artist", location="Montreal, QC"), source="behance"
     )
     reasons = [
-        filters._rejection(r, s, creative.BOARDS, [], [], set(), set())
+        reject._rejection(r, s, creative.BOARDS, [], [], set(), set())
         for r in (in_city, elsewhere, remote, behance)
     ]
     assert reasons == [None, "Not in Vancouver", None, None]

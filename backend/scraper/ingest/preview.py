@@ -15,9 +15,9 @@ from backend.scraper.ingest.details import (
     _defer_over_budget,
     _fill_details,
 )
-from backend.scraper.ingest.filters import _rejection
 from backend.scraper.ingest.http import http_client
 from backend.scraper.ingest.pipeline import _all_failed
+from backend.scraper.ingest.reject import _rejection
 from backend.scraper.ingest.source import BoardError, _error_text, clamp_results
 
 PREVIEW_LIMIT = 20  # listing rows per board on Test

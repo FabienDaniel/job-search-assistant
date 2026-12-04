@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from backend.models.db import Job, Search, Setting
-from backend.scraper.ingest import details, filters, pipeline
+from backend.scraper.ingest import details, pipeline, reject
 from backend.scraper.ingest import preview as ingest_preview
 from backend.scraper.sources import apify
 from backend.scraper.sources.apify import fetch as apify_fetch
@@ -69,7 +69,7 @@ def _serve_rows(monkeypatch, rows: list, failed: dict | None = None, limits=None
 
 def _rejection(j: dict, remote_only: bool):
     search = Search(name="t", search_mode="apify", is_remote=remote_only)
-    return filters._rejection(j, search, apify.BOARDS, [], [], set(), set())
+    return reject._rejection(j, search, apify.BOARDS, [], [], set(), set())
 
 
 def _job(title, company, url, source="apify_indeed", desc="Great role", **kw):

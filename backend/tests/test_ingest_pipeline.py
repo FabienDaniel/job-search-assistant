@@ -8,7 +8,7 @@ import pytest
 
 from backend.models.db import Job, Search, Setting
 from backend.scraper._shared.dedup import make_external_id
-from backend.scraper.ingest import details, filters, http, pipeline, preview
+from backend.scraper.ingest import details, http, pipeline, preview, reject
 from backend.scraper.ingest.source import (
     Board,
     BoardError,
@@ -246,7 +246,7 @@ def test_a_board_without_an_age_field_ignores_the_search_hours_old():
     search = Search(hours_old=24, company_filter=[])
 
     def why(board):
-        return filters._rejection(old, search, {"b": board}, [], [], set(), set())
+        return reject._rejection(old, search, {"b": board}, [], [], set(), set())
 
     assert why(Board("B", None)) == "Older than 24 h"
     assert why(Board("B", None, age_filter=False)) is None
