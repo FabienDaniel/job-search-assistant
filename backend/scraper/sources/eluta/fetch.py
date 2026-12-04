@@ -1,36 +1,18 @@
-"""eluta.ca source: Canadian jobs from employer career sites, read from the RSS search.
-
-Location is a city with a 50 km radius; without one the search covers Canada. Eluta has no remote
-filter. The search is full text over the posting, so the title filter does the narrowing. The
-job page names no employer link, so the job stays a Board link.
-
-Eluta refuses with a one-item feed: "Too Many Requests" after a burst, and "Too Many Feeds" once an
-address checks more than 10 RSS feeds a day ("You may only check a maximum of 10 RSS feeds each
-day", 2026-10-26). So one run reads one feed page and at most 6 job pages, one request every
-_GAP seconds, and an Eluta search should run once a day.
-"""
+"""Reading Eluta: one paced request at a time over its own TLS context, the RSS search, then
+the job pages."""
 
 import asyncio
 import ssl
 import time
 import weakref
-import xml.etree.ElementTree as ET
-from email.utils import parsedate_to_datetime
 
 import httpx
 
 from backend.countries import split_country_suffix
 from backend.models.db import Search
 from backend.scraper._shared.html_text import html_to_text
-from backend.scraper.ingest import pipeline
-from backend.scraper.ingest import preview as ingest_preview
-from backend.scraper.ingest.source import (
-    Board,
-    BoardError,
-    make_row,
-    term_of,
-    too_old,
-)
+from backend.scraper.ingest.source import BoardError, term_of, too_old
+from backend.scraper.sources.eluta.parse import _items, _row
 
 _BASE = "https://www.eluta.ca"
 _MAX_PAGES = 1  # 20 items per RSS page
@@ -65,38 +47,6 @@ async def _get(client: httpx.AsyncClient, url: str, params=None) -> httpx.Respon
             return await client.get(url, params=params)
         finally:
             last[0] = time.monotonic()
-
-
-def _items(xml_text: bytes) -> list:
-    """The feed's items; a refusal comes as one item titled "Too Many …" that links to /contact."""
-    items = ET.fromstring(xml_text).findall("./channel/item")
-    if len(items) == 1:
-        title = (items[0].findtext("title") or "").strip()
-        if title.startswith("Too Many") or (items[0].findtext("link") or "").rstrip(
-            "/"
-        ).endswith("/contact"):
-            reason = " ".join((items[0].findtext("description") or "").split())[:160]
-            raise BoardError(
-                f"Eluta answered {title}" + (f": {reason}" if reason else "")
-            )
-    return items
-
-
-def _row(it) -> dict:
-    try:
-        posted = parsedate_to_datetime(it.findtext("pubDate") or "").isoformat()
-    except (TypeError, ValueError):
-        posted = None
-    return make_row(
-        title=it.findtext("title"),
-        company=(it.findtext("employer") or "").strip(),
-        url=(it.findtext("link") or "").split("?")[0],
-        location=(it.findtext("location") or "").strip(),
-        description=html_to_text(
-            it.findtext("description") or ""
-        ),  # a snippet until the detail fills it
-        posted=posted,
-    )
 
 
 async def _list(client: httpx.AsyncClient, search: Search, limit: int) -> list:
@@ -139,14 +89,3 @@ async def _detail(client: httpx.AsyncClient, row: dict) -> None:
     text = max(texts, key=len, default="")
     if text:
         row["description"] = text
-
-
-BOARDS = {"eluta": Board("Eluta", _list, _detail, max_details=_MAX_DETAILS)}
-
-
-async def run(search: Search) -> dict:
-    return await pipeline.run(search, BOARDS, _mounts())
-
-
-async def preview(search: Search, db) -> dict:
-    return await ingest_preview.preview(search, db, BOARDS, _mounts())

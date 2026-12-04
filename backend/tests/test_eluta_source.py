@@ -9,6 +9,8 @@ from backend.models.db import Job, Search
 from backend.scraper import search_modes as M
 from backend.scraper.ingest import details, pipeline, preview, source
 from backend.scraper.sources import eluta
+from backend.scraper.sources.eluta import fetch as elu_fetch
+from backend.scraper.sources.eluta import parse as elu_parse
 
 
 def _search(**kw):
@@ -78,7 +80,7 @@ def sites(monkeypatch):
 
 @pytest.fixture
 def eluta_now(monkeypatch):
-    monkeypatch.setattr(eluta, "_GAP", 0)
+    monkeypatch.setattr(elu_fetch, "_GAP", 0)
 
 
 @pytest.fixture
@@ -117,7 +119,7 @@ async def test_eluta_reads_the_feed_with_a_city_radius_and_fills_text_from_micro
         )
     }
     async with pipeline.http_client() as c:
-        rows = await eluta._list(
+        rows = await elu_fetch._list(
             c, _search(search_term="animator", location="Vancouver, BC"), 50
         )
         for r in rows:
@@ -139,10 +141,10 @@ async def test_eluta_reads_the_feed_with_a_city_radius_and_fills_text_from_micro
 @pytest.mark.asyncio
 async def test_eluta_query_carries_sort_and_radius(sites, eluta_now):
     async with pipeline.http_client() as c:
-        await eluta._list(
+        await elu_fetch._list(
             c, _search(search_term="illustrator", location="Vancouver"), 10
         )
-        await eluta._list(c, _search(search_term="illustrator", location=""), 10)
+        await elu_fetch._list(c, _search(search_term="illustrator", location=""), 10)
     urls = [u for u in sites.urls if "eluta.ca/rss" in u]
     assert (
         "radius%3A50" in urls[0]
@@ -165,8 +167,8 @@ async def test_eluta_page_without_a_description_keeps_the_feed_snippet(
         '<meta itemprop="description" content=""></div>'
     }
     async with pipeline.http_client() as c:
-        rows = await eluta._list(c, _search(), 10)
-        await eluta._detail(c, rows[0])
+        rows = await elu_fetch._list(c, _search(), 10)
+        await elu_fetch._detail(c, rows[0])
     assert rows[0]["description"] == "snippet text"
 
 
@@ -180,7 +182,7 @@ async def test_eluta_refusals_fail_the_board_instead_of_becoming_jobs(
     }
     async with pipeline.http_client() as c:
         with pytest.raises(source.BoardError, match=title):
-            await eluta._list(c, _search(), 50)
+            await elu_fetch._list(c, _search(), 50)
 
 
 def test_eluta_daily_feed_refusal_is_recognised_by_its_contact_link():
@@ -189,7 +191,7 @@ def test_eluta_daily_feed_refusal_is_recognised_by_its_contact_link():
         b"<description>You may only check a maximum of 10 RSS feeds each day.</description></item></channel></rss>"
     )
     with pytest.raises(source.BoardError, match="10 RSS feeds each day"):
-        eluta._items(xml)
+        elu_parse._items(xml)
 
 
 @pytest.mark.asyncio
@@ -200,12 +202,12 @@ async def test_eluta_reads_one_feed_page_per_run(sites, eluta_now):
     )
     sites.eluta_pages = {1: page, 2: page}
     async with pipeline.http_client() as c:
-        rows = await eluta._list(c, _search(), 50)
+        rows = await elu_fetch._list(c, _search(), 50)
     assert len(rows) == 20 and len(sites.to("www.eluta.ca", "/rss")) == 1
 
 
 def test_rows_past_a_board_detail_budget_wait_for_the_next_run():
-    rows = [{"source": "eluta", "i": i} for i in range(eluta._MAX_DETAILS + 3)] + [
+    rows = [{"source": "eluta", "i": i} for i in range(elu_fetch._MAX_DETAILS + 3)] + [
         {"source": "behance"}
     ]
     breakdown = {"eluta": {"seen": 0, "new": 0}, "behance": {"seen": 0, "new": 0}}
@@ -214,7 +216,7 @@ def test_rows_past_a_board_detail_budget_wait_for_the_next_run():
         rows, breakdown, dict(eluta.BOARDS, behance=behance)
     )
     assert [r.get("i") for r in kept if r["source"] == "eluta"] == list(
-        range(eluta._MAX_DETAILS)
+        range(elu_fetch._MAX_DETAILS)
     )
     assert any(r["source"] == "behance" for r in kept)  # Behance has no cap
     assert (
@@ -227,7 +229,9 @@ async def test_run_saves_eluta_rows_up_to_the_budget_and_leaves_the_rest(
     sites, quiet, test_db, eluta_now, monkeypatch
 ):
     monkeypatch.setitem(
-        eluta.BOARDS, "eluta", source.Board("Eluta", eluta._list, eluta._detail, 2)
+        eluta.BOARDS,
+        "eluta",
+        source.Board("Eluta", elu_fetch._list, elu_fetch._detail, 2),
     )
     now = "Mon, 26 Oct 2026 13:56:27 GMT"
     sites.eluta_pages = {
@@ -256,7 +260,7 @@ async def test_run_saves_eluta_rows_up_to_the_budget_and_leaves_the_rest(
 
 
 def test_eluta_tls_context_offers_the_rsa_cipher_the_site_needs():
-    names = {c["name"] for c in eluta._tls().get_ciphers()}
+    names = {c["name"] for c in elu_fetch._tls().get_ciphers()}
     assert "AES128-GCM-SHA256" in names
 
 
