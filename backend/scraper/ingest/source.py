@@ -59,6 +59,9 @@ class Board:
     # The search's Hours old applies to this board's rows. False for a board whose posting
     # age is set elsewhere (freehire's URL), where the editor shows no Hours old field.
     age_filter: bool = True
+    # The listing's size comes from the board's own settings (levels.fyi's Max pages), and the
+    # editor shows no Results wanted: a shared listing is not trimmed to it.
+    own_size: bool = False
     # Last word on the Job once analysis ran, before the insert: (job, row) -> None.
     after_analysis: Optional[Callable[..., None]] = None
 

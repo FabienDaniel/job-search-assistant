@@ -56,7 +56,8 @@ def _trim(rows: list, breakdown: dict, boards: dict, limit: int) -> list:
     out, taken = [], {}
     for r in rows:
         key = r["source"]
-        if not boards[key].cap_new and taken.get(key, 0) >= limit:
+        board = boards[key]
+        if not (board.cap_new or board.own_size) and taken.get(key, 0) >= limit:
             continue
         taken[key] = taken.get(key, 0) + 1
         out.append(r)

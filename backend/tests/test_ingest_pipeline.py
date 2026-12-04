@@ -366,3 +366,17 @@ async def test_a_row_stored_under_its_alt_url_is_known(quiet, test_db):
 
     res = await pipeline.run(_search(test_db), {"fake": Board("Fake", listing)})
     assert (res["jobs_found"], res["new_jobs"]) == (1, 0)
+
+
+@pytest.mark.asyncio
+async def test_a_board_that_sizes_its_own_listing_is_not_trimmed_when_shared(
+    quiet, test_db
+):
+    fake = FakeBoard(
+        n=5, detail=False, cap_new=True
+    )  # a listing that ignores the limit
+    boards = {"fake": fake.board(cap_new=False, own_size=True)}
+    shared = SharedFetch(params={"results_wanted": 2})
+
+    res = await pipeline.run(_search(test_db, results_wanted=2), boards, shared=shared)
+    assert (res["jobs_found"], res["new_jobs"]) == (5, 5)
