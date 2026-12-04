@@ -418,3 +418,19 @@ async def test_a_board_without_the_option_stores_no_rejected_row(quiet, test_db)
 
     res = await pipeline.run(search, {"fake": fake.board()})
     assert (res["new_jobs"], res["ignored_jobs"]) == (1, 0)
+
+
+@pytest.mark.asyncio
+async def test_a_shared_listing_reads_the_fetch_side_values(quiet, test_db):
+    """The fetch serves every subscriber, so it asks for the largest Hours old among them."""
+    asked = []
+
+    async def listing(client, search, limit):
+        asked.append((search.hours_old, search.name))
+        return []
+
+    shared = SharedFetch(params={"results_wanted": 5, "hours_old": 72})
+    await pipeline.run(
+        _search(test_db), {"fake": Board("Fake", listing)}, shared=shared
+    )
+    assert asked == [(72, "t")]  # the rest is the subscriber's own

@@ -67,6 +67,20 @@ def _trim(rows: list, breakdown: dict, boards: dict, limit: int) -> list:
     return out
 
 
+class _FetchView:
+    """A search as its shared fetch reads it: the fetch-side values (`shared.params`, the
+    largest among the subscribers) over the subscriber's own."""
+
+    def __init__(self, search: Search, params: dict):
+        self._search = search
+        self._params = params
+
+    def __getattr__(self, name):
+        if name in self._params:
+            return self._params[name]
+        return getattr(self._search, name)
+
+
 async def _listing(client, search: Search, boards: dict, shared) -> tuple[list, dict]:
     """(rows, breakdown) of every board. Under a shared fetch the listing runs once for every
     subscriber, so it reads only what the target key holds (term, place, boards), never this
@@ -75,7 +89,8 @@ async def _listing(client, search: Search, boards: dict, shared) -> tuple[list, 
     if shared is None:
         return await _collect(client, search, boards, limit)
     wanted = clamp_results(shared.params.get("results_wanted", search.results_wanted))
-    rows, breakdown = await shared.get(lambda: _collect(client, search, boards, wanted))
+    view = _FetchView(search, shared.params)
+    rows, breakdown = await shared.get(lambda: _collect(client, view, boards, wanted))
     return _trim(rows, breakdown, boards, limit), breakdown
 
 
