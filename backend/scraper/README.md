@@ -100,7 +100,7 @@ Every search source exposes `async run(search, ...) -> dict` returning at least 
 
 Sources come in two kinds:
 
-- **On the ingest pipeline:** creative, himalayas, eluta, freehire, trulyremote, caribbeanjobs and apify. They only describe their boards (how to list, how to read a job page, their own rules) and hand them to `ingest/`, which filters, dedups, saves and builds the Test report. See "The ingest pipeline" below.
+- **On the ingest pipeline:** creative, himalayas, eluta, freehire, trulyremote, caribbeanjobs, apify and jobright. They only describe their boards (how to list, how to read a job page, their own rules) and hand them to `ingest/`, which filters, dedups, saves and builds the Test report. See "The ingest pipeline" below.
 - **Hand-written:** the others carry their own run and preview loops.
 
 A source on the pipeline is a package. `parse.py` turns the board's payloads into rows and holds no I/O, so it is the most tested part. `fetch.py` does the network reads. `__init__.py` declares the `Board` and the two entry points. creative reads six boards, so it has one module per board (`behance.py`, `hollylist.py`...) instead, with their shared helpers in `common.py` and `jsonld.py`.
@@ -111,7 +111,7 @@ A source on the pipeline is a package. `parse.py` turns the board's payloads int
 | `levelsfyi.py` | Playwright, because the site's API responses are encrypted. Retries on zero results. Job text comes from `_shared/levels_jobs`. |
 | `linkedin_personal.py` | The account's recommended and top-applicant collections. Human-like delays, session-expiry and rate-limit errors. |
 | `linkedin_extension.py` | No `run()`. `enrich(ids)` reads LinkedIn's Voyager API from a logged-in Playwright page. Progress is kept in memory per account for `GET /api/jobs/linkedin-import/progress`. |
-| `jobright.py` | Logs in with the account's credentials. Pages of 20 with a 7 s delay. Replaces Jobright's AI summary with the employer's own text when it can. |
+| `jobright/` | Pipeline. Logs in with the account's credentials. A search term reads the search page's first 20 jobs, otherwise the recommendations come in pages of 20 with a 7 s delay. Its job-page step replaces Jobright's AI summary with the employer's own text when it can. `url` is the employer link, and a job stored under its Jobright page is still known (`alt_url`). Jobright's match score and Require salary are board checks. |
 | `freehire/` | Pipeline. Open API: descriptions and employer links come in the search response, so there is no job-page read. Posting age comes from the URL, so the board turns off Hours old. |
 | `apify/` | Pipeline. Each preset in `presets.PRESETS` is a board whose listing runs its actor (`fetch.listing_for`), capped by `maxItems`, a USD charge cap and a 15 minute timeout. The actors apply Hours old themselves, so the boards turn the pipeline's age check off. |
 | `caribbeanjobs/` | Pipeline. One search-page query per comma-separated keyword, merged. A Cloudflare challenge fails the listing with its own message and stops the job pages like a persistent 429. A salary that is not USD per year stays in the description. |
@@ -166,6 +166,7 @@ A `Board` needs a label and `listing(client, search, limit)`. Everything else is
 - `cap_new` is for a board that lists its whole roster: `results_wanted` caps the new jobs read, not the listing.
 - `after_analysis(job, row)` has the last word before the insert.
 - A row's `dedup_url` keeps the job's id when `url` is swapped for the employer's link after the page is read.
+- A row's `alt_url` names a second URL the job may already be stored under. The row counts as known when either id is stored.
 
 What `pipeline.run` does, in order:
 
