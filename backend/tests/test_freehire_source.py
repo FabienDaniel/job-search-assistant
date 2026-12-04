@@ -69,19 +69,28 @@ def test_parse_job_tolerates_missing_fields():
 
 
 def test_annual_salary_keeps_yearly_skips_non_annual():
+    usd = {"salary_currency": "USD"}
     assert freehire._annual_salary(
-        {"salary_min": 100000, "salary_max": 120000, "salary_period": "year"}
+        {"salary_min": 100000, "salary_max": 120000, "salary_period": "year", **usd}
     ) == (100000, 120000)
-    assert freehire._annual_salary({"salary_min": 100000, "salary_period": None}) == (
-        100000,
-        None,
-    )
-    assert freehire._annual_salary({"salary_min": 8000, "salary_period": "month"}) == (
-        None,
-        None,
-    )
-    assert freehire._annual_salary({"salary_min": 50, "salary_period": "hour"}) == (
-        None,
-        None,
-    )
+    assert freehire._annual_salary(
+        {"salary_min": 100000, "salary_period": None, **usd}
+    ) == (100000, None)
+    assert freehire._annual_salary(
+        {"salary_min": 8000, "salary_period": "month", **usd}
+    ) == (None, None)
+    assert freehire._annual_salary(
+        {"salary_min": 50, "salary_period": "hour", **usd}
+    ) == (None, None)
     assert freehire._annual_salary({"salary_min": None}) == (None, None)
+
+
+def test_annual_salary_keeps_usd_only():
+    """A EUR or unnamed currency would land in the USD columns the salary filters read."""
+    yearly = {"salary_min": 60000, "salary_max": 70000, "salary_period": "year"}
+    assert freehire._annual_salary({**yearly, "salary_currency": "EUR"}) == (None, None)
+    assert freehire._annual_salary({**yearly, "salary_currency": None}) == (None, None)
+    assert freehire._annual_salary({**yearly, "salary_currency": "usd"}) == (
+        60000,
+        70000,
+    )

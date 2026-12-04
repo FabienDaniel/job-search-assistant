@@ -75,10 +75,13 @@ def _parse_job(raw: dict) -> dict:
 
 
 def _annual_salary(j: dict) -> tuple:
-    """Return (min, max) from freehire enrichment only when the period is annual, skipping month/hour periods rather than mis-storing them as yearly."""
+    """Return (min, max) from freehire enrichment only for a yearly USD salary. Month and hour
+    periods are not annualised, and another currency stays out of the USD columns."""
     if not j.get("salary_min"):
         return None, None
     if j.get("salary_period") not in ("year", None):
+        return None, None
+    if str(j.get("salary_currency") or "").upper() != "USD":
         return None, None
     return j.get("salary_min"), j.get("salary_max")
 
