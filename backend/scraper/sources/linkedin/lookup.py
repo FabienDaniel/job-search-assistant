@@ -43,7 +43,7 @@ def mock_session_problem(db):
     """None when the mock session can be used, else why not: a mock account must be set, and the
     jar's sign-in record (linkedin_session.record_sign_in) must say the mock signed it."""
     from backend.accounts.settings import get_setting
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     mock = str(get_setting(db, "linkedin_mock_email") or "").strip().lower()
     if not mock:
@@ -208,8 +208,8 @@ async def _fetcher(fetch):
         return
     from backend.accounts.background import acting_as
     from backend.models.db import SessionLocal
-    from backend.scraper._shared import linkedin_session as rls
-    from backend.scraper.sources import linkedin_extension as le
+    from backend.scraper.sources.linkedin import extension as le
+    from backend.scraper.sources.linkedin import session as rls
 
     with acting_as(None):
         sdb = SessionLocal()
@@ -230,7 +230,7 @@ async def _fetcher(fetch):
     if not cookies:
         yield None, "no LinkedIn mock session"
         return
-    from backend.scraper.sources.linkedin_personal import _get_linkedin_browser
+    from backend.scraper.sources.linkedin.browser import _get_linkedin_browser
 
     pw = browser = None
     try:
@@ -239,14 +239,14 @@ async def _fetcher(fetch):
         await context.clear_cookies()
         await context.add_cookies(cookies)
         # The feed: a signed-out session is redirected to the login page, so the sign-in check
-        # (linkedin_personal._is_logged_in: /voyager/api/me, which can refuse a live session, or
+        # (browser._is_logged_in: /voyager/api/me, which can refuse a live session, or
         # the feed reached with li_at) answers before any job is asked about.
         await page.goto(
             "https://www.linkedin.com/feed/",
             wait_until="domcontentloaded",
             timeout=30000,
         )
-        from backend.scraper.sources.linkedin_personal import _is_logged_in
+        from backend.scraper.sources.linkedin.browser import _is_logged_in
 
         if not await _is_logged_in(page, context):
             yield (

@@ -109,7 +109,7 @@ def test_linkedin_import_null_ids_is_accepted_zero(client):
 
 
 def test_import_progress_is_idle_when_nothing_ran(client):
-    from backend.scraper.sources.linkedin_extension import _linkedin_import_progress
+    from backend.scraper.sources.linkedin.extension import _linkedin_import_progress
 
     _linkedin_import_progress.clear()
     assert client.get("/api/jobs/linkedin-import/progress").json() == {"status": "idle"}
@@ -120,7 +120,7 @@ def test_import_progress_echoes_the_live_dict(client, test_db):
     entry: progress is per account since QA F5 R5-02)."""
     from backend.accounts.context import use_account
     from backend.models.db import Account
-    from backend.scraper.sources.linkedin_extension import _linkedin_import_progress
+    from backend.scraper.sources.linkedin.extension import _linkedin_import_progress
 
     owner = test_db.query(Account).filter(Account.role == "owner").one().id
     _linkedin_import_progress.reset_all()

@@ -247,7 +247,7 @@ def api_client(test_db, monkeypatch):
 
     # Stub the lifespan dependencies so TestClient startup is a no-op.
     import backend.main as main_mod
-    import backend.scraper.sources.linkedin_extension  # noqa: F401
+    import backend.scraper.sources.linkedin.extension  # noqa: F401
 
     monkeypatch.setattr(main_mod, "create_tables", lambda: None)
     monkeypatch.setattr(main_mod, "run_seeds", lambda: None)

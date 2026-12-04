@@ -109,7 +109,7 @@ async def _login_and_save(email, password, which: str = MOCK) -> int:
     loads the main account's cookies, and /login would otherwise redirect to that feed and save
     the main session as the mock's. The main sign-in may reuse them."""
     fresh = which == MOCK
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     pw = browser = None
     try:

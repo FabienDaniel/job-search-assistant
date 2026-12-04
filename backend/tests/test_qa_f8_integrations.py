@@ -525,7 +525,7 @@ def test_removal_deletes_the_claude_home(test_db, accounts, cli_roots):
 def test_refresh_cli_runs_under_the_named_account(
     test_db, accounts, monkeypatch, capsys
 ):
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     a, b = accounts
     seen = []
@@ -549,7 +549,7 @@ def test_refresh_cli_runs_under_the_named_account(
 
 
 def test_refresh_cli_unknown_account(test_db, accounts, monkeypatch, capsys):
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     monkeypatch.setattr(rls, "_run", lambda which="mock": pytest.fail("must not run"))
     assert rls.main(["--account", "nobody"]) == 1
@@ -565,8 +565,8 @@ def test_removal_forgets_pin_file_codes_states_progress_and_counters(
     from backend.accounts import auth as A
     from backend.accounts import credentials as C
     from backend.accounts.admin import delete_account_rows
-    from backend.scraper._shared import linkedin_session as rls
-    from backend.scraper.sources.linkedin_extension import _linkedin_import_progress
+    from backend.scraper.sources.linkedin import session as rls
+    from backend.scraper.sources.linkedin.extension import _linkedin_import_progress
 
     a, b = accounts
     monkeypatch.setattr(C, "LI_PIN_OWNER", str(tmp_path / "li_pin.txt"))
@@ -608,7 +608,7 @@ def test_removal_forgets_pin_file_codes_states_progress_and_counters(
 
 def test_refresh_cli_names_the_session(test_db, monkeypatch):
     """Task 8: --session picks the main or the mock session; mock by default."""
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     seen = []
     monkeypatch.setattr(rls, "_run", lambda which="mock": seen.append(which) or 0)

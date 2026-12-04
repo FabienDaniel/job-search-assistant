@@ -102,7 +102,7 @@ SEARCH_MODES: dict[str, SearchMode] = {
         SearchMode(
             "linkedin_personal",
             "LinkedIn Personal",
-            "linkedin_personal",
+            "linkedin.personal",
             background_test=True,
             boards="collections",
         ),

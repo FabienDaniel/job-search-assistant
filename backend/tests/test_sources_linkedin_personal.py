@@ -1,10 +1,10 @@
-"""Tests for sources/linkedin_personal.py — LinkedIn /jobs/collections/ scraper."""
+"""Tests for sources/linkedin/ — LinkedIn /jobs/collections/ scraper."""
 
 import pytest
 
 
 def test_sources_linkedin_personal_exposes_entry_points():
-    from backend.scraper.sources import linkedin_personal
+    from backend.scraper.sources.linkedin import personal as linkedin_personal
 
     assert hasattr(linkedin_personal, "run")
     assert hasattr(linkedin_personal, "preview")
@@ -13,7 +13,7 @@ def test_sources_linkedin_personal_exposes_entry_points():
 def test_run_is_async():
     import asyncio
 
-    from backend.scraper.sources import linkedin_personal
+    from backend.scraper.sources.linkedin import personal as linkedin_personal
 
     assert asyncio.iscoroutinefunction(linkedin_personal.run)
 
@@ -21,7 +21,7 @@ def test_run_is_async():
 def test_preview_is_async():
     import asyncio
 
-    from backend.scraper.sources import linkedin_personal
+    from backend.scraper.sources.linkedin import personal as linkedin_personal
 
     assert asyncio.iscoroutinefunction(linkedin_personal.preview)
 
@@ -61,7 +61,7 @@ class _FakePage:
 async def test_fill_login_form_uses_autocomplete_selectors(monkeypatch):
     import asyncio as _asyncio
 
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     async def _no_sleep(_seconds):
         return None
@@ -126,7 +126,7 @@ class _FakeContext:
     ],
 )
 async def test_is_logged_in_trusts_voyager_not_the_dom(page, expected):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     assert await lp._is_logged_in(page) is expected
 
@@ -158,7 +158,7 @@ async def test_is_logged_in_trusts_voyager_not_the_dom(page, expected):
 async def test_is_logged_in_falls_back_to_the_auth_cookie_on_a_signed_in_surface(
     url, status, has_cookie, expected
 ):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     page = _SessionPage(url=url, status=status)
     ctx = _FakeContext(
@@ -174,7 +174,7 @@ async def test_ensure_logged_in_skips_credential_login_on_a_live_feed(monkeypatc
     """/me 401 on a live session must not trigger a credential login: /login redirects an
     authenticated browser to the feed, so the login form's username field never renders and
     the fill times out (the reported failure)."""
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     async def _no_sleep(_seconds):
         return None
@@ -198,7 +198,7 @@ async def test_ensure_logged_in_skips_credential_login_on_a_live_feed(monkeypatc
 async def test_login_treats_a_fill_timeout_on_a_signed_in_page_as_success(monkeypatch):
     """The reported failure: /login is redirecting to the feed, so the username field never
     renders and the fill times out — on a session that is in fact signed in. That is a login."""
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     async def _no_sleep(_seconds):
         return None
@@ -235,7 +235,7 @@ async def test_login_treats_a_fill_timeout_on_a_signed_in_page_as_success(monkey
 
 @pytest.mark.asyncio
 async def test_login_reraises_a_fill_failure_when_not_signed_in(monkeypatch):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     async def _no_sleep(_seconds):
         return None
@@ -261,7 +261,7 @@ async def test_login_reraises_a_fill_failure_when_not_signed_in(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_login_skips_the_form_when_login_redirects_to_the_feed(monkeypatch):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     async def _no_sleep(_seconds):
         return None
@@ -326,7 +326,7 @@ def _login_until_wait(monkeypatch, lp, page_url, wait_raises=True):
 
 @pytest.mark.asyncio
 async def test_login_fills_the_form_and_saves_cookies(monkeypatch):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     page, ctx = _login_until_wait(
         monkeypatch, lp, "https://www.linkedin.com/login", wait_raises=False
@@ -344,7 +344,7 @@ async def test_login_fills_the_form_and_saves_cookies(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_login_reports_a_security_challenge(monkeypatch):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     page, ctx = _login_until_wait(
         monkeypatch, lp, "https://www.linkedin.com/checkpoint/challenge"
@@ -355,7 +355,7 @@ async def test_login_reports_a_security_challenge(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_login_reports_still_on_the_login_page(monkeypatch):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     page, ctx = _login_until_wait(monkeypatch, lp, "https://www.linkedin.com/login")
     with pytest.raises(RuntimeError, match="Check credentials"):
@@ -364,7 +364,7 @@ async def test_login_reports_still_on_the_login_page(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_login_reports_an_unexpected_landing(monkeypatch):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     page, ctx = _login_until_wait(
         monkeypatch, lp, "https://www.linkedin.com/somewhere-else"
@@ -375,7 +375,7 @@ async def test_login_reports_an_unexpected_landing(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_ensure_logged_in_without_credentials_asks_for_them(monkeypatch):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     async def not_logged_in(*_a, **_k):
         return False
@@ -394,7 +394,7 @@ async def test_ensure_logged_in_without_credentials_asks_for_them(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_ensure_logged_in_returns_on_a_live_session(monkeypatch):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     async def _no_sleep(_seconds):
         return None
@@ -414,7 +414,7 @@ async def test_ensure_logged_in_returns_on_a_live_session(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_has_auth_cookie_is_false_when_cookies_raise():
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     class _Boom:
         async def cookies(self):
@@ -425,7 +425,7 @@ async def test_has_auth_cookie_is_false_when_cookies_raise():
 
 @pytest.mark.asyncio
 async def test_is_logged_in_is_false_when_the_url_is_unreadable():
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     class _Boom:
         @property
@@ -461,7 +461,7 @@ class _TimeoutPage:
 @pytest.mark.asyncio
 async def test_fill_login_form_keeps_the_full_wait_by_default(monkeypatch):
     """The manual session refresh calls it without a timeout: a slow login page gets 30 s."""
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     async def _no_sleep(_seconds):
         return None
@@ -474,7 +474,7 @@ async def test_fill_login_form_keeps_the_full_wait_by_default(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_login_fills_with_the_short_wait(monkeypatch):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     async def _no_sleep(_seconds):
         return None
@@ -510,7 +510,7 @@ async def test_login_fills_with_the_short_wait(monkeypatch):
 )
 async def test_scrape_collection_reports_an_expired_session(monkeypatch, landing):
     """A collection that lands on the login wall is a dead session, not 0 jobs."""
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import collections as lp
 
     async def _no_sleep(_seconds):
         return None
@@ -540,7 +540,7 @@ async def test_scrape_collection_reports_an_expired_session(monkeypatch, landing
 async def test_preview_excludes_active_companies_like_the_run(test_db, monkeypatch):
     """With "exclude active companies" on, the run drops jobs at a tracked company. Test must too."""
     from backend.models.db import Company, Search
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import personal as lp
 
     class _Closeable:
         async def close(self):

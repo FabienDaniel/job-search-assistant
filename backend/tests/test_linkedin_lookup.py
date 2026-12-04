@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 import pytest
 
 from backend.models.db import Account, Job, LinkedinLookup, Setting
-from backend.scraper._shared import linkedin_lookup as ll
+from backend.scraper.sources.linkedin import lookup as ll
 from backend.tests.test_posting_links import _job
 
 GH = "https://job-boards.greenhouse.io/acme/jobs/4012345"
@@ -37,7 +37,7 @@ def mock_jar(tmp_path, monkeypatch):
     import json as _json
 
     from backend.accounts import credentials as C
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     monkeypatch.setattr(C, "LI_EXTENSION_OWNER", str(tmp_path / "li_cookies.json"))
     monkeypatch.setattr(C, "LI_PERSONAL_OWNER", str(tmp_path / "linkedin_cookies.json"))
@@ -371,7 +371,7 @@ async def test_lookup_needs_a_mock_account(test_db, mock_jar):
 @pytest.mark.asyncio
 async def test_lookup_needs_the_mock_accounts_own_sign_in(test_db, mock_jar):
     """A jar saved before the sessions were split (or by the main sign-in) proves nothing."""
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     mock_jar(test_db, signed=False)
     _li(test_db)
@@ -388,7 +388,7 @@ async def test_lookup_needs_the_mock_accounts_own_sign_in(test_db, mock_jar):
 
 @pytest.mark.asyncio
 async def test_lookup_refuses_a_mock_signed_in_with_another_email(test_db, mock_jar):
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     mock_jar(test_db, signed=False)
     rls.record_sign_in(rls.MOCK, "old@x.io")
@@ -553,14 +553,14 @@ async def test_after_a_scrape_nothing_pending_means_no_run(test_db, monkeypatch)
         return {}
 
     monkeypatch.setattr(
-        "backend.scraper._shared.linkedin_lookup.run_lookup", fake_run_lookup
+        "backend.scraper.sources.linkedin.lookup.run_lookup", fake_run_lookup
     )
     await sched_mod.lookup_after_scrape()
     assert runs == []
 
 
 def test_the_voyager_call_reports_how_the_job_is_applied_to():
-    from backend.scraper.sources.linkedin_extension import _VOYAGER_JOB_JS
+    from backend.scraper.sources.linkedin.extension import _VOYAGER_JOB_JS
 
     assert "apply_type" in _VOYAGER_JOB_JS and "job_state" in _VOYAGER_JOB_JS
 
@@ -762,7 +762,7 @@ async def test_after_a_scrape_a_pending_short_link_starts_the_run(test_db, monke
         }
 
     monkeypatch.setattr(
-        "backend.scraper._shared.linkedin_lookup.run_lookup", fake_run_lookup
+        "backend.scraper.sources.linkedin.lookup.run_lookup", fake_run_lookup
     )
     await sched_mod.lookup_after_scrape()
     assert len(runs) == 1
@@ -772,8 +772,8 @@ def _fake_browser(monkeypatch, landed: str, me: int, li_at: bool = True):
     # the mock jar and its sign-in record come from the `mock_jar` fixture
     """The lookup's browser, faked: where opening the feed lands, what /voyager/api/me answers,
     and whether the jar holds `li_at`. Returns the list of Voyager job requests made."""
-    from backend.scraper.sources import linkedin_extension as le
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
+    from backend.scraper.sources.linkedin import extension as le
 
     asked = []
 
@@ -837,7 +837,7 @@ async def test_a_live_session_whose_me_call_refuses_still_runs(
     test_db, monkeypatch, mock_jar
 ):
     """/voyager/api/me can answer 401 for a live session; the feed reached with li_at counts
-    as signed in (linkedin_personal._is_logged_in)."""
+    as signed in (linkedin.browser._is_logged_in)."""
     mock_jar(test_db)
     job = _li(test_db)
     asked = _fake_browser(monkeypatch, "https://www.linkedin.com/feed/", 401)

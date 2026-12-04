@@ -262,7 +262,7 @@ def test_jobright_salary_string_hourly_is_not_read_as_thousands():
 
 
 def test_linkedin_personal_salary_string_hourly_is_text_only():
-    from backend.scraper.sources import linkedin_personal
+    from backend.scraper.sources.linkedin import parse as linkedin_personal
 
     r = linkedin_personal._parse_salary_text("$45/hr - $60/hr")
     assert (r["salary_min"], r["salary_max"], r["salary_text"]) == (

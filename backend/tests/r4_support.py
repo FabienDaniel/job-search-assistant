@@ -78,7 +78,7 @@ def client(test_db, monkeypatch):
 
     import backend.main  # noqa: F401
     import backend.main as main_mod
-    import backend.scraper.sources.linkedin_extension  # noqa: F401
+    import backend.scraper.sources.linkedin.extension  # noqa: F401
 
     monkeypatch.setattr(main_mod, "create_tables", lambda: None)
     monkeypatch.setattr(main_mod, "run_seeds", lambda: None)

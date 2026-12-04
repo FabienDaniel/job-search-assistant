@@ -20,12 +20,12 @@ from backend.scraper._shared.dedup import (
     mark_ignored,
 )
 
-# LinkedIn extension enrichment — see sources/linkedin_extension.py
+# LinkedIn extension enrichment — see sources/linkedin/extension.py
 from backend.scraper._shared.link_kinds import job_link
-from backend.scraper.sources.linkedin_extension import (
+from backend.scraper.sources.linkedin.extension import (
     _linkedin_import_progress,
 )
-from backend.scraper.sources.linkedin_extension import (
+from backend.scraper.sources.linkedin.extension import (
     enrich as _scrape_linkedin_ids,  # noqa: F401
 )
 

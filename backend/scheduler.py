@@ -622,10 +622,10 @@ async def _digest_for_account():
 async def lookup_after_scrape():
     """Install-level, after every scrape (job_monitor.on_scrape_finished): LinkedIn listings of
     every account get the employer's link through the mock account
-    (scraper/_shared/linkedin_lookup.py). Nothing pending = no run."""
+    (scraper/sources/linkedin/lookup.py). Nothing pending = no run."""
     from backend.accounts.context import unscoped
     from backend.job_monitor import JobAlreadyRunningError, tracked_run
-    from backend.scraper._shared import linkedin_lookup as ll
+    from backend.scraper.sources.linkedin import lookup as ll
 
     with unscoped():  # install-level: every account's rows
         db = SessionLocal()

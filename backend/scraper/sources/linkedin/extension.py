@@ -1,5 +1,5 @@
 """LinkedIn Extension source — Voyager enrichment for job IDs captured passively by the Chrome extension, received via POST /api/jobs/linkedin-import.
-Runs Voyager from inside a logged-in Playwright browser (not linkedin-api) since password login now hits CHALLENGE and standalone HTTP clients get session-poisoned by LinkedIn's rotating cookies; the session is refreshed by backend/scraper/_shared/linkedin_session.py."""
+Runs Voyager from inside a logged-in Playwright browser (not linkedin-api) since password login now hits CHALLENGE and standalone HTTP clients get session-poisoned by LinkedIn's rotating cookies; the session is refreshed by backend/scraper/sources/linkedin/session.py."""
 
 import asyncio
 import json
@@ -75,7 +75,7 @@ _linkedin_import_progress = _PerAccountProgress()
 
 
 # Persisted (mounted) Playwright session cookies — written by
-# backend/scraper/_shared/linkedin_session.py. Survives container restarts.
+# backend/scraper/sources/linkedin/session.py. Survives container restarts.
 def _session_path() -> str:
     """The jar the LinkedIn import reads: the mock account's session when a mock account is set
     (Settings › LinkedIn), else the main account's. MT-16: the current account's jars (the
@@ -233,7 +233,7 @@ async def enrich(linkedin_ids: list[str], db=None):
         )
 
         # Require a persisted logged-in session (established out-of-band via
-        # backend/scraper/_shared/linkedin_session.py). Without it we can't reach Voyager.
+        # backend/scraper/sources/linkedin/session.py). Without it we can't reach Voyager.
         session_cookies = _load_session_cookies()
         if not session_cookies:
             logger.error(
@@ -275,7 +275,7 @@ async def enrich(linkedin_ids: list[str], db=None):
 
         # One logged-in browser for the whole batch (reuses linkedin_personal's stealth browser);
         # navigate to a LinkedIn origin first so in-page fetch() carries the session + fresh cookies.
-        from backend.scraper.sources.linkedin_personal import _get_linkedin_browser
+        from backend.scraper.sources.linkedin.browser import _get_linkedin_browser
 
         pw = browser = None
         try:

@@ -241,13 +241,13 @@ def test_phenom_location_of(job, expected):
     ],
 )
 def test_voyager_workplace_type_mapping(value, expected):
-    from backend.scraper.sources.linkedin_extension import _voyager_arrangement
+    from backend.scraper.sources.linkedin.extension import _voyager_arrangement
 
     assert _voyager_arrangement({"workplace_type": value}) == expected
 
 
 def test_voyager_js_reads_the_workplace_fields():
-    from backend.scraper.sources.linkedin_extension import _VOYAGER_JOB_JS
+    from backend.scraper.sources.linkedin.extension import _VOYAGER_JOB_JS
 
     assert "workplaceTypes" in _VOYAGER_JOB_JS
     assert "workRemoteAllowed" in _VOYAGER_JOB_JS

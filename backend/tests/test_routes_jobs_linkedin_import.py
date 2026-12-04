@@ -56,7 +56,7 @@ def test_linkedin_import_dispatches_via_launch_background(
         return {"imported": len(ids)}
 
     monkeypatch.setattr(
-        "backend.scraper.sources.linkedin_extension.enrich",
+        "backend.scraper.sources.linkedin.extension.enrich",
         fake_enrich,
         raising=True,
     )
@@ -94,7 +94,7 @@ def test_linkedin_import_returns_run_id(api_client, test_db, monkeypatch):
         return None
 
     monkeypatch.setattr(
-        "backend.scraper.sources.linkedin_extension.enrich",
+        "backend.scraper.sources.linkedin.extension.enrich",
         fake_enrich,
         raising=True,
     )

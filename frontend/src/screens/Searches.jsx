@@ -1008,7 +1008,7 @@ function TestModal({ test, tab, setTab, onClose }) {
   // a kept row the scan couldn't run on (no description in the preview)
   const needsDesc = (j) => (d.body_phrase_count ?? 0) > 0 && j.body_checked === false && !j.body_excluded_by
   // the backend calls this `source_breakdown` on every preview path
-  // (routes_searches.py, ingest/preview.py, linkedin_personal.py)
+  // (routes_searches.py, ingest/preview.py, linkedin/personal.py)
   // `by_source` never existed.
   const bySource = d.source_breakdown || d.by_source || {}
   // {board: text} for each board that failed; only the keyword preview sends it.

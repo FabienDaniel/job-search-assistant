@@ -347,7 +347,7 @@ class VisaCache(Base):
 class LinkedinLookup(Base):
     """One answer per LinkedIn job, install-wide (the same for every account): the employer's
     apply link LinkedIn shows a logged-in user, or that the job is Easy Apply or gone.
-    Written by scraper/_shared/linkedin_lookup.py; a job is never asked about twice."""
+    Written by scraper/sources/linkedin/lookup.py; a job is never asked about twice."""
 
     __tablename__ = "linkedin_lookups"
 
