@@ -14,7 +14,8 @@ backend/scraper/
   ingest/            the one ingest pipeline sources hand their rows to (run and Test)
   sources/           one module or package per search mode, plus company_pages/
   ats/               one handler per applicant tracking system, used by company_pages
-  _shared/           ingest helpers: filters, dedup, posting identity, enrichment, safety
+  postings/          which posting a job is: posting keys, link kinds, same-role proof, copies
+  web/               reading the web: safe fetches, the browser, page cache, reader, still-open
 ```
 
 ## Entry points
@@ -126,7 +127,7 @@ Handler contract (`ats/<name>.py`):
 
 - `is_<name>(url) -> bool`, matched on the hostname.
 - `async scrape(url, debug=False)` returns job dicts with `title` and `url`, and optionally `location`, `locations`, `arrangement` and `description`. With `debug=True` it returns `(jobs, rejected)`. Playwright handlers also take `browser` and `max_pages`.
-- Rows are checked with `ingest/filters._validate_job`. A board that answers 404 or 410 raises `BoardNotFoundError` through `_shared/errors.raise_if_board_gone`, so a closed company shows as an error rather than an empty board.
+- Rows are checked with `ingest/filters._validate_job`. A board that answers 404 or 410 raises `BoardNotFoundError` through `ats/errors.raise_if_board_gone`, so a closed company shows as an error rather than an empty board.
 
 | Handler | Technique |
 |---|---|
@@ -152,6 +153,10 @@ Handler contract (`ats/<name>.py`):
 | `source.py` | `Board`, the row helpers (`make_row`, `external_id`, `too_old`, `annual_usd`...), `BoardError`, `DetailHalt`, `PageGone` |
 | `details.py` | Listing every board, the per-run detail budget, and the detail runner: concurrency, delay, halt and the shared-fetch page memo |
 | `reject.py` | `_rejection`: title, company include and exclude, Remote, the board's city and own `check`, Hours old |
+| `filters.py` | The title and company filters every source and company page uses, the include expression parser, `_validate_job` |
+| `dedup.py` | URL normalisation, `external_id`, `content_hash`, `mark_ignored` |
+| `analysis.py` | `prefetch_h1b` and `analyze_inline`: H-1B, location, salary and arrangement on a new job |
+| `salary.py` | `amount_range` and `dollar_range`, the salary figures in a board's salary text |
 | `store.py` | The savepoint insert |
 | `pipeline.py` | `run` |
 | `preview.py` | `preview`, the Test report |
@@ -208,7 +213,7 @@ One posting reaches the app through many links: the company's board, LinkedIn, J
 | `web/urls.py` | Strict hostname matching (`host_matches`), path matching, apply-link cleanup |
 | `web/html_text.py` | HTML descriptions to plain text |
 | `web/page_cache.py` | Fetches a job's posting page (HTTP, then Playwright for thin pages) and stores it as clean HTML and text for the reader view, scoring and tailoring. Refuses unsafe URLs and bot walls |
-| `_shared/errors.py` | `BoardNotFoundError` and `raise_if_board_gone` |
+| `ats/errors.py` | `BoardNotFoundError` and `raise_if_board_gone` |
 | `web/employer_text.py` | Replaces a board's summary with the employer's own description |
 | `web/levels_jobs.py` | Reads a levels.fyi job from its page's `__NEXT_DATA__` |
 
@@ -224,7 +229,7 @@ Follow the recipes in `CONTRIBUTING.md`: "Add a job-board source" and "Add an AT
 - Ingest pipeline: `test_ingest_pipeline` (the board options), plus the run and Test tests of each pipeline source.
 - Sources: `test_sources_*` and `test_<source>_*`.
 - Handlers: `test_ats_*`.
-- `_shared/`: `test_postings`, `test_posting_links`, `test_same_role`, `test_shared_*`, `test_url_safety` and similar.
+- `postings/` and `web/`: `test_postings`, `test_posting_links`, `test_same_role`, `test_shared_*`, `test_url_safety` and similar.
 
 ```bash
 docker compose exec -T backend sh -c "cd /app && python -m pytest backend/tests -q -p no:cacheprovider -m 'not live'"

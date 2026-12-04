@@ -77,7 +77,7 @@ Copy the closest source and its tests:
 - `backend/scraper/sources/trulyremote/` and `backend/tests/test_trulyremote_*.py`: a listing plus one job page per new job, a shared fetch, a throttle stop and a cached roster.
 
 1. `backend/scraper/sources/<name>/`:
-   - `parse.py`: the board's payloads to rows with `make_row` (`ingest/source.py`). No I/O, so most tests go here. A row names the employer's link in `apply_url` when the posting has one, or sets `easy_apply` when you apply on the board itself.
+   - `parse.py`: the board's payloads to rows with `make_row` (`ingest/source.py`). No I/O, so most tests go here. A row names the employer's link in `apply_url` when the posting has one, or sets `easy_apply` when you apply on the board itself. Read salary figures with `amount_range` or `dollar_range` (`ingest/salary.py`).
    - `fetch.py`: `async def listing(client, search, limit) -> list` and, if the board needs one, `async def read_page(client, row)`, which fills the row from its job page. Read through the `client` the pipeline hands you, and `get_with_retry` (`ingest/http.py`) for a board that answers 429. Raise `BoardError` for a failure the run history shows as is, `DetailHalt` when the board asks you to stop, and `PageGone` for a closed posting.
    - `__init__.py`: `BOARDS = {"<name>": Board(...)}` with the options the board needs, then `run` and `preview`:
 
