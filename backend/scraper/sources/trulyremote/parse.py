@@ -6,6 +6,7 @@ from datetime import datetime
 
 from backend.analyzer import salary_extractor
 from backend.analyzer.work_arrangement import REMOTE
+from backend.scraper.ingest.salary import amount_range
 from backend.scraper.ingest.source import make_row
 
 
@@ -20,25 +21,6 @@ def _md_text(value: str) -> str:
     return re.sub(r"[*_`]+", "", value).strip()
 
 
-def _parse_salary(text: str) -> tuple[int | None, int | None]:
-    """The first one or two amounts in a salary string (`$152k - $205k`, `€100K - €125K`)."""
-    if not text:
-        return None, None
-    nums: list[float] = []
-    for amount, suffix in re.findall(r"(\d[\d,]*(?:\.\d+)?)\s*([kK])?", text):
-        try:
-            value = float(amount.replace(",", ""))
-        except ValueError:
-            continue
-        nums.append(value * 1000 if suffix else value)
-    nums = [n for n in nums if n >= 1000]
-    if not nums:
-        return None, None
-    if len(nums) == 1:
-        return int(nums[0]), None
-    return int(min(nums[0], nums[1])), int(max(nums[0], nums[1]))
-
-
 # The board posts mostly US salaries in bare dollars, so a "$" here is USD; a few postings name
 # another currency or a shorter period. `Job` has no currency column, so only an amount that
 # says dollars ("$" or "USD") and is annual becomes salary_min/max; anything else is kept as
@@ -50,7 +32,7 @@ def _is_usd_annual(text: str, low: int | None = None, high: int | None = None) -
     """True when a salary string names US dollars and a yearly (or unstated) period."""
     currency = "USD" if salary_extractor.is_usd(text) else "other"
     if low is None:
-        low, high = _parse_salary(text)
+        low, high = amount_range(text)
     return (
         salary_extractor.yearly_usd(
             low, high, currency, salary_extractor.salary_period(text)
@@ -63,7 +45,7 @@ def _salary_fields(text: str) -> dict:
     """Structured salary fields for a roster/`.md` salary string. `salary_usd_annual` gates what
     the run stores as numbers; anything else is kept as `salary_text` for display."""
     text = (text or "").strip()
-    lo, hi = _parse_salary(text)
+    lo, hi = amount_range(text)
     eligible = lo is not None and _is_usd_annual(text, lo, hi)
     return {
         "salary_min": lo,

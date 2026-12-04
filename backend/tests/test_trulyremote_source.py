@@ -61,21 +61,6 @@ def test_parse_roster_splits_on_the_last_at():
 
 
 @pytest.mark.parametrize(
-    "text,expected",
-    [
-        ("$152k - $205k", (152000, 205000)),
-        ("$123,840—$209,520", (123840, 209520)),
-        ("€100K - €125K", (100000, 125000)),
-        ("$178.5K", (178500, None)),
-        ("Competitive", (None, None)),
-        ("", (None, None)),
-    ],
-)
-def test_parse_salary(text, expected):
-    assert tr_parse._parse_salary(text) == expected
-
-
-@pytest.mark.parametrize(
     "text,usd_annual",
     [
         ("$152k - $205k", True),  # bare "$" is USD on this board
