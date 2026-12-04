@@ -10,6 +10,8 @@ from backend.models.db import Job, Search
 from backend.scraper import search_modes as M
 from backend.scraper.ingest import pipeline, preview
 from backend.scraper.sources import himalayas
+from backend.scraper.sources.himalayas import fetch as him_fetch
+from backend.scraper.sources.himalayas import parse as him_parse
 
 
 def _search(**kw):
@@ -78,7 +80,7 @@ async def test_himalayas_sends_the_country_name_and_stops_at_old_jobs(sites):
         2: [_him(200)],
     }
     async with pipeline.http_client() as c:
-        rows = await himalayas._list(c, _search(country="canada", hours_old=168), 100)
+        rows = await him_fetch._list(c, _search(country="canada", hours_old=168), 100)
     assert len(rows) == 19  # the 30-day-old job ends the paging
     asked = [u for u in sites.urls if "himalayas.app" in u]
     assert len(asked) == 1
@@ -100,14 +102,14 @@ async def test_himalayas_sends_the_country_name_and_stops_at_old_jobs(sites):
 async def test_himalayas_without_a_known_country_sends_none(sites):
     sites.himalayas = {1: [_him(1, places=())]}
     async with pipeline.http_client() as c:
-        rows = await himalayas._list(c, _search(country="atlantis"), 10)
+        rows = await him_fetch._list(c, _search(country="atlantis"), 10)
     assert rows[0]["location"] == "Remote (worldwide)"
     assert "country=" not in [u for u in sites.urls if "himalayas.app" in u][0]
 
 
 def test_himalayas_salary_is_kept_only_in_usd_per_year():
-    assert himalayas._row(_him(1, salary=(90000, 120000, "USD")))["salary_min"] == 90000
-    assert himalayas._row(_him(1, salary=(90000, 120000, "EUR")))["salary_min"] is None
+    assert him_parse._row(_him(1, salary=(90000, 120000, "USD")))["salary_min"] == 90000
+    assert him_parse._row(_him(1, salary=(90000, 120000, "EUR")))["salary_min"] is None
 
 
 @pytest.mark.parametrize(
