@@ -8,8 +8,8 @@ import uuid
 import pytest
 
 from backend.models.db import Job, Search
-from backend.scraper._shared.dedup import make_external_id
 from backend.scraper.ingest import pipeline
+from backend.scraper.ingest.dedup import make_external_id
 from backend.scraper.sources import caribbeanjobs, trulyremote
 from backend.scraper.sources.caribbeanjobs import fetch as cj_fetch
 from backend.scraper.sources.trulyremote import fetch as tr_fetch

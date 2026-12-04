@@ -220,7 +220,7 @@ async def test_scrape_detail_says_whether_the_data_was_read(job, found, link):
 
 def test_a_levels_job_marked_easy_apply_keeps_it_on_insert(test_db):
     from backend.models.db import Job
-    from backend.scraper._shared.dedup import make_content_hash, make_external_id
+    from backend.scraper.ingest.dedup import make_content_hash, make_external_id
 
     job = Job(
         external_id=make_external_id("Divergent 3D", "PPM", URL),

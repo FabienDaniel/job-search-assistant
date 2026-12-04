@@ -24,8 +24,8 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 from bs4 import BeautifulSoup
 
-from backend.scraper._shared.filters import _validate_job
 from backend.scraper._shared.urls import host_matches
+from backend.scraper.ingest.filters import _validate_job
 
 logger = logging.getLogger("jobnavigator.scraper.ats.uber")
 

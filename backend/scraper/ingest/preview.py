@@ -6,14 +6,14 @@ from collections import Counter
 
 from backend.analyzer.h1b_checker import load_exclusion_phrases
 from backend.models.db import Search, get_global_title_exclude
-from backend.scraper._shared.filters import (
-    build_search_exclude_sets,
-    search_title_filters,
-)
 from backend.scraper.ingest.details import (
     _collect,
     _defer_over_budget,
     _fill_details,
+)
+from backend.scraper.ingest.filters import (
+    build_search_exclude_sets,
+    search_title_filters,
 )
 from backend.scraper.ingest.http import http_client
 from backend.scraper.ingest.pipeline import _all_failed

@@ -4,7 +4,7 @@ from typing import Optional
 
 from backend.analyzer.work_arrangement import HYBRID, ONSITE, REMOTE
 from backend.models.db import Search
-from backend.scraper._shared.filters import company_included, title_kept
+from backend.scraper.ingest.filters import company_included, title_kept
 from backend.scraper.ingest.source import city_of, too_old
 
 

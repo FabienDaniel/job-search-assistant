@@ -17,8 +17,8 @@ from backend.models.db import (
     build_company_lookup,
     get_existing_external_ids,
 )
-from backend.scraper._shared.dedup import make_content_hash, make_external_id
 from backend.scraper._shared.postings import is_short_link, resolve_short_link
+from backend.scraper.ingest.dedup import make_content_hash, make_external_id
 
 logger = logging.getLogger("jobnavigator.jobs")
 
@@ -254,7 +254,7 @@ async def enrich(linkedin_ids: list[str], db=None):
         company_lookup = build_company_lookup(db)
         # Hoisted per import so these aren't re-read per job in the loop
         from backend.analyzer.h1b_checker import load_exclusion_phrases
-        from backend.scraper._shared.filters import (
+        from backend.scraper.ingest.filters import (
             build_search_exclude_sets,
             company_included,
             search_title_filters,

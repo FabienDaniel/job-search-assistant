@@ -17,7 +17,7 @@ from backend.models.db import (
     find_company_by_name,
     get_existing_external_ids,
 )
-from backend.scraper._shared.dedup import make_content_hash, make_external_id
+from backend.scraper.ingest.dedup import make_content_hash, make_external_id
 from backend.tests.r4_support import client, make_company, make_job  # noqa: F401 (client is a fixture)
 
 URL = "https://boards.example/acme/jobs/42"

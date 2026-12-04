@@ -4,8 +4,8 @@ employer's text are faked). Uses the shared `test_db` fixture, which rebinds Ses
 import pytest
 
 from backend.models.db import Job, Search
-from backend.scraper._shared.dedup import make_external_id
 from backend.scraper.ingest import pipeline
+from backend.scraper.ingest.dedup import make_external_id
 from backend.scraper.sources import jobright
 from backend.scraper.sources.jobright import fetch as jr_fetch
 

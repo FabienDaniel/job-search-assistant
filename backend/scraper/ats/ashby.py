@@ -9,8 +9,8 @@ import httpx
 
 from backend.scraper._shared.browser import _USER_AGENT
 from backend.scraper._shared.errors import raise_if_board_gone
-from backend.scraper._shared.filters import _validate_job
 from backend.scraper._shared.urls import host_matches
+from backend.scraper.ingest.filters import _validate_job
 
 logger = logging.getLogger("jobnavigator.scraper.ats.ashby")
 

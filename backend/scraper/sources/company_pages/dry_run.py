@@ -12,13 +12,13 @@ async def preview(company: Company, db) -> dict:
     import re
 
     from backend.scraper._shared.browser import _close_page, _get_browser, _new_page
-    from backend.scraper._shared.filters import match_title_expr
     from backend.scraper.ats import registry
     from backend.scraper.ats.generic import (
         _extract_all_pages,
         _setup_route_blocks,
         _wait_for_content,
     )
+    from backend.scraper.ingest.filters import match_title_expr
 
     urls = company.scrape_urls or []
 

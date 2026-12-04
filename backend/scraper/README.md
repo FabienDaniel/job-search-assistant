@@ -126,7 +126,7 @@ Handler contract (`ats/<name>.py`):
 
 - `is_<name>(url) -> bool`, matched on the hostname.
 - `async scrape(url, debug=False)` returns job dicts with `title` and `url`, and optionally `location`, `locations`, `arrangement` and `description`. With `debug=True` it returns `(jobs, rejected)`. Playwright handlers also take `browser` and `max_pages`.
-- Rows are checked with `_shared/filters._validate_job`. A board that answers 404 or 410 raises `BoardNotFoundError` through `_shared/errors.raise_if_board_gone`, so a closed company shows as an error rather than an empty board.
+- Rows are checked with `ingest/filters._validate_job`. A board that answers 404 or 410 raises `BoardNotFoundError` through `_shared/errors.raise_if_board_gone`, so a closed company shows as an error rather than an empty board.
 
 | Handler | Technique |
 |---|---|
@@ -179,7 +179,7 @@ What `pipeline.run` does, in order:
 7. Insert in a savepoint (`store._store`) and count with `counts_as_new`, so a copy of a known posting is not "+1 new".
 8. Stamp `last_run_at`, commit, `log_activity`, and return the result with its `source_breakdown` (`seen`, `new`, `filtered`, `deferred`, `error` per board).
 
-The hand-written sources and `company_pages.scrape_single_career_page` follow the same order with the same helpers (company pages insert through `store._store` too): the filters in `_shared/filters.py`, `make_external_id` and `make_content_hash` in `_shared/dedup.py`, and `prefetch_h1b` before the first `db.add`.
+The hand-written sources and `company_pages.scrape_single_career_page` follow the same order with the same helpers (company pages insert through `store._store` too): the filters in `ingest/filters.py`, `make_external_id` and `make_content_hash` in `ingest/dedup.py`, and `prefetch_h1b` before the first `db.add`.
 
 After the source returns, the orchestrator writes the `ScrapeLog` row. When the search has auto-scoring on and found new jobs, it runs `analyzer.cv_scorer.analyze_unscored_jobs`, which also sends the Telegram alert for jobs above the fit threshold.
 
@@ -190,7 +190,7 @@ One posting reaches the app through many links: the company's board, LinkedIn, J
 - `_shared/postings.py`: `posting_key(url)` reads the posting's identity out of a link (`greenhouse:8686811002`) through a chain of per-system readers. `READER_VERSION` must be bumped when a reader changes what key a link gets. `seed.migrate_posting_keys` then re-keys stored jobs on the next boot.
 - `_shared/posting_links.py`: a SQLAlchemy `before_flush` listener (`install_posting_links`, called from `models/db.py`) that gives every new job a `posting_key`, `apply_url` and `link_kind`, then links it to the posting it repeats. It applies three rules: same key, same role proven from the text within 60 days, or a board-only copy that a newly arrived employer posting supersedes. Copies get `duplicate_of` and `copy_kind`.
 - `_shared/same_role.py`: decides whether two texts with one company and title are one role. Near enough is not enough: the texts must match apart from places, codes and pay, and a company template proves nothing.
-- `_shared/dedup.py`: URL normalisation (tracking parameters come from settings) and the `external_id` and `content_hash` hashes.
+- `ingest/dedup.py`: URL normalisation (tracking parameters come from settings) and the `external_id` and `content_hash` hashes.
 - `_shared/link_kinds.py`: `direct`, `board` or `easy_apply` for every job. A new board's host goes in `BOARD_HOSTS`.
 
 ## Posting status and safety
@@ -237,7 +237,7 @@ Use the `test_db` or `api_client` fixture in any test that touches the database.
 
 These are places where scraping logic lives outside this package, or where the package depends on layers above it.
 
-- **Company filters outside `_shared/filters.py`.** `company_pages` applies its per-company layers inline, and its preview repeats them to report a reason per row.
+- **Company filters outside `ingest/filters.py`.** `company_pages` applies its per-company layers inline, and its preview repeats them to report a reason per row.
 - **Posting-URL parsing in a route.** `api/routes_applications.extract_posting` and its helpers (`_company_from_url`, `_known_posting`) read a posting's title and company from its URL inside the API layer.
 - **LinkedIn cookie paths.** The per-account jar and PIN file paths (`linkedin_*_cookies`, `linkedin_pin_file`) live in `accounts/credentials.py` with the other per-account credential paths.
 - **Smaller items.** `backend/countries.py` is the Indeed and JobSpy country vocabulary. `main.trigger_backfill_descriptions` loops over the private `_fetch_job_description`. Scrape summaries and health rules are in `scheduler.py` (`_format_scrape_summary`, `check_scrape_health`). `models/db.get_existing_external_ids` is only used by sources. `targets.now_utc` has no callers.

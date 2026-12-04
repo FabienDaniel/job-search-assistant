@@ -13,16 +13,16 @@ from backend.models.db import (
     get_existing_external_ids,
 )
 from backend.scraper._shared.browser import _get_browser
-from backend.scraper._shared.dedup import (
+from backend.scraper._shared.posting_links import counts_as_new
+from backend.scraper.ats import registry
+from backend.scraper.ats._descriptions import _fetch_descriptions_parallel
+from backend.scraper.ingest.dedup import (
     _normalize_url,
     make_content_hash,
     make_external_id,
     mark_ignored,
 )
-from backend.scraper._shared.filters import _apply_company_filters
-from backend.scraper._shared.posting_links import counts_as_new
-from backend.scraper.ats import registry
-from backend.scraper.ats._descriptions import _fetch_descriptions_parallel
+from backend.scraper.ingest.filters import _apply_company_filters
 from backend.scraper.ingest.store import _store
 from backend.scraper.sources.company_pages.fetch import _ats_labels_for, _fetch_postings
 
@@ -273,7 +273,7 @@ async def scrape_single_career_page(
 
             # The loop below writes rows; the H-1B lookup happens before it (S2-01).
             if jobs_needing_desc:
-                from backend.scraper._shared.analysis import prefetch_h1b
+                from backend.scraper.ingest.analysis import prefetch_h1b
 
                 await prefetch_h1b([company.name])
 

@@ -4,8 +4,8 @@ the job dicts `_scrape_levelsfyi` returns."""
 import pytest
 
 from backend.models.db import Company, Job, Search
-from backend.scraper._shared.dedup import make_external_id
 from backend.scraper._shared.link_kinds import EASY_APPLY
+from backend.scraper.ingest.dedup import make_external_id
 from backend.scraper.sources import levelsfyi
 from backend.scraper.sources.levelsfyi import fetch as lv_fetch
 
@@ -53,7 +53,7 @@ def scrape(monkeypatch):
     monkeypatch.setattr(lv_fetch, "_get_browser", get_browser)
     monkeypatch.setattr(lv_fetch, "_scrape_levelsfyi", fake_scrape)
     monkeypatch.setattr(lv_fetch.asyncio, "sleep", no_wait)
-    monkeypatch.setattr("backend.scraper._shared.analysis.check_job_h1b", no_h1b)
+    monkeypatch.setattr("backend.scraper.ingest.analysis.check_job_h1b", no_h1b)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
     Fake.pages, Fake.calls = [[]], 0
     return Fake

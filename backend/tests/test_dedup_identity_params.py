@@ -5,8 +5,8 @@ import json
 import pytest
 
 from backend.models.db import Setting
-from backend.scraper._shared import dedup
-from backend.scraper._shared.dedup import _normalize_url, make_external_id
+from backend.scraper.ingest import dedup
+from backend.scraper.ingest.dedup import _normalize_url, make_external_id
 
 TEN_JK = [
     "ec3af3a391951b18",

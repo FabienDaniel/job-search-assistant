@@ -11,7 +11,7 @@ from backend.accounts import settings as acct_settings
 from backend.analyzer.cv_scorer import reset_scoring_semaphore
 from backend.models.db import Account, SectionPolicy, get_db
 from backend.scheduler import configure_scheduler
-from backend.scraper._shared.dedup import reload_tracking_params
+from backend.scraper.ingest.dedup import reload_tracking_params
 
 logger = logging.getLogger(__name__)
 

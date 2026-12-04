@@ -6,24 +6,24 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from backend.models.db import Job, Search, SessionLocal, get_existing_external_ids
-from backend.scraper._shared.analysis import analyze_inline, prefetch_h1b
-from backend.scraper._shared.dedup import (
-    make_content_hash,
-    mark_ignored,
-)
-from backend.scraper._shared.filters import (
-    build_search_exclude_sets,
-    search_title_filters,
-    title_kept,
-)
 from backend.scraper._shared.link_kinds import EASY_APPLY
 from backend.scraper._shared.posting_links import counts_as_new
 from backend.scraper._shared.postings import resolve_short_links
+from backend.scraper.ingest.analysis import analyze_inline, prefetch_h1b
+from backend.scraper.ingest.dedup import (
+    make_content_hash,
+    mark_ignored,
+)
 from backend.scraper.ingest.details import (
     _collect,
     _defer_failed_details,
     _defer_over_budget,
     _fill_details,
+)
+from backend.scraper.ingest.filters import (
+    build_search_exclude_sets,
+    search_title_filters,
+    title_kept,
 )
 from backend.scraper.ingest.http import http_client
 from backend.scraper.ingest.reject import _rejection

@@ -234,7 +234,7 @@ async def test_prefetch_fills_each_new_company_once_before_any_write(
     test_db, h1b, monkeypatch
 ):
     from backend.models.db import Company
-    from backend.scraper._shared.analysis import prefetch_h1b
+    from backend.scraper.ingest.analysis import prefetch_h1b
 
     test_db.add(Company(name="Mozilla", h1b_slug="mozilla-corp"))
     test_db.add(

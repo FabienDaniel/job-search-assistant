@@ -7,7 +7,7 @@ logger = logging.getLogger("jobnavigator.scraper.urls")
 
 
 def _get_url_tracking_params():
-    from backend.scraper._shared.dedup import _get_tracking_params
+    from backend.scraper.ingest.dedup import _get_tracking_params
 
     return _get_tracking_params()
 

@@ -10,8 +10,8 @@ this pass — see tests/round4/T1.md for the finding they belong to.
 
 import pytest
 
-from backend.scraper._shared import dedup
-from backend.scraper._shared.dedup import (
+from backend.scraper.ingest import dedup
+from backend.scraper.ingest.dedup import (
     _normalize_url,
     make_content_hash,
     make_external_id,

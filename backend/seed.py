@@ -2551,7 +2551,7 @@ def migrate_dedup_tracking_params(db):
     row.value = json.dumps(kept)
     db.commit()
     try:
-        from backend.scraper._shared.dedup import reload_tracking_params
+        from backend.scraper.ingest.dedup import reload_tracking_params
 
         reload_tracking_params()
     except Exception:

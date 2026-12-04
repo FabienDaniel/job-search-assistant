@@ -106,7 +106,7 @@ def create_application(
 ):
     """Create application (used by Chrome extension). Also creates job record if needed."""
     # Generate external_id for dedup (use same normalization as scrapers)
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
     external_id = make_external_id(data.company, data.title, data.url)
 
@@ -602,7 +602,7 @@ def _known_posting(url: str):
     Boards that wall off server-side fetches (Indeed, LinkedIn) are exactly the
     ones the scrapers already read through their own APIs.
     """
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
     db = SessionLocal()
     try:

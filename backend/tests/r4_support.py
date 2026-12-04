@@ -203,7 +203,7 @@ def big_string(mb=10):
 
 def make_job(db, **kw):
     from backend.models.db import Job
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
     company = kw.pop("company", "Acme")
     title = kw.pop("title", "Senior PM")

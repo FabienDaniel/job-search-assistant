@@ -14,14 +14,14 @@ from backend.analyzer.work_arrangement import apply_arrangement_to_job
 from backend.api._input import str_field, uuid_filter
 from backend.job_monitor import JobAlreadyRunningError, launch_background
 from backend.models.db import Job, find_company_by_name, get_db
-from backend.scraper._shared.dedup import (
+
+# LinkedIn extension enrichment — see sources/linkedin/extension.py
+from backend.scraper._shared.link_kinds import job_link
+from backend.scraper.ingest.dedup import (
     make_content_hash,
     make_external_id,
     mark_ignored,
 )
-
-# LinkedIn extension enrichment — see sources/linkedin/extension.py
-from backend.scraper._shared.link_kinds import job_link
 from backend.scraper.sources.linkedin.extension import (
     _linkedin_import_progress,
 )
@@ -1073,7 +1073,7 @@ async def save_from_extension(body: dict, db: Session = Depends(get_db)):
     filter_reject_reason = None
     reject_message = None
     if ext_search is not None:
-        from backend.scraper._shared.filters import (
+        from backend.scraper.ingest.filters import (
             global_company_exclude_set,
             search_title_filters,
             title_filter_hit,

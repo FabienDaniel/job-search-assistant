@@ -469,7 +469,7 @@ async def test_a_halt_from_an_earlier_subscriber_skips_the_reads_but_not_the_cac
 
 
 def test_company_included_is_an_exact_case_insensitive_match():
-    from backend.scraper._shared.filters import company_included
+    from backend.scraper.ingest.filters import company_included
 
     assert company_included("GitLab", []) == (True, None)
     assert company_included("GitLab", None) == (True, None)
@@ -629,7 +629,7 @@ async def test_apify_honours_company_include_in_run_and_preview(test_db, monkeyp
 
 
 def test_mark_ignored_drops_the_content_hash():
-    from backend.scraper._shared.dedup import mark_ignored
+    from backend.scraper.ingest.dedup import mark_ignored
 
     job = Job(external_id="x", content_hash="h", status="new")
     mark_ignored(job)
@@ -762,7 +762,7 @@ def _legacy_ignored(
     db, company="Acme", title="Product Manager", url="https://board.test/pm-1"
 ):
     """An ignored row as scrapers wrote it before 3.0: with a content_hash."""
-    from backend.scraper._shared.dedup import make_content_hash, make_external_id
+    from backend.scraper.ingest.dedup import make_content_hash, make_external_id
 
     db.add(
         Job(

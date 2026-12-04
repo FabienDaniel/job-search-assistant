@@ -165,7 +165,7 @@ async def test_a_company_scrape_closes_a_posting_gone_from_its_board(
     test_db, monkeypatch
 ):
     import backend.analyzer.h1b_checker as h1b
-    import backend.scraper._shared.analysis as analysis
+    import backend.scraper.ingest.analysis as analysis
     import backend.scraper.sources.company_pages as cp
 
     board = {"ids": list(range(1, 12))}

@@ -101,7 +101,7 @@ Copy the closest source and its tests:
 
 Copy `backend/scraper/ats/lever.py` (pure HTTP) or `meta.py` (Playwright) and `backend/tests/test_ats_lever.py`.
 
-1. `backend/scraper/ats/<name>.py`: `def is_<name>(url) -> bool` and `async def scrape(url, debug=False)` returning job dicts with `title` and `url` (optional `location`, `locations`, `arrangement`); with `debug=True` return `(jobs, rejected)`. Check rows with `_validate_job` (`_shared/filters.py`).
+1. `backend/scraper/ats/<name>.py`: `def is_<name>(url) -> bool` and `async def scrape(url, debug=False)` returning job dicts with `title` and `url` (optional `location`, `locations`, `arrangement`); with `debug=True` return `(jobs, rejected)`. Check rows with `_validate_job` (`ingest/filters.py`).
 2. Register it in `HANDLERS` in `backend/scraper/ats/registry.py`: its module, its chip label, and `browser=True` if it drives Playwright. Mind the order: a check that can match any host goes before the hostname checks. The run, the Test scrape, target keys and labels all read this list, and `test_ats_registry.py` fails when a handler module is missing from it.
 3. Mirror the check in `detectAts` in `frontend/src/screens/Companies.jsx`.
 4. Optional: a description fetcher in `backend/scraper/ats/_descriptions.py`, and `ATS_SLUGS` in `frontend/src/screens/Companies.jsx` for the chip.

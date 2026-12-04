@@ -440,7 +440,7 @@ def test_parse_linkedin_builds_the_shared_view_url():
 
 
 def test_linkedin_url_dedups_with_the_other_linkedin_sources():
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
     ours = apify_parse._parse_linkedin({"id": "4219847745"})["url"]
     assert make_external_id("a", "b", ours) == make_external_id(

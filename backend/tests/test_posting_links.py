@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 
 from backend.models.db import Account, Job
-from backend.scraper._shared.dedup import make_content_hash, make_external_id
+from backend.scraper.ingest.dedup import make_content_hash, make_external_id
 from backend.tests.test_same_role import BODY
 
 

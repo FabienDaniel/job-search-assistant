@@ -7,8 +7,8 @@ import httpx
 import pytest
 
 from backend.models.db import Job, Search, Setting
-from backend.scraper._shared.dedup import make_external_id
 from backend.scraper.ingest import details, http, pipeline, preview, reject
+from backend.scraper.ingest.dedup import make_external_id
 from backend.scraper.ingest.source import (
     Board,
     BoardError,

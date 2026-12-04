@@ -18,7 +18,7 @@ def _make(db, index, places):
     is also denormalised onto the row.
     """
     from backend.models.db import JobLocation
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
     url = "https://example.com/job/%d" % index
     job = Job(
@@ -246,7 +246,7 @@ def test_deleting_the_job_removes_its_places(multi):
 @pytest.fixture
 def arranged(test_db):
     """Every combination the flags can take, including the two-way posting."""
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
     rows = [
         ("remote-only", True, False, False),

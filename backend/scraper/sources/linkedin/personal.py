@@ -11,9 +11,9 @@ from sqlalchemy.exc import IntegrityError
 
 from backend.accounts.settings import get_setting
 from backend.models.db import Job, Search, SessionLocal, get_existing_external_ids
-from backend.scraper._shared.dedup import make_content_hash, make_external_id
 from backend.scraper._shared.posting_links import counts_as_new
 from backend.scraper._shared.postings import resolve_short_links
+from backend.scraper.ingest.dedup import make_content_hash, make_external_id
 from backend.scraper.sources.linkedin.apply_urls import _enrich_apply_urls
 from backend.scraper.sources.linkedin.browser import (
     DELAY_BETWEEN_COLLECTIONS,
@@ -82,7 +82,7 @@ async def run(search: Search) -> dict:
                 unique_jobs.append(j)
 
         # Apply search-level + global title filters
-        from backend.scraper._shared.filters import search_title_filters, title_kept
+        from backend.scraper.ingest.filters import search_title_filters, title_kept
 
         _gte_db = SessionLocal()
         try:
@@ -96,7 +96,7 @@ async def run(search: Search) -> dict:
         # Company exclude (global + per-search + active companies if flag on)
         db_excl = SessionLocal()
         try:
-            from backend.scraper._shared.filters import build_search_exclude_sets
+            from backend.scraper.ingest.filters import build_search_exclude_sets
 
             global_exclude_set, search_exclude_set = build_search_exclude_sets(
                 db_excl, search
@@ -139,7 +139,7 @@ async def run(search: Search) -> dict:
             }
 
             # The loop below writes rows; H-1B lookups for the new jobs happen before it (S2-01).
-            from backend.scraper._shared.analysis import prefetch_h1b
+            from backend.scraper.ingest.analysis import prefetch_h1b
 
             await prefetch_h1b(
                 [
@@ -355,7 +355,7 @@ async def preview(search, db) -> dict:
                 unique_jobs.append(j)
 
         raw_count = len(unique_jobs)
-        from backend.scraper._shared.filters import (
+        from backend.scraper.ingest.filters import (
             build_search_exclude_sets,
             search_title_filters,
             title_kept,

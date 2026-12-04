@@ -5,8 +5,8 @@ import logging
 import re
 
 from backend.scraper._shared.browser import _close_page, _get_browser, _new_page
-from backend.scraper._shared.filters import _validate_job
 from backend.scraper._shared.urls import host_matches
+from backend.scraper.ingest.filters import _validate_job
 
 logger = logging.getLogger("jobnavigator.scraper.ats.meta")
 

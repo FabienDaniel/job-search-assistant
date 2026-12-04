@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from backend.scraper._shared.filters import _validate_job
+from backend.scraper.ingest.filters import _validate_job
 
 logger = logging.getLogger("jobnavigator.scraper.ats.talentbrew")
 

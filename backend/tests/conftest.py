@@ -42,7 +42,7 @@ def _no_h1b_prefetch(request, monkeypatch):
     async def _none(names, slugs=None, ttl_days=None):
         return 0
 
-    monkeypatch.setattr("backend.scraper._shared.analysis.prefetch_company_h1b", _none)
+    monkeypatch.setattr("backend.scraper.ingest.analysis.prefetch_company_h1b", _none)
     yield
 
 

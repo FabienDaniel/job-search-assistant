@@ -12,8 +12,8 @@ from backend.countries import (
     supported_countries,
 )
 from backend.models.db import Search
-from backend.scraper._shared.dedup import make_external_id
 from backend.scraper._shared.link_kinds import _on_board
+from backend.scraper.ingest.dedup import make_external_id
 
 MAX_RESULTS = 500  # results_wanted per board, the UI's bound
 

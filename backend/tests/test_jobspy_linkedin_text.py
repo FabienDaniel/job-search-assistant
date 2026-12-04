@@ -8,8 +8,8 @@ import types
 import pandas as pd
 
 from backend.models.db import Job, Search
-from backend.scraper._shared.dedup import make_external_id
 from backend.scraper.ingest import pipeline
+from backend.scraper.ingest.dedup import make_external_id
 from backend.tests.jobspy_support import run_jobspy
 
 LONG = "Design distributed systems for payments. " * 20

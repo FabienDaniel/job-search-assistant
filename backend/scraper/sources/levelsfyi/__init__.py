@@ -4,9 +4,9 @@ each job's page read for its description, salary and application link."""
 import re
 
 from backend.models.db import Search, SessionLocal, find_company_by_name
-from backend.scraper._shared.filters import _apply_company_filters
 from backend.scraper.ingest import pipeline
 from backend.scraper.ingest import preview as ingest_preview
+from backend.scraper.ingest.filters import _apply_company_filters
 from backend.scraper.ingest.source import Board
 from backend.scraper.sources.levelsfyi.fetch import listing
 from backend.scraper.sources.levelsfyi.parse import _is_levelsfyi
