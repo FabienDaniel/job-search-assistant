@@ -614,7 +614,7 @@ async def test_member_linkedin_personal_search_without_creds_fails_clearly(
 async def test_member_jobright_without_creds_fails_clearly(
     test_db, owner_creds, monkeypatch
 ):
-    from backend.scraper.sources import jobright as jr
+    from backend.scraper.sources.jobright import fetch as jr
 
     a, b = owner_creds
 

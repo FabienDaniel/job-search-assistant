@@ -18,11 +18,12 @@ jobs in the same batch). The fix has two parts, both exercised here:
 """
 
 import asyncio
+import dataclasses
 
-import pytest
 import sqlalchemy.orm as sa_orm
 
 from backend.models.db import Job, Search, sanitize_text
+from backend.scraper.ingest import pipeline
 
 # ── 1. sanitize_text() the raw helper ───────────────────────────────────────
 
@@ -156,13 +157,14 @@ def test_batch_survives_one_poisoned_job(test_db, monkeypatch):
 def test_jobright_run_saves_clean_jobs_when_one_job_fails_to_insert(
     test_db, monkeypatch
 ):
-    """Exercises the actual fixed code path in backend/scraper/sources/jobright.py:
+    """Exercises the real Jobright run through the ingest pipeline:
     a NUL byte in one job's title/description is stripped by the model-level
     sanitiser, and a second, unrelated insert failure on a different job is
     caught by the broadened except-and-continue so the run still saves the
     clean jobs instead of coming back with `new_jobs=0` for the whole batch.
     """
     from backend.scraper.sources import jobright as jobright_mod
+    from backend.scraper.sources.jobright import fetch as jobright_fetch
 
     search = Search(
         name="JR test",
@@ -212,20 +214,20 @@ def test_jobright_run_saves_clean_jobs_when_one_job_fails_to_insert(
     async def fake_fetch_search_ssr(keyword, location=""):
         return raw_jobs, len(raw_jobs)
 
-    async def fake_check_job_h1b(job, db, **kwargs):
+    async def no_analysis(job, db=None, arrangement=None):
         return None
 
-    def fake_apply_salary_to_job(job, median=None):
+    async def summary_only(client, row):
         return None
 
-    monkeypatch.setattr(jobright_mod, "_ensure_session", fake_ensure_session)
-    monkeypatch.setattr(jobright_mod, "_fetch_search_ssr", fake_fetch_search_ssr)
-    monkeypatch.setattr(
-        "backend.analyzer.h1b_checker.check_job_h1b", fake_check_job_h1b
-    )
-    monkeypatch.setattr(
-        "backend.analyzer.salary_extractor.apply_salary_to_job",
-        fake_apply_salary_to_job,
+    monkeypatch.setattr(jobright_fetch, "_ensure_session", fake_ensure_session)
+    monkeypatch.setattr(jobright_fetch, "_fetch_search_ssr", fake_fetch_search_ssr)
+    monkeypatch.setattr(pipeline, "analyze_inline", no_analysis)
+    board = jobright_mod.BOARDS["jobright"]
+    monkeypatch.setitem(
+        jobright_mod.BOARDS,
+        "jobright",
+        dataclasses.replace(board, detail=summary_only),
     )
 
     original_add = sa_orm.Session.add

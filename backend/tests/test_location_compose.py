@@ -563,7 +563,7 @@ class _FakeResponse:
 
 def _record_jobright_params(monkeypatch, sent):
     """Stub the session and the HTTP client, and keep the params of every GET."""
-    from backend.scraper.sources import jobright
+    from backend.scraper.sources.jobright import fetch as jobright
 
     async def _session(force_relogin=False):
         return "session"

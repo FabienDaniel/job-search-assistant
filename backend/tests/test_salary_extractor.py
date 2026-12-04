@@ -255,7 +255,7 @@ def test_is_non_annual(text, expected):
 
 
 def test_jobright_salary_string_hourly_is_not_read_as_thousands():
-    from backend.scraper.sources import jobright
+    from backend.scraper.sources.jobright import parse as jobright
 
     assert jobright._parse_salary("$45/hr - $60/hr") == (None, None)
     assert jobright._parse_salary("$120K - $180K/yr") == (120000, 180000)

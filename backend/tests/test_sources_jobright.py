@@ -1,4 +1,4 @@
-"""Tests for sources/jobright.py."""
+"""Tests for sources/jobright/."""
 
 import asyncio
 
