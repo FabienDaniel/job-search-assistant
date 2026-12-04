@@ -12,7 +12,7 @@ backend/scraper/
   search_modes.py    the table of search modes (one entry per source)
   targets.py         shared fetches across accounts, target keys, due-ness
   ingest/            the one ingest pipeline sources hand their rows to (run and Test)
-  sources/           one module per search mode, plus company_pages.py
+  sources/           one module or package per search mode, plus company_pages.py
   ats/               one handler per applicant tracking system, used by company_pages
   _shared/           ingest helpers: filters, dedup, posting identity, enrichment, safety
 ```
@@ -68,11 +68,11 @@ Details that matter:
 | `levels_fyi` | `levelsfyi` | yes | Playwright on levels.fyi | URL |
 | `linkedin_personal` | `linkedin_personal` | no, own session | Playwright with the account's LinkedIn cookies | |
 | `jobright` | `jobright` | no, own session | Jobright REST API with the account's login | |
-| `freehire` | `freehire` | yes | freehire.me REST API | term or URL |
+| `freehire` | `freehire` | yes | freehire.me REST API through `ingest/` | term or URL |
 | `apify` | `apify` | no, billed per account | Apify actors (Indeed, LinkedIn, Glassdoor, Behance, career sites) | term and a board. Paid |
 | `caribbeanjobs` | `caribbeanjobs` | yes | HTML and JSON-LD over httpx | term or URL |
-| `trulyremote` | `trulyremote` | yes, one global key | `llms-full.txt` roster plus `.md` job pages | |
 | `freework` | `freework` | no | free-work.com JSON API through `_shared/job_boards.py`, French locale only | term |
+| `trulyremote` | `trulyremote` | yes, one global key | `llms-full.txt` roster plus `.md` job pages through `ingest/` | |
 | `creative` | `creative` | no | six boards through `ingest/` | term and a board |
 | `himalayas` | `himalayas` | no | JSON API through `ingest/` | term |
 | `eluta` | `eluta` | no | RSS plus job pages through `ingest/`, heavily rate limited | term |
@@ -98,6 +98,13 @@ The rule: nothing account-specific goes into the shared part. Filters, dedup and
 
 Every search source exposes `async run(search, ...) -> dict` returning at least `jobs_found`, `new_jobs`, `error` and `duration`, and usually `source_breakdown` (one entry per board). Each also exposes `async preview(search, db)` for the Test button, which reports what every filter layer would do and saves nothing. `test_search_modes.py` checks both exist for every runnable mode. The keyword Test runs inline in the request. The others run in the background and are polled.
 
+Sources come in two kinds:
+
+- **On the ingest pipeline:** creative, himalayas, eluta, freehire and trulyremote. They only describe their boards (how to list, how to read a job page, their own rules) and hand them to `ingest/`, which filters, dedups, saves and builds the Test report. See "The ingest pipeline" below.
+- **Hand-written:** the others carry their own run and preview loops.
+
+A source on the pipeline is a package. `parse.py` turns the board's payloads into rows and holds no I/O, so it is the most tested part. `fetch.py` does the network reads. `__init__.py` declares the `Board` and the two entry points. himalayas, eluta and creative are still single modules of the same shape.
+
 | Module | Notes |
 |---|---|
 | `jobspy.py` | Runs `scrape_jobs` in a worker thread. Known block messages for ZipRecruiter and Google. Fills LinkedIn descriptions through `_shared/employer_text`. Rejected rows are stored as `ignored`. |
@@ -105,11 +112,11 @@ Every search source exposes `async run(search, ...) -> dict` returning at least 
 | `linkedin_personal.py` | The account's recommended and top-applicant collections. Human-like delays, session-expiry and rate-limit errors. |
 | `linkedin_extension.py` | No `run()`. `enrich(ids)` reads LinkedIn's Voyager API from a logged-in Playwright page. Progress is kept in memory per account for `GET /api/jobs/linkedin-import/progress`. |
 | `jobright.py` | Logs in with the account's credentials. Pages of 20 with a 7 s delay. Replaces Jobright's AI summary with the employer's own text when it can. |
-| `freehire.py` | Open API. Descriptions and employer links come in the search response, so there are no detail fetches. |
+| `freehire/` | Pipeline. Open API: descriptions and employer links come in the search response, so there is no job-page read. Posting age comes from the URL, so the board turns off Hours old. |
 | `apify.py` | Presets in `PRESETS`. Each run is capped by `maxItems`, a USD charge cap and a 15 minute timeout. Filtered rows are not stored. |
 | `caribbeanjobs.py` | Detects Cloudflare challenges. Detail pages run at concurrency 2 with jitter and honour `Retry-After`. |
-| `trulyremote.py` | The template CONTRIBUTING.md recommends for a new source. The roster is cached in-process for as long as Cache-Control allows. |
-| `creative.py`, `himalayas.py`, `eluta.py` | Describe each board as a `Board` and hand it to `ingest.pipeline.run` and `ingest.preview.preview`. That pipeline is the simplest way to add a no-login JSON or feed board. |
+| `trulyremote/` | Pipeline. One roster (`llms-full.txt`, cached in-process for as long as Cache-Control allows) and one `.md` page per new job. `url` holds the employer link while the id hashes the board URL (`dedup_url`). |
+| `creative.py`, `himalayas.py`, `eluta.py` | Pipeline. Each board is a `Board`. creative picks its boards from `sources`. |
 | `company_pages.py` | Company career pages. See the next section. |
 
 ## Company career pages and ATS handlers
@@ -139,18 +146,39 @@ Handler contract (`ats/<name>.py`):
 
 ## The ingest pipeline
 
-Every source follows the same order. `ingest/pipeline.run` and `company_pages.scrape_single_career_page` are the clearest examples.
+`ingest/` is the one pipeline the boards of the sources above go through. A source declares a `Board` per board it reads (`ingest/source.py`) and calls `pipeline.run(search, boards, shared=shared)` and `preview.preview(search, db, boards)`.
 
-1. Fetch, through `shared.get` when there is a shared fetch.
-2. Filter titles and companies: `search_title_filters`, `title_kept` (or `title_filter_hit` for a caller's own wording), `company_included`, `build_search_exclude_sets` (companies: `_apply_company_filters`), all in `_shared/filters.py`.
-3. Skip known jobs: `models.db.get_existing_external_ids` and `_shared/dedup.make_external_id`.
-4. Fetch details only for rows that passed and are new.
-5. `await _shared/analysis.prefetch_h1b(companies)` before the first `db.add`, so per-job lookups hit the cache.
-6. Build the `Job` with `make_content_hash`, then `analyze_inline(job, db=db)` for H-1B, salary, work arrangement and location.
-7. A job whose description hits a body-exclusion phrase, or that is dropped after its page was read, goes through `mark_ignored(job)`. It is stored so its URL is never read again.
-8. `db.add` and flush inside `db.begin_nested()`. An `IntegrityError` means a duplicate and is skipped. The flush fires the `posting_links` listener (next section).
-9. Count with `posting_links.counts_as_new(job)`, so a copy of a known posting is not "+1 new".
-10. Stamp `last_run_at` or `last_scraped_at`, commit, and `log_activity("scrape", ...)`.
+| Module | Holds |
+|---|---|
+| `source.py` | `Board`, the row helpers (`make_row`, `external_id`, `too_old`, `annual_usd`...), `BoardError`, `DetailHalt`, `PageGone` |
+| `details.py` | Listing every board, the per-run detail budget, and the detail runner: concurrency, delay, halt and the shared-fetch page memo |
+| `filters.py` | `_rejection`: title, company include and exclude, Remote, the board's city and own `check`, Hours old |
+| `store.py` | The savepoint insert |
+| `pipeline.py` | `run` |
+| `preview.py` | `preview`, the Test report |
+| `http.py` | `http_client` and `get_with_retry`, a GET that waits out a 429 |
+
+A `Board` needs a label and `listing(client, search, limit)`. Everything else is optional and documented on the dataclass:
+
+- `detail(client, row)` reads a job page into the row. Set `detail_concurrency` and `detail_delay` for politeness, `max_details` to cap pages per run, and `detail_required` when a row must never be stored with only its listing's text.
+- A detail query raises `DetailHalt` when the board asks to be left alone (the board's other pages wait for the next run, for every subscriber), and `PageGone` for a closed posting (the row waits, quietly). Any other exception defers the row too.
+- `check(row, search)` adds a board-only rule. `local_city` drops rows outside the search's city. `age_filter=False` turns off Hours old for a board whose editor has none.
+- `cap_new` is for a board that lists its whole roster: `results_wanted` caps the new jobs read, not the listing.
+- `after_analysis(job, row)` has the last word before the insert.
+- A row's `dedup_url` keeps the job's id when `url` is swapped for the employer's link after the page is read.
+
+What `pipeline.run` does, in order:
+
+1. List every board, through `shared.get` when there is a shared fetch (at the largest `results_wanted` of the subscribers, then trimmed per search).
+2. Filter each row (`filters._rejection`) and skip known ids (`external_id`, `get_existing_external_ids`).
+3. Read the job pages of the new rows that passed, within each board's budget. Under a shared fetch the pages and a throttle stop are kept in `shared.memo` as `<board>_details` and `<board>_halt`, so no page is read twice.
+4. Filter again with what the page said. A row dropped here is stored through `mark_ignored`, so its page is never read again.
+5. `prefetch_h1b`, then `resolve_short_links` on the employer links.
+6. Build each `Job`, run `analyze_inline` and `after_analysis`, and store a body-excluded job as ignored.
+7. Insert in a savepoint (`store._store`) and count with `counts_as_new`, so a copy of a known posting is not "+1 new".
+8. Stamp `last_run_at`, commit, `log_activity`, and return the result with its `source_breakdown` (`seen`, `new`, `filtered`, `deferred`, `error` per board).
+
+The hand-written sources and `company_pages.scrape_single_career_page` follow the same order with the same `_shared/` helpers: the filters in `_shared/filters.py`, `make_external_id` and `make_content_hash` in `_shared/dedup.py`, and `prefetch_h1b` before the first `db.add`.
 
 After the source returns, the orchestrator writes the `ScrapeLog` row. When the search has auto-scoring on and found new jobs, it runs `analyzer.cv_scorer.analyze_unscored_jobs`, which also sends the Telegram alert for jobs above the fit threshold.
 
@@ -194,6 +222,7 @@ Follow the recipes in `CONTRIBUTING.md`: "Add a job-board source" and "Add an AT
 117 files in `backend/tests/` import this package. Their names follow the area:
 
 - Core: `test_orchestrator`, `test_search_modes`, `test_mt_shared_scrape`, `test_shared_fetch_reuse`.
+- Ingest pipeline: `test_ingest_pipeline` (the board options), plus the run and Test tests of each pipeline source.
 - Sources: `test_sources_*` and `test_<source>_*`.
 - Handlers: `test_ats_*`.
 - `_shared/`: `test_postings`, `test_posting_links`, `test_same_role`, `test_shared_*`, `test_url_safety` and similar.
