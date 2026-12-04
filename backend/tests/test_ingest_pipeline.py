@@ -74,7 +74,7 @@ def _search(db, **kw):
         search_term="engineer",
         results_wanted=kw.pop("results_wanted", 10),
         hours_old=0,
-        company_exclude=[],
+        company_exclude=kw.pop("company_exclude", []),
         **kw,
     )
     db.add(s)
@@ -390,3 +390,31 @@ async def test_a_board_can_name_the_source_its_jobs_are_stored_under(quiet, test
     res = await pipeline.run(_search(test_db), boards)
     assert res["source_breakdown"]["site"]["new"] == 1
     assert [j.source for j in test_db.query(Job).all()] == ["vendor_site"]
+
+
+@pytest.mark.asyncio
+async def test_a_board_that_keeps_rejected_rows_stores_title_rejections_as_ignored(
+    quiet, test_db
+):
+    """Only the title filters' rejections are kept: a company exclusion can be lifted."""
+    fake = FakeBoard(n=3, detail=False)
+    boards = {"fake": fake.board(keep_rejected=True)}
+    search = _search(test_db, title_exclude_keywords=["1"], company_exclude=["Acme 2"])
+
+    res = await pipeline.run(search, boards)
+    assert (res["new_jobs"], res["ignored_jobs"]) == (1, 1)
+    assert {(j.title, j.status) for j in test_db.query(Job).all()} == {
+        ("Engineer 0", "new"),
+        ("Engineer 1", "ignored"),
+    }
+    res = await pipeline.run(search, boards)
+    assert (res["new_jobs"], res["ignored_jobs"]) == (0, 0)
+
+
+@pytest.mark.asyncio
+async def test_a_board_without_the_option_stores_no_rejected_row(quiet, test_db):
+    fake = FakeBoard(n=2, detail=False)
+    search = _search(test_db, title_exclude_keywords=["1"])
+
+    res = await pipeline.run(search, {"fake": fake.board()})
+    assert (res["new_jobs"], res["ignored_jobs"]) == (1, 0)

@@ -14,6 +14,7 @@ from backend.scraper._shared.dedup import (
 from backend.scraper._shared.filters import (
     build_search_exclude_sets,
     search_title_filters,
+    title_kept,
 )
 from backend.scraper._shared.link_kinds import EASY_APPLY
 from backend.scraper._shared.posting_links import counts_as_new
@@ -120,10 +121,16 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
                         breakdown[r["source"]].get(field, 0) + 1
                     )
 
-                fresh = []
+                fresh, title_rejected = [], []
                 for r in rows:
                     if rejected(r):
                         bump(r, "filtered")
+                        if (
+                            boards[r["source"]].keep_rejected
+                            and not title_kept(r["title"], include_kw, exclude_kw)[0]
+                            and not is_known(r, existing_ids)
+                        ):
+                            title_rejected.append(r)
                         continue
                     kept += 1
                     bump(r, "seen")
@@ -202,6 +209,24 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
                 elif counts_as_new(job):
                     new_jobs += 1
                     breakdown[r["source"]]["new"] += 1
+
+            for r in title_rejected:
+                ext_id = external_id(r)
+                job = Job(
+                    external_id=ext_id,
+                    company=r["company"],
+                    title=r["title"],
+                    url=r["url"],
+                    source=boards[r["source"]].job_source or r["source"],
+                    search_id=search.id,
+                    location=r.get("location") or None,
+                    description=r.get("description") or None,
+                    status="new",
+                    seen=False,
+                    saved=False,
+                )
+                mark_ignored(job)
+                ignored_jobs += _store(db, job, ext_id, existing_ids, r)
 
             search_obj = db.query(Search).filter(Search.id == search.id).first()
             if search_obj:

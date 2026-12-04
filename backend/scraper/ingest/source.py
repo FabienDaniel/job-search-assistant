@@ -65,6 +65,9 @@ class Board:
     # The Job.source its jobs are stored under, when it is not the board's key (JobSpy's
     # boards are keyed by site in the breakdown and stored as jobspy_<site>).
     job_source: Optional[str] = None
+    # The rows the title filters reject are stored as "ignored" too, so a later run skips them
+    # before any filter (JobSpy's behaviour; the dashboard counts them as filtered).
+    keep_rejected: bool = False
     # Last word on the Job once analysis ran, before the insert: (job, row) -> None.
     after_analysis: Optional[Callable[..., None]] = None
 
