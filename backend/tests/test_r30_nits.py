@@ -171,16 +171,16 @@ def test_a_streamed_autofill_answer_is_logged(api_client, test_db, monkeypatch):
 
 
 def test_an_apify_402_names_apify_s_own_reason():
-    from backend.scraper.sources import apify
+    from backend.scraper.sources.apify import fetch as apify_fetch
 
     reason = "You must rent a paid Actor in order to run it."
-    err = apify._api_error(
+    err = apify_fetch._api_error(
         httpx.Response(
             402, json={"error": {"message": reason, "type": "actor-is-not-rented"}}
         )
     )
     assert reason in str(err) and "no credit" not in str(err)
-    bare = apify._api_error(httpx.Response(402, json={}))
+    bare = apify_fetch._api_error(httpx.Response(402, json={}))
     assert "no credit left" in str(bare)
 
 

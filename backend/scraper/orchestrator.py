@@ -96,7 +96,8 @@ def source_label(key: str) -> str:
     k = str(key or "").lower()
     if k in SOURCE_LABELS:
         return SOURCE_LABELS[k]
-    from backend.scraper.sources.apify import PRESETS  # Apify boards name themselves
+    # Apify boards name themselves
+    from backend.scraper.sources.apify.presets import PRESETS
 
     return PRESETS[k].label if k in PRESETS else str(key or "")
 

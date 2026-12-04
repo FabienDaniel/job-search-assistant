@@ -592,14 +592,19 @@ async def test_apify_honours_company_include_in_run_and_preview(test_db, monkeyp
             for i, c in enumerate(["Stripe", "Acme"])
         ]
 
-    async def fake_collect(_search, limit):
-        return jobs(), {"apify_greenhouse": {"seen": 0, "new": 0, "returned": 2}}
+    async def fake_listing(client, search, limit):
+        return jobs()
 
     async def no_analyze(job, db=None, arrangement=None):
         job.h1b_jd_flag = False
 
-    monkeypatch.setattr(apify, "_collect", fake_collect)
-    monkeypatch.setattr(apify, "analyze_inline", no_analyze)
+    board = apify.BOARDS["apify_greenhouse"]
+    monkeypatch.setitem(
+        apify.BOARDS,
+        "apify_greenhouse",
+        dataclasses.replace(board, listing=fake_listing),
+    )
+    monkeypatch.setattr(pipeline, "analyze_inline", no_analyze)
     search = _search(
         test_db,
         "apify",

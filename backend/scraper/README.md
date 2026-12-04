@@ -69,8 +69,8 @@ Details that matter:
 | `linkedin_personal` | `linkedin_personal` | no, own session | Playwright with the account's LinkedIn cookies | |
 | `jobright` | `jobright` | no, own session | Jobright REST API with the account's login | |
 | `freehire` | `freehire` | yes | freehire.me REST API through `ingest/` | term or URL |
-| `apify` | `apify` | no, billed per account | Apify actors (Indeed, LinkedIn, Glassdoor, Behance, career sites) | term and a board. Paid |
 | `freework` | `freework` | no | free-work.com JSON API through `_shared/job_boards.py`, French locale only | term |
+| `apify` | `apify` | no, billed per account | Apify actors (Indeed, LinkedIn, Glassdoor, Behance, career sites) through `ingest/` | term and a board. Paid |
 | `caribbeanjobs` | `caribbeanjobs` | yes | HTML and JSON-LD through `ingest/` | term or URL |
 | `trulyremote` | `trulyremote` | yes, one global key | `llms-full.txt` roster plus `.md` job pages through `ingest/` | |
 | `creative` | `creative` | no | six boards through `ingest/` | term and a board |
@@ -100,7 +100,7 @@ Every search source exposes `async run(search, ...) -> dict` returning at least 
 
 Sources come in two kinds:
 
-- **On the ingest pipeline:** creative, himalayas, eluta, freehire, trulyremote and caribbeanjobs. They only describe their boards (how to list, how to read a job page, their own rules) and hand them to `ingest/`, which filters, dedups, saves and builds the Test report. See "The ingest pipeline" below.
+- **On the ingest pipeline:** creative, himalayas, eluta, freehire, trulyremote, caribbeanjobs and apify. They only describe their boards (how to list, how to read a job page, their own rules) and hand them to `ingest/`, which filters, dedups, saves and builds the Test report. See "The ingest pipeline" below.
 - **Hand-written:** the others carry their own run and preview loops.
 
 A source on the pipeline is a package. `parse.py` turns the board's payloads into rows and holds no I/O, so it is the most tested part. `fetch.py` does the network reads. `__init__.py` declares the `Board` and the two entry points. creative reads six boards, so it has one module per board (`behance.py`, `hollylist.py`...) instead, with their shared helpers in `common.py` and `jsonld.py`.
@@ -113,7 +113,7 @@ A source on the pipeline is a package. `parse.py` turns the board's payloads int
 | `linkedin_extension.py` | No `run()`. `enrich(ids)` reads LinkedIn's Voyager API from a logged-in Playwright page. Progress is kept in memory per account for `GET /api/jobs/linkedin-import/progress`. |
 | `jobright.py` | Logs in with the account's credentials. Pages of 20 with a 7 s delay. Replaces Jobright's AI summary with the employer's own text when it can. |
 | `freehire/` | Pipeline. Open API: descriptions and employer links come in the search response, so there is no job-page read. Posting age comes from the URL, so the board turns off Hours old. |
-| `apify.py` | Presets in `PRESETS`. Each run is capped by `maxItems`, a USD charge cap and a 15 minute timeout. Filtered rows are not stored. |
+| `apify/` | Pipeline. Each preset in `presets.PRESETS` is a board whose listing runs its actor (`fetch.listing_for`), capped by `maxItems`, a USD charge cap and a 15 minute timeout. The actors apply Hours old themselves, so the boards turn the pipeline's age check off. |
 | `caribbeanjobs/` | Pipeline. One search-page query per comma-separated keyword, merged. A Cloudflare challenge fails the listing with its own message and stops the job pages like a persistent 429. A salary that is not USD per year stays in the description. |
 | `trulyremote/` | Pipeline. One roster (`llms-full.txt`, cached in-process for as long as Cache-Control allows) and one `.md` page per new job. `url` holds the employer link while the id hashes the board URL (`dedup_url`). |
 | `creative/`, `himalayas/`, `eluta/` | Pipeline. Each board is a `Board`. creative picks its boards from `sources`. |

@@ -200,7 +200,7 @@ const BOUNDS = {
   hours_old: [0, 720],
   results_wanted: [1, 500],
   results_wanted_jobright: [20, 500],
-  results_wanted_apify: [1, 200],   // backend/scraper/sources/apify.py MAX_RESULTS (per board)
+  results_wanted_apify: [1, 200],   // backend/scraper/sources/apify/presets.py MAX_RESULTS (per board)
   max_pages: [1, 50],
   min_fit_score: [0, 100],
   run_interval_minutes: [0, 10080],
