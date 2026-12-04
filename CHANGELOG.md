@@ -21,11 +21,14 @@ Releases are named major.minor ("3.2"), with a patch number when needed ("3.2.1"
 - **freehire salaries in other currencies:** a freehire job with a yearly salary in euros, pounds or any currency other than US dollars was stored as a dollar figure, so it passed salary filters it should not have. Only US-dollar yearly salaries are stored as figures now.
 - **Company include on freehire searches:** the "Company include · exact" list of a freehire search was shown in Test but never applied, so every company's jobs were saved. Run and Test now keep only the listed companies.
 - **freehire and TrulyRemoteWork jobs read again on every run:** a freehire job whose text hits a body-exclusion phrase, and a TrulyRemoteWork job with no company, were dropped without being remembered, so every run fetched and dropped them again. A body-excluded freehire job is now kept as ignored, like on the other boards, and a TrulyRemoteWork job with no company is dropped before its page is read.
+- **CaribbeanJobs expired postings read again on every run:** a CaribbeanJobs job whose page said the posting had expired, or that named no company even on its page, was dropped without being remembered, so every run read its page again. Both are now kept as ignored and read once.
+- **Test of a board that failed:** on Creative boards, Himalayas, Eluta, freehire, TrulyRemoteWork and CaribbeanJobs, a Test whose boards all failed showed an empty list. It now shows the board's error, as the run does, for example the Cloudflare block message on CaribbeanJobs.
 
 ### Changed
 
 - **Test marks jobs whose text was not checked on more boards:** on Creative boards and Eluta searches, Test now flags a kept job whose job page it did not read ("body not checked"), as TrulyRemoteWork already did. Its body-exclusion check saw only the listing's short text.
-- **Run history counts for freehire and TrulyRemoteWork:** both now show a per-board breakdown like the other boards. A TrulyRemoteWork job dropped after its page is read counts as filtered rather than found, and a freehire job without a link is no longer counted as found.
+- **Run history counts for freehire, TrulyRemoteWork and CaribbeanJobs:** all three now show a per-board breakdown like the other boards. A TrulyRemoteWork or CaribbeanJobs job dropped after its page is read counts as filtered rather than found, and a freehire job without a link is no longer counted as found. A CaribbeanJobs error now starts with the board's name.
+- **CaribbeanJobs Test reads 20 listing rows:** as on the other boards, Test lists the first 20 jobs of the search instead of Results wanted, and still reads at most 20 job pages.
 
 ### Added
 
