@@ -185,8 +185,8 @@ async def test_a_company_scrape_closes_a_posting_gone_from_its_board(
     async def nothing(*a, **k):
         return None
 
-    monkeypatch.setattr(cp, "_dispatch_ats", dispatch)
-    monkeypatch.setattr(cp, "_fetch_descriptions_parallel", no_desc)
+    monkeypatch.setattr(cp.fetch, "_dispatch_ats", dispatch)
+    monkeypatch.setattr(cp.company, "_fetch_descriptions_parallel", no_desc)
     monkeypatch.setattr(h1b, "check_job_h1b", no_h1b)
     monkeypatch.setattr(analysis, "prefetch_h1b", nothing)
     c = Company(

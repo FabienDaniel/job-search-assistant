@@ -44,9 +44,9 @@ def offline(monkeypatch):
     async def _instant(_s):
         return None
 
-    monkeypatch.setattr(cp, "_fetch_descriptions_parallel", _no_desc)
+    monkeypatch.setattr(cp.company, "_fetch_descriptions_parallel", _no_desc)
     monkeypatch.setattr(h1b, "check_job_h1b", _no_h1b)
-    monkeypatch.setattr(cp.asyncio, "sleep", _instant)
+    monkeypatch.setattr(cp.batch.asyncio, "sleep", _instant)
 
 
 POSTINGS = [
@@ -69,7 +69,7 @@ def _handler(monkeypatch, postings_by_url=None):
             return [dict(p) for p in postings_by_url.get(url, [])]
         return [dict(p) for p in POSTINGS]
 
-    monkeypatch.setattr(cp, "_dispatch_ats", fake_dispatch)
+    monkeypatch.setattr(cp.fetch, "_dispatch_ats", fake_dispatch)
     return calls
 
 
@@ -258,14 +258,14 @@ async def test_one_accounts_ingest_failing_does_not_stop_the_other(
     with use_account(b):
         _company(test_db)
 
-    real_refresh = cp._apply_company_filters
+    real_refresh = cp.company._apply_company_filters
 
     def _boom(jobs, company, *args):
         if current_account.get() == a:
             raise RuntimeError("owner ingest exploded")
         return real_refresh(jobs, company, *args)
 
-    monkeypatch.setattr(cp, "_apply_company_filters", _boom)
+    monkeypatch.setattr(cp.company, "_apply_company_filters", _boom)
     # a filter is needed for _apply_company_filters to run at all
     from backend.tests.r4_support import set_setting
 
@@ -296,7 +296,7 @@ async def test_shared_fetch_failure_reaches_every_subscriber_once(
         n["calls"] += 1
         raise RuntimeError("board down")
 
-    monkeypatch.setattr(cp, "_fetch_postings", _broken)
+    monkeypatch.setattr(cp.company, "_fetch_postings", _broken)
     _company(test_db)
     with use_account(b):
         _company(test_db)

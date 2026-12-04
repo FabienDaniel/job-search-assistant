@@ -721,10 +721,10 @@ async def test_company_page_ignored_rows_have_no_content_hash(test_db, monkeypat
     async def instant(_s):
         return None
 
-    monkeypatch.setattr(cp, "_fetch_descriptions_parallel", no_desc)
+    monkeypatch.setattr(cp.company, "_fetch_descriptions_parallel", no_desc)
     monkeypatch.setattr(h1b, "check_job_h1b", flag_engineer)
-    monkeypatch.setattr(cp, "_dispatch_ats", fake_dispatch)
-    monkeypatch.setattr(cp.asyncio, "sleep", instant)
+    monkeypatch.setattr(cp.fetch, "_dispatch_ats", fake_dispatch)
+    monkeypatch.setattr(cp.batch.asyncio, "sleep", instant)
     test_db.add(
         Company(
             name="Acme",
