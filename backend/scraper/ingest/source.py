@@ -129,6 +129,8 @@ def make_row(**kw) -> dict:
         "easy_apply": False,
         # The URL the job's id hashes, when `url` holds another link (the employer's).
         "dedup_url": None,
+        # Another URL the same job may already be stored under (the board's own page).
+        "alt_url": None,
     }
     base.update(kw)
     base["title"] = " ".join((base["title"] or "").split())
@@ -139,6 +141,14 @@ def external_id(r: dict) -> str:
     """The id dedup knows the row by. It must not change once the job page is read, so a
     source that swaps `url` for the employer's link keeps the board's URL in `dedup_url`."""
     return make_external_id(r["company"], r["title"], r.get("dedup_url") or r["url"])
+
+
+def is_known(r: dict, existing_ids: set) -> bool:
+    """True when the row's job is stored, under its own id or under its `alt_url`'s."""
+    if external_id(r) in existing_ids:
+        return True
+    alt = r.get("alt_url")
+    return bool(alt) and make_external_id(r["company"], r["title"], alt) in existing_ids
 
 
 def too_old(r: dict, hours_old) -> Optional[str]:

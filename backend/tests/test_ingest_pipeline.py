@@ -336,3 +336,33 @@ def test_boards_that_failed_the_same_way_share_one_line():
     }
     assert pipeline._all_failed(failed, boards) == "A, C: no key · B: HTTP 500"
     assert pipeline._all_failed({**failed, "b": {"returned": 1}}, boards) is None
+
+
+@pytest.mark.asyncio
+async def test_a_row_stored_under_its_alt_url_is_known(quiet, test_db):
+    """A board whose `url` is the employer's link still knows a job it stored under its own
+    page."""
+    test_db.add(
+        Job(
+            external_id=make_external_id("A", "Role", "https://board.test/jobs/1"),
+            company="A",
+            title="Role",
+            url="https://board.test/jobs/1",
+            source="fake",
+            status="new",
+        )
+    )
+    test_db.commit()
+
+    async def listing(client, search, limit):
+        return [
+            make_row(
+                title="Role",
+                company="A",
+                url="https://employer.test/apply/1",
+                alt_url="https://board.test/jobs/1",
+            )
+        ]
+
+    res = await pipeline.run(_search(test_db), {"fake": Board("Fake", listing)})
+    assert (res["jobs_found"], res["new_jobs"]) == (1, 0)

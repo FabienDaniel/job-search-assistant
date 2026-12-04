@@ -26,7 +26,12 @@ from backend.scraper.ingest.details import (
 )
 from backend.scraper.ingest.filters import _rejection
 from backend.scraper.ingest.http import http_client
-from backend.scraper.ingest.source import _error_text, clamp_results, external_id
+from backend.scraper.ingest.source import (
+    _error_text,
+    clamp_results,
+    external_id,
+    is_known,
+)
 from backend.scraper.ingest.store import _store
 
 logger = logging.getLogger("jobnavigator.ingest")
@@ -121,7 +126,7 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
                         continue
                     kept += 1
                     bump(r, "seen")
-                    if external_id(r) not in existing_ids:
+                    if not is_known(r, existing_ids):
                         fresh.append(r)
                 fresh = _cap_new(fresh, boards, clamp_results(search.results_wanted))
                 fresh = _defer_over_budget(fresh, breakdown, boards)
