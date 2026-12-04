@@ -59,6 +59,15 @@ def test_parse_levelsfyi_salary_parses_range():
     assert salary_max == 150000
 
 
+def test_parse_levelsfyi_salary_keeps_the_decimals():
+    from backend.scraper.sources.levelsfyi.parse import _parse_levelsfyi_salary
+
+    assert _parse_levelsfyi_salary("Austin, TX \u00b7 $187.5K - $250K")[2:] == (
+        187500,
+        250000,
+    )
+
+
 @pytest.mark.asyncio
 async def test_preview_needs_a_url(test_db):
     from backend.models.db import Search

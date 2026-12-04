@@ -2,6 +2,7 @@
 
 import re
 
+from backend.scraper.ingest.salary import dollar_range
 from backend.scraper.ingest.source import make_row
 from backend.scraper.postings.postings import is_short_link
 from backend.scraper.web import levels_jobs
@@ -30,20 +31,7 @@ def _parse_levelsfyi_salary(
         if part_lower in ("remote", "on-site", "hybrid"):
             work_arrangement = part.strip()
         elif "$" in part:
-            # "$45/hr" is not a yearly figure (the rule below would read $45 as $45K).
-            from backend.analyzer.salary_extractor import is_non_annual
-
-            if is_non_annual(part):
-                continue
-            amounts = re.findall(r"\$(\d+(?:\.\d+)?)\s*[Kk]?", part)
-            for i, amt in enumerate(amounts):
-                val = int(float(amt))
-                if val < 10000:
-                    val *= 1000
-                if i == 0:
-                    salary_min = val
-                elif i == 1:
-                    salary_max = val
+            salary_min, salary_max = dollar_range(part)
 
     return (location, work_arrangement, salary_min, salary_max)
 
