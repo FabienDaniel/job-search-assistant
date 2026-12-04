@@ -40,7 +40,7 @@ class _Resp:
 @pytest.fixture
 def guest(monkeypatch):
     """Answer the LinkedIn guest fetch with `guest.resp`, recording the URLs asked for."""
-    import backend.scraper._shared.url_safety as us
+    import backend.scraper.web.url_safety as us
 
     class _Guest:
         resp = _Resp(_GUEST_PAGE)

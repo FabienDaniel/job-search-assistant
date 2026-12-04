@@ -9,7 +9,6 @@ from datetime import datetime, timedelta, timezone
 
 from backend.accounts.settings import get_setting
 from backend.models.db import Search
-from backend.scraper._shared.employer_text import MAX_MISSES
 from backend.scraper.ingest import pipeline
 from backend.scraper.ingest import preview as ingest_preview
 from backend.scraper.ingest.source import Board
@@ -18,6 +17,7 @@ from backend.scraper.sources.jobspy.fetch import (
     listing_for,
     read_linkedin_text,
 )
+from backend.scraper.web.employer_text import MAX_MISSES
 
 _LABELS = {
     "linkedin": "LinkedIn",

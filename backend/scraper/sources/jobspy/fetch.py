@@ -5,10 +5,10 @@ import asyncio
 import logging
 
 from backend.countries import DEFAULT_COUNTRY, compose_location
-from backend.scraper._shared.employer_text import missing_descriptions
 from backend.scraper.ingest.source import BoardError
 from backend.scraper.sources.jobspy.errors import _board_errors, _errors_of
 from backend.scraper.sources.jobspy.parse import listing_row
+from backend.scraper.web.employer_text import missing_descriptions
 
 logger = logging.getLogger("jobnavigator.scraper.sources.jobspy")
 

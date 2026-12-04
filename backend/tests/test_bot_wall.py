@@ -2,7 +2,7 @@
 
 import pytest
 
-from backend.scraper._shared.bot_wall import is_bot_wall
+from backend.scraper.web.bot_wall import is_bot_wall
 
 # Trimmed from the 401 body ca.indeed.com served to the backend container.
 _INDEED_401 = """<!DOCTYPE html><html><head><title>Authenticating...</title>

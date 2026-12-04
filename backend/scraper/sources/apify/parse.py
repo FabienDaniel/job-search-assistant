@@ -9,7 +9,7 @@ from backend.analyzer.work_arrangement import (
     ONSITE,
     REMOTE,
 )
-from backend.scraper._shared.html_text import html_to_text
+from backend.scraper.web.html_text import html_to_text
 
 _NOT_ANNUAL = re.compile(r"\b(hour|hr|day|week|month)\b", re.IGNORECASE)
 

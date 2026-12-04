@@ -112,7 +112,7 @@ class _Page:
 
 
 def test_the_linkedin_fetch_keeps_the_description_html(monkeypatch):
-    import backend.scraper._shared.url_safety as us
+    import backend.scraper.web.url_safety as us
     from backend.scraper.ats import _descriptions
     from backend.tests.test_reader_view import _GUEST_PAGE
 

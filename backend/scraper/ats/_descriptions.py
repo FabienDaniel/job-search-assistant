@@ -12,9 +12,9 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 from bs4 import BeautifulSoup
 
-from backend.scraper._shared.bot_wall import is_bot_wall
-from backend.scraper._shared.browser import _USER_AGENT
-from backend.scraper._shared.urls import host_matches as _host_matches
+from backend.scraper.web.bot_wall import is_bot_wall
+from backend.scraper.web.browser import _USER_AGENT
+from backend.scraper.web.urls import host_matches as _host_matches
 
 logger = logging.getLogger("jobnavigator.scraper.ats.descriptions")
 
@@ -91,7 +91,7 @@ async def _fetch_job_description(url: str, job: dict = None) -> str | None:
     detail document carries fields the listing left out (Workday's other sites)
     writes them onto it here, so no second request is made for them.
     """
-    from backend.scraper._shared.url_safety import (
+    from backend.scraper.web.url_safety import (
         UnsafeURLError,
         assert_public_http_url,
         safe_get,
@@ -113,7 +113,7 @@ async def _fetch_job_description(url: str, job: dict = None) -> str | None:
         logger.debug(f"ATS description fetch failed for {url}: {e}")
 
     # A levels.fyi job page's visible text is only a cookie banner and a landing blurb
-    from backend.scraper._shared.levels_jobs import is_levels_job
+    from backend.scraper.web.levels_jobs import is_levels_job
 
     if is_levels_job(url):
         return None
@@ -132,7 +132,7 @@ async def _fetch_job_description(url: str, job: dict = None) -> str | None:
         if _host_matches(url, "linkedin.com"):
             if job is not None:
                 # Lazy: reader imports this module's selector.
-                from backend.scraper._shared.reader import linkedin_html
+                from backend.scraper.web.reader import linkedin_html
 
                 job["description_html"] = linkedin_html(resp.text)
             soup = soup.select_one(_LINKEDIN_DESCRIPTION_SELECTOR)
@@ -187,7 +187,7 @@ async def _fetch_description_ats(url: str, job: dict = None) -> str | None:
     parsed = urlparse(url)
 
     # ── Levels.fyi job page: the text is in its page data, the visible page is a cookie banner ──
-    from backend.scraper._shared import levels_jobs
+    from backend.scraper.web import levels_jobs
 
     if levels_jobs.is_levels_job(url):
         data = await levels_jobs.fetch_job(url)
@@ -702,7 +702,7 @@ async def _fetch_description_ats(url: str, job: dict = None) -> str | None:
                 job_id = token
                 company_slug = (query.get("for") or [""])[0]
                 if not company_slug:
-                    from backend.scraper._shared.url_safety import safe_get
+                    from backend.scraper.web.url_safety import safe_get
 
                     landed = urlparse(str((await safe_get(url, timeout=15)).url))
                     company_slug = (parse_qs(landed.query).get("for") or [""])[0]

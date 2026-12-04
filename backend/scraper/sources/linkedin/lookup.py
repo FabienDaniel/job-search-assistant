@@ -20,7 +20,6 @@ import json
 import logging
 from contextlib import asynccontextmanager
 
-from backend.scraper._shared.urls import host_matches
 from backend.scraper.postings.link_kinds import (
     BOARD,
     DIRECT,
@@ -29,6 +28,7 @@ from backend.scraper.postings.link_kinds import (
     link_kind,
 )
 from backend.scraper.postings.postings import is_short_link, unwrap
+from backend.scraper.web.urls import host_matches
 
 logger = logging.getLogger("jobnavigator.linkedin_lookup")
 
@@ -173,7 +173,7 @@ async def _closed_state(result, link, job_state, check=None):
     if not closed_on_linkedin(job_state):
         return None
     if result == "employer" and link:
-        from backend.scraper._shared.still_open import UNKNOWN, check_link
+        from backend.scraper.web.still_open import UNKNOWN, check_link
 
         state, reason = await (check or check_link)(link)
         if state != UNKNOWN:
@@ -287,8 +287,8 @@ def short_link_verdict(url: str, got):
     page text) or None."""
     from urllib.parse import urlparse
 
-    from backend.scraper._shared.bot_wall import is_bot_wall
     from backend.scraper.postings.posting_links import employer_link
+    from backend.scraper.web.bot_wall import is_bot_wall
 
     if got is None:
         return "retry", "the short link could not be followed"
@@ -308,7 +308,7 @@ def short_link_verdict(url: str, got):
         return "closed", "Greenhouse: the posting is gone"
     if status >= 400 or is_bot_wall(text):
         return "retry", f"the short link lands on {where} ({status})"
-    from backend.scraper._shared.still_open import _HIDDEN, _TAG, CLOSED_PHRASES
+    from backend.scraper.web.still_open import _HIDDEN, _TAG, CLOSED_PHRASES
 
     page = " ".join(_TAG.sub(" ", _HIDDEN.sub(" ", text or "")).lower().split())
     for phrase in CLOSED_PHRASES:
@@ -368,8 +368,8 @@ async def resolve_stored_short_links(limit: int = 50, follow=None) -> int:
 
     from backend.accounts.context import unscoped
     from backend.models.db import SessionLocal
-    from backend.scraper._shared.still_open import CLOSED, UNKNOWN, _fetch
     from backend.scraper.postings.posting_links import key_of, relink
+    from backend.scraper.web.still_open import CLOSED, UNKNOWN, _fetch
 
     follow = follow or _fetch
     done = 0

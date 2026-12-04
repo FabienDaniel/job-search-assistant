@@ -11,8 +11,8 @@ from backend.analyzer.llm_logger import log_llm_call
 from backend.analyzer.model_json import UNPARSEABLE_MESSAGE, parse_model_json
 from backend.analyzer.prompt_fence import fence
 from backend.models.db import Job, SessionLocal
-from backend.scraper._shared.levels_jobs import is_levels_job
 from backend.scraper.postings.link_kinds import job_link
+from backend.scraper.web.levels_jobs import is_levels_job
 
 logger = logging.getLogger("jobnavigator.cv_scorer")
 
@@ -310,8 +310,8 @@ async def _levels_text(job_id, url: str) -> str | None:
     """A levels.fyi job's description from its page data, saved on the job. A job whose data names
     no employer link is applied to on levels.fyi, so it becomes Easy Apply (levels_jobs). Opens one
     short session after the fetch, like _fetch_job_text."""
-    from backend.scraper._shared.levels_jobs import fetch_job
     from backend.scraper.postings.link_kinds import BOARD, EASY_APPLY
+    from backend.scraper.web.levels_jobs import fetch_job
 
     data = await fetch_job(url)
     if not data:
@@ -352,7 +352,7 @@ async def _fetch_job_text(job_id, url: str) -> str | None:
         return await _levels_text(job_id, url)
     logger.info(f"Job {job_id}: no text available, fetching live page")
     try:
-        from backend.scraper._shared.page_cache import _cache_job_page
+        from backend.scraper.web.page_cache import _cache_job_page
 
         await _cache_job_page(str(job_id), url)
     except Exception as e:

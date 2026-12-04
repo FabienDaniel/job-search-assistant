@@ -10,8 +10,8 @@ URL = "https://jobs.uber.com/en/jobs/?team=Product&location=San%20Francisco"
 
 @pytest.fixture
 def _fake_uber(monkeypatch):
-    import backend.scraper._shared.browser as browser_mod
     import backend.scraper.ats.uber as uber
+    import backend.scraper.web.browser as browser_mod
 
     class _FakeBrowser:
         async def close(self):

@@ -7,8 +7,8 @@ import re
 from urllib.parse import urlparse
 
 from backend.analyzer.location import CA_REGIONS, COUNTRY_NAMES, US_REGIONS, fold
-from backend.scraper._shared.browser import _close_page, _get_browser, _new_page
 from backend.scraper.ingest.filters import _validate_job
+from backend.scraper.web.browser import _close_page, _get_browser, _new_page
 
 logger = logging.getLogger("jobnavigator.scraper.ats.generic")
 

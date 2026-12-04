@@ -6,7 +6,6 @@ import logging
 import httpx
 
 from backend.models.db import Search
-from backend.scraper._shared.bot_wall import is_bot_wall
 from backend.scraper.ingest.http import get_with_retry
 from backend.scraper.ingest.source import BoardError, DetailHalt, PageGone
 from backend.scraper.sources.caribbeanjobs.parse import (
@@ -17,6 +16,7 @@ from backend.scraper.sources.caribbeanjobs.parse import (
     listing_row,
     query_plan,
 )
+from backend.scraper.web.bot_wall import is_bot_wall
 
 logger = logging.getLogger("jobnavigator.caribbeanjobs")
 

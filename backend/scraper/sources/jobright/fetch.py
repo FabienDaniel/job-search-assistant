@@ -10,10 +10,10 @@ import httpx
 
 from backend.accounts.settings import get_setting, set_setting
 from backend.models.db import Search, SessionLocal
-from backend.scraper._shared.employer_text import employer_descriptions
 from backend.scraper.ingest.source import BoardError
 from backend.scraper.postings.postings import resolve_short_links
 from backend.scraper.sources.jobright.parse import SITE_BASE, listing_row
+from backend.scraper.web.employer_text import employer_descriptions
 
 logger = logging.getLogger("jobnavigator.jobright")
 

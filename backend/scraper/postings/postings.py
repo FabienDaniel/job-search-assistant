@@ -562,7 +562,7 @@ async def resolve_short_link(url: str) -> str:
     """
     if not is_short_link(url):
         return url
-    from backend.scraper._shared.url_safety import safe_get
+    from backend.scraper.web.url_safety import safe_get
 
     try:
         resp = await safe_get(url, timeout=10)

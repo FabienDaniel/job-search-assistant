@@ -3,8 +3,8 @@ system, or the generic Playwright reader."""
 
 import logging
 
-from backend.scraper._shared.browser import _close_page, _new_page
 from backend.scraper.ats import generic, registry
+from backend.scraper.web.browser import _close_page, _new_page
 
 logger = logging.getLogger("jobnavigator.scraper.sources.company_pages")
 

@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 
 from backend.accounts.settings import default_resume_ids, get_setting
 from backend.models.db import Application, Company, Job, SessionLocal, get_db, utcnow
-from backend.scraper._shared import page_cache
-from backend.scraper._shared.bot_wall import is_bot_wall
 from backend.scraper.postings.link_kinds import job_link
+from backend.scraper.web import page_cache
+from backend.scraper.web.bot_wall import is_bot_wall
 
 logger = logging.getLogger("jobnavigator.applications")
 
@@ -630,7 +630,7 @@ async def extract_posting(payload: ExtractRequest):
 
     from bs4 import BeautifulSoup
 
-    from backend.scraper._shared.url_safety import (
+    from backend.scraper.web.url_safety import (
         UnsafeURLError,
         assert_public_http_url,
         safe_get,

@@ -9,7 +9,7 @@ A bot-protection page is never stored: its text would pass as the job descriptio
 import logging
 
 from backend.models.db import Job, SessionLocal
-from backend.scraper._shared.bot_wall import is_bot_wall
+from backend.scraper.web.bot_wall import is_bot_wall
 
 logger = logging.getLogger("jobnavigator.scraper.page_cache")
 
@@ -124,8 +124,8 @@ def _extract_clean_content(raw_html: str) -> tuple:
 
 async def _fetch_with_playwright(url: str) -> str:
     """Fetch a page using Playwright for SPA/JS-rendered sites. Returns raw HTML."""
-    from backend.scraper._shared.browser import _close_page, _get_browser, _new_page
-    from backend.scraper._shared.url_safety import assert_public_http_url
+    from backend.scraper.web.browser import _close_page, _get_browser, _new_page
+    from backend.scraper.web.url_safety import assert_public_http_url
 
     # Revalidate here too — this function is also reachable directly, and a
     # single missed caller elsewhere would reopen the SSRF hole.
@@ -175,7 +175,7 @@ async def _cache_job_page(job_id: str, url: str):
     from datetime import datetime, timezone
 
     from backend.job_monitor import get_limiter
-    from backend.scraper._shared.url_safety import (
+    from backend.scraper.web.url_safety import (
         UnsafeURLError,
         assert_public_http_url,
         safe_get,

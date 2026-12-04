@@ -10,12 +10,12 @@ from backend.models.db import (
     SessionLocal,
     get_existing_external_ids,
 )
-from backend.scraper._shared.browser import _get_browser
 from backend.scraper.ats import registry
 from backend.scraper.sources.company_pages.company import (
     record_company_scrape_log,
     scrape_single_career_page,
 )
+from backend.scraper.web.browser import _get_browser
 
 logger = logging.getLogger("jobnavigator.scraper.sources.company_pages")
 

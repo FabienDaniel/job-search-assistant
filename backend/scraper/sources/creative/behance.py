@@ -8,8 +8,6 @@ from typing import Optional
 import httpx
 
 from backend.models.db import Search
-from backend.scraper._shared.html_text import html_to_text
-from backend.scraper._shared.urls import host_matches
 from backend.scraper.ingest.source import (
     BoardError,
     annual_usd,
@@ -20,6 +18,8 @@ from backend.scraper.ingest.source import (
     term_of,
 )
 from backend.scraper.sources.creative.common import _ARRANGEMENT, _gql
+from backend.scraper.web.html_text import html_to_text
+from backend.scraper.web.urls import host_matches
 
 _BEHANCE = "https://www.behance.net"
 _BEHANCE_PAGE = 50  # the API returns at most 50 nodes per page

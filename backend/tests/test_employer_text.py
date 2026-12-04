@@ -3,7 +3,7 @@ text from the job's own link, and keeps the summary when that fetch gives nothin
 
 import asyncio
 
-from backend.scraper._shared import employer_text
+from backend.scraper.web import employer_text
 
 LONG = "Build payment systems for advisors. " * 20
 

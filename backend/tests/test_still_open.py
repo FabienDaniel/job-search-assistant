@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from backend.scraper._shared import still_open as so
+from backend.scraper.web import still_open as so
 from backend.tests.test_posting_links import _job
 
 
@@ -373,7 +373,7 @@ async def test_the_check_asks_like_a_browser(monkeypatch):
         seen.update(kw.get("headers") or {})
         return Resp()
 
-    monkeypatch.setattr("backend.scraper._shared.url_safety.safe_get", safe_get)
+    monkeypatch.setattr("backend.scraper.web.url_safety.safe_get", safe_get)
     assert await so.check_link(
         "https://www.metacareers.com/v2/jobs/1051197994374282/"
     ) == (so.CLOSED, "the page returns 404")

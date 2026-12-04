@@ -10,7 +10,7 @@ import json
 import logging
 import re
 
-from backend.scraper._shared.urls import _clean_application_url, host_matches
+from backend.scraper.web.urls import _clean_application_url, host_matches
 
 logger = logging.getLogger("jobnavigator.levels_jobs")
 
@@ -91,7 +91,7 @@ async def fetch_job(url: str) -> dict | None:
     jid = job_id(url)
     if not jid or not host_matches(url, "levels.fyi"):
         return None
-    from backend.scraper._shared.url_safety import safe_get
+    from backend.scraper.web.url_safety import safe_get
 
     try:
         resp = await safe_get(

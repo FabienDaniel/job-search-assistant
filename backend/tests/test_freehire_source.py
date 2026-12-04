@@ -2,8 +2,8 @@
 
 from types import SimpleNamespace
 
-from backend.scraper._shared.html_text import html_to_text
 from backend.scraper.sources.freehire import parse
+from backend.scraper.web.html_text import html_to_text
 
 
 def test_base_params_forwards_url_filters_and_drops_pagination():

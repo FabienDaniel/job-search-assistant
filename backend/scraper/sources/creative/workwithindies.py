@@ -8,7 +8,6 @@ import httpx
 
 from backend.analyzer.work_arrangement import REMOTE
 from backend.models.db import Search
-from backend.scraper._shared.html_text import html_to_text
 from backend.scraper.ingest.source import (
     BoardError,
     employer_apply,
@@ -16,6 +15,7 @@ from backend.scraper.ingest.source import (
 )
 from backend.scraper.sources.creative.common import _REMOTE_WORDS, _rss_date
 from backend.scraper.sources.creative.jsonld import _ld_detail
+from backend.scraper.web.html_text import html_to_text
 
 _WWI_RSS = "https://www.workwithindies.com/careers/rss.xml"
 _WWI_TITLE = re.compile(

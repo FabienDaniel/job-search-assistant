@@ -752,7 +752,7 @@ def _offline(monkeypatch):
         raise RuntimeError("browser disabled in the leak harness")
 
     from backend.api import routes_resumes
-    from backend.scraper._shared import browser
+    from backend.scraper.web import browser
 
     monkeypatch.setattr(browser, "_get_browser", _no_browser)
     monkeypatch.setattr(routes_resumes, "_get_browser", _no_browser)

@@ -25,7 +25,7 @@ def _stub_background_tasks(monkeypatch):
         return None
 
     monkeypatch.setattr(
-        "backend.scraper._shared.page_cache._cache_job_page",
+        "backend.scraper.web.page_cache._cache_job_page",
         _noop_cache,
         raising=False,
     )

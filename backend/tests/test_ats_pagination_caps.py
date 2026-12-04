@@ -77,7 +77,7 @@ async def test_dispatch_ats_forwards_max_pages_and_browser(monkeypatch, module, 
 @pytest.mark.asyncio
 async def test_the_company_test_forwards_max_pages(monkeypatch, test_db):
     """Test reads as many pages as the run: the company's Max pages reaches the handler."""
-    import backend.scraper._shared.browser as browser_mod
+    import backend.scraper.web.browser as browser_mod
     from backend.models.db import Company
 
     class _Closeable:

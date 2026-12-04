@@ -1257,7 +1257,7 @@ def create_manual_job(
     # The enrichment the hand-logged application path runs: without it the first
     # score, tailor or cover letter pays for the fetch.
     from backend.api.routes_applications import _fetch_and_store_description
-    from backend.scraper._shared.page_cache import _cache_job_page
+    from backend.scraper.web.page_cache import _cache_job_page
 
     background_tasks.add_task(_cache_job_page, str(job.id), url)
     background_tasks.add_task(_fetch_and_store_description, str(job.id), url)
@@ -1406,7 +1406,7 @@ async def update_job(
 
     if updates.get("status") == "applied":
         if job_link(job) and not job.has_cached_page:
-            from backend.scraper._shared.page_cache import _cache_job_page
+            from backend.scraper.web.page_cache import _cache_job_page
 
             background_tasks.add_task(_cache_job_page, str(job.id), job_link(job))
 
@@ -1476,7 +1476,7 @@ def cache_applied_jobs(
     )
 
     for job in jobs:
-        from backend.scraper._shared.page_cache import _cache_job_page
+        from backend.scraper.web.page_cache import _cache_job_page
 
         background_tasks.add_task(_cache_job_page, str(job.id), job_link(job))
 
@@ -1542,7 +1542,7 @@ def get_cached_page(job_id: str, db: Session = Depends(get_db)):
 @router.get("/{job_id}/reader")
 async def get_reader(job_id: str, db: Session = Depends(get_db)):
     """The posting's reader view: LinkedIn's own description for a LinkedIn posting, else the stored description."""
-    from backend.scraper._shared.reader import description_html, linkedin_posting
+    from backend.scraper.web.reader import description_html, linkedin_posting
 
     job = db.query(Job).filter(Job.id == job_id).first()
     if not job:
@@ -1570,9 +1570,9 @@ async def get_reader(job_id: str, db: Session = Depends(get_db)):
 
 @router.post("/{job_id}/open-check")
 async def open_check(job_id: str, force: bool = False, db: Session = Depends(get_db)):
-    """Is the posting still open (scraper/_shared/still_open.py)? Answered from the last check
+    """Is the posting still open (scraper/web/still_open.py)? Answered from the last check
     when it is under a day old, unless `force`. Never changes the job or an application."""
-    from backend.scraper._shared.still_open import ensure_checked
+    from backend.scraper.web.still_open import ensure_checked
 
     job = db.query(Job).filter(Job.id == job_id).first()
     if not job:
@@ -1588,7 +1588,7 @@ async def frame_check(job_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Job not found")
     if not job_link(job):
         return {"embeddable": False}
-    from backend.scraper._shared.url_safety import UnsafeURLError, safe_get
+    from backend.scraper.web.url_safety import UnsafeURLError, safe_get
 
     try:
         resp = await safe_get(
@@ -1637,8 +1637,8 @@ async def get_live_page(job_id: str, db: Session = Depends(get_db)):
             status_code=404, detail="No posting URL captured for this job"
         )
 
-    from backend.scraper._shared.page_cache import _extract_clean_content
-    from backend.scraper._shared.url_safety import UnsafeURLError, safe_get
+    from backend.scraper.web.page_cache import _extract_clean_content
+    from backend.scraper.web.url_safety import UnsafeURLError, safe_get
 
     try:
         resp = await safe_get(

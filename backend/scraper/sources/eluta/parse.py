@@ -3,8 +3,8 @@
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 
-from backend.scraper._shared.html_text import html_to_text
 from backend.scraper.ingest.source import BoardError, make_row
+from backend.scraper.web.html_text import html_to_text
 
 
 def _items(xml_text: bytes) -> list:

@@ -108,7 +108,7 @@ A source on the pipeline is a package. `parse.py` turns the board's payloads int
 | Module | Notes |
 |---|---|
 | `jobspy/` | Pipeline. Each board of the search is a `Board` whose listing is one `scrape_jobs` call for that board alone, in a worker thread (`fetch.listing_for`). A board that failed with no rows fails with the text `errors.py` gives it (known block messages for ZipRecruiter and Google). Jobs are stored as `jobspy_<board>` (`job_source`) and title-rejected rows as `ignored` (`keep_rejected`). LinkedIn rows have no description, so the LinkedIn board reads LinkedIn's public job page for new ones, one at a time, and stops after misses in a row (`detail_misses`). Test skips that read (`preview_details`). A shared fetch's subscribers cut its rows to their own Hours old by day, as JobSpy dates are. |
-| `levelsfyi/` | Pipeline. Playwright, because the site's API responses are encrypted. The listing reads the search URL's pages, then every listed job's page in the same browser, and retries on zero results. Its size is the search's Max pages (`own_size`). `url` is the employer's application link, and a job stored under its levels.fyi page is still known (`alt_url`). The company's own title rules are a board check. Job data comes from `_shared/levels_jobs`. |
+| `levelsfyi/` | Pipeline. Playwright, because the site's API responses are encrypted. The listing reads the search URL's pages, then every listed job's page in the same browser, and retries on zero results. Its size is the search's Max pages (`own_size`). `url` is the employer's application link, and a job stored under its levels.fyi page is still known (`alt_url`). The company's own title rules are a board check. Job data comes from `web/levels_jobs`. |
 | `linkedin/` | Everything that reads LinkedIn with an account's own session. `personal.py` is the LinkedIn Personal mode: the account's recommended and top-applicant collections (`collections.py`), then each kept job's employer link (`apply_urls.py`), with human-like delays, session-expiry and rate-limit errors. `extension.py` has no `run()`: `enrich(ids)` reads LinkedIn's Voyager API from a logged-in Playwright page, with progress kept in memory per account for `GET /api/jobs/linkedin-import/progress`. `session.py` signs the main or mock account in through Playwright, relays LinkedIn's emailed PIN and saves the cookie jar the others read (also the CLI `python -m backend.refresh_linkedin_session`). `lookup.py` finds the employer link of LinkedIn listings through the mock account's session, never the user's own, after every scrape. `browser.py` holds the cookies, the browser and sign-in they share. |
 | `jobright/` | Pipeline. Logs in with the account's credentials. A search term reads the search page's first 20 jobs, otherwise the recommendations come in pages of 20 with a 7 s delay. Its job-page step replaces Jobright's AI summary with the employer's own text when it can. `url` is the employer link, and a job stored under its Jobright page is still known (`alt_url`). Jobright's match score and Require salary are board checks. |
 | `freehire/` | Pipeline. Open API: descriptions and employer links come in the search response, so there is no job-page read. Posting age comes from the URL, so the board turns off Hours old. |
@@ -195,22 +195,22 @@ One posting reaches the app through many links: the company's board, LinkedIn, J
 
 ## Posting status and safety
 
-- `_shared/still_open.py`: checks on demand whether a posting is still open (when a job is opened, or a résumé is made for it), cached for a day. A bot wall or an error gives `unknown`, never closed.
+- `web/still_open.py`: checks on demand whether a posting is still open (when a job is opened, or a résumé is made for it), cached for a day. A bot wall or an error gives `unknown`, never closed.
 - `postings/missing_postings.py`: marks a company's posting closed when it is missing from two full scrapes in a row. Only handlers that return the whole board count (`_full_board`).
-- `_shared/url_safety.py`: SSRF guard. `safe_get` resolves the host once and connects to the checked IP, so DNS rebinding cannot reach internal addresses. Use it for any URL a user can supply.
-- `_shared/bot_wall.py`: recognises Cloudflare and login interstitials, so they are never stored as job text.
+- `web/url_safety.py`: SSRF guard. `safe_get` resolves the host once and connects to the checked IP, so DNS rebinding cannot reach internal addresses. Use it for any URL a user can supply.
+- `web/bot_wall.py`: recognises Cloudflare and login interstitials, so they are never stored as job text.
 
 ## Other shared modules
 
 | Module | Responsibility |
 |---|---|
-| `_shared/browser.py` | Playwright lifecycle (`_get_browser`, `_new_page`, `_close_page`) and stealth settings |
-| `_shared/urls.py` | Strict hostname matching (`host_matches`), path matching, apply-link cleanup |
-| `_shared/html_text.py` | HTML descriptions to plain text |
-| `_shared/page_cache.py` | Fetches a job's posting page (HTTP, then Playwright for thin pages) and stores it as clean HTML and text for the reader view, scoring and tailoring. Refuses unsafe URLs and bot walls |
+| `web/browser.py` | Playwright lifecycle (`_get_browser`, `_new_page`, `_close_page`) and stealth settings |
+| `web/urls.py` | Strict hostname matching (`host_matches`), path matching, apply-link cleanup |
+| `web/html_text.py` | HTML descriptions to plain text |
+| `web/page_cache.py` | Fetches a job's posting page (HTTP, then Playwright for thin pages) and stores it as clean HTML and text for the reader view, scoring and tailoring. Refuses unsafe URLs and bot walls |
 | `_shared/errors.py` | `BoardNotFoundError` and `raise_if_board_gone` |
-| `_shared/employer_text.py` | Replaces a board's summary with the employer's own description |
-| `_shared/levels_jobs.py` | Reads a levels.fyi job from its page's `__NEXT_DATA__` |
+| `web/employer_text.py` | Replaces a board's summary with the employer's own description |
+| `web/levels_jobs.py` | Reads a levels.fyi job from its page's `__NEXT_DATA__` |
 
 ## Extending
 

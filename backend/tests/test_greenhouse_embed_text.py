@@ -62,7 +62,7 @@ async def test_an_embed_link_without_its_board_follows_the_redirect(monkeypatch)
             "https://job-boards.greenhouse.io/embed/job_app?for=twitch&token=8843932002&utm_source=jobright"
         )
 
-    monkeypatch.setattr("backend.scraper._shared.url_safety.safe_get", safe_get)
+    monkeypatch.setattr("backend.scraper.web.url_safety.safe_get", safe_get)
     text = await d._fetch_description_ats(
         "https://boards.greenhouse.io/embed/job_app?token=8843932002&utm_source=jobright"
     )

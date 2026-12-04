@@ -24,8 +24,8 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 from bs4 import BeautifulSoup
 
-from backend.scraper._shared.urls import host_matches
 from backend.scraper.ingest.filters import _validate_job
+from backend.scraper.web.urls import host_matches
 
 logger = logging.getLogger("jobnavigator.scraper.ats.uber")
 
@@ -132,7 +132,7 @@ def to_job(item: dict) -> dict:
 async def _get(params: dict, fetch):
     if fetch is not None:
         return await fetch(params)
-    from backend.scraper._shared.url_safety import safe_get
+    from backend.scraper.web.url_safety import safe_get
 
     resp = await safe_get(
         f"{API}?{urlencode(params, doseq=True)}", timeout=20, headers=_HEADERS

@@ -11,7 +11,6 @@ async def preview(company: Company, db) -> dict:
     import base64
     import re
 
-    from backend.scraper._shared.browser import _close_page, _get_browser, _new_page
     from backend.scraper.ats import registry
     from backend.scraper.ats.generic import (
         _extract_all_pages,
@@ -19,6 +18,7 @@ async def preview(company: Company, db) -> dict:
         _wait_for_content,
     )
     from backend.scraper.ingest.filters import match_title_expr
+    from backend.scraper.web.browser import _close_page, _get_browser, _new_page
 
     urls = company.scrape_urls or []
 

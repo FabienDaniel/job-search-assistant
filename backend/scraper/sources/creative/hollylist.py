@@ -6,8 +6,6 @@ import httpx
 
 from backend.analyzer.work_arrangement import REMOTE
 from backend.models.db import Search
-from backend.scraper._shared.html_text import html_to_text
-from backend.scraper._shared.urls import host_matches
 from backend.scraper.ingest.source import (
     city_of,
     employer_apply,
@@ -17,6 +15,8 @@ from backend.scraper.ingest.source import (
 from backend.scraper.sources.creative.common import (
     _gql,
 )
+from backend.scraper.web.html_text import html_to_text
+from backend.scraper.web.urls import host_matches
 
 _HOLLYLIST = "https://www.hollylist.com"
 _HOLLYLIST_PAGE = 100

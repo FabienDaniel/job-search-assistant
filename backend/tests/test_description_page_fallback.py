@@ -29,7 +29,7 @@ class _Resp:
 @pytest.fixture
 def _serve(monkeypatch):
     """Answer the page fetch with the given HTML; the ATS APIs have nothing."""
-    import backend.scraper._shared.url_safety as us
+    import backend.scraper.web.url_safety as us
 
     async def _no_ats(url, job=None):
         return None

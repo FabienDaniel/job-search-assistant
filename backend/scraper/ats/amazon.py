@@ -12,8 +12,8 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 import httpx
 
-from backend.scraper._shared.urls import host_matches
 from backend.scraper.ingest.filters import _validate_job
+from backend.scraper.web.urls import host_matches
 
 logger = logging.getLogger("jobnavigator.scraper.ats.amazon")
 

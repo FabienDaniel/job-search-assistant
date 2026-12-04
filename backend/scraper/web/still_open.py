@@ -17,8 +17,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlparse
 
-from backend.scraper._shared.urls import host_matches
 from backend.scraper.postings.postings import posting_key
+from backend.scraper.web.urls import host_matches
 
 OPEN, CLOSED, UNKNOWN = "open", "closed", "unknown"
 FRESH_FOR = timedelta(hours=24)
@@ -65,7 +65,7 @@ _HIDDEN = re.compile(
 
 async def _fetch(url):
     """(status, final url, text) through the SSRF-checked fetch, or None when it fails."""
-    from backend.scraper._shared.url_safety import safe_get
+    from backend.scraper.web.url_safety import safe_get
 
     try:
         resp = await safe_get(url, timeout=15, headers=_HEADERS)
@@ -185,7 +185,7 @@ async def check_link(url, fetch=None):
     if got is None:
         return UNKNOWN, "the page could not be reached"
     status, final, text = got
-    from backend.scraper._shared.bot_wall import is_bot_wall
+    from backend.scraper.web.bot_wall import is_bot_wall
 
     if is_bot_wall(text):  # before the status: a bot check can be served with a 404
         return UNKNOWN, "the site shows a bot check"

@@ -147,8 +147,8 @@ async def test_search_preview_unchanged_with_no_phrases_configured(
 @pytest.fixture
 def _fake_board(monkeypatch):
     """Route the company preview through a stubbed Greenhouse board + browser."""
-    import backend.scraper._shared.browser as browser_mod
     import backend.scraper.ats.greenhouse as gh
+    import backend.scraper.web.browser as browser_mod
 
     class _FakeBrowser:
         async def close(self):

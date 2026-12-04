@@ -7,10 +7,10 @@ import re
 import httpx
 
 from backend.analyzer.work_arrangement import REMOTE
-from backend.scraper._shared.html_text import html_to_text
 from backend.scraper.ingest.source import (
     BoardError,
 )
+from backend.scraper.web.html_text import html_to_text
 
 
 def _fix_escapes(text: str) -> str:

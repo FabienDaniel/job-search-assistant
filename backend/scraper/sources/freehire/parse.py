@@ -3,8 +3,8 @@
 from urllib.parse import parse_qsl, urlparse
 
 from backend.models.db import Search
-from backend.scraper._shared.html_text import html_to_text
 from backend.scraper.ingest.source import make_row
+from backend.scraper.web.html_text import html_to_text
 
 _DROP_PARAMS = {"limit", "offset", "page", "per_page"}
 

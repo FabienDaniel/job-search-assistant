@@ -9,8 +9,8 @@ import httpx
 
 from backend.analyzer.location import COUNT_ONLY, canonical, group_pieces
 from backend.scraper._shared.errors import raise_if_board_gone
-from backend.scraper._shared.urls import host_matches
 from backend.scraper.ingest.filters import _validate_job
+from backend.scraper.web.urls import host_matches
 
 logger = logging.getLogger("jobnavigator.scraper.ats.workday")
 

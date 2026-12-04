@@ -10,8 +10,8 @@ URL = "https://www.amazon.jobs/en/search?base_query=program+manager&country[]=US
 
 @pytest.fixture
 def _fake_amazon(monkeypatch):
-    import backend.scraper._shared.browser as browser_mod
     import backend.scraper.ats.amazon as amazon
+    import backend.scraper.web.browser as browser_mod
 
     class _FakeBrowser:
         async def close(self):

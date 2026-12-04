@@ -10,9 +10,9 @@ import httpx
 
 from backend.countries import split_country_suffix
 from backend.models.db import Search
-from backend.scraper._shared.html_text import html_to_text
 from backend.scraper.ingest.source import BoardError, term_of, too_old
 from backend.scraper.sources.eluta.parse import _items, _row
+from backend.scraper.web.html_text import html_to_text
 
 _BASE = "https://www.eluta.ca"
 _MAX_PAGES = 1  # 20 items per RSS page

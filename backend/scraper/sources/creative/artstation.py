@@ -4,13 +4,13 @@ import httpx
 
 from backend.analyzer.work_arrangement import REMOTE
 from backend.models.db import Search
-from backend.scraper._shared.html_text import html_to_text
 from backend.scraper.ingest.source import (
     BoardError,
     employer_apply,
     make_row,
     term_of,
 )
+from backend.scraper.web.html_text import html_to_text
 
 _ARTSTATION_JOBS = "https://www.artstation.com/api/v2/jobs/public/jobs.json"
 _ARTSTATION_PAGE = 100

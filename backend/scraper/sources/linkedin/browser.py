@@ -102,7 +102,7 @@ async def _get_linkedin_browser():
     """Launch Playwright Chromium with stealth settings + cookie persistence."""
     from playwright.async_api import async_playwright
 
-    from backend.scraper._shared.browser import _STEALTH_ARGS, _USER_AGENT
+    from backend.scraper.web.browser import _STEALTH_ARGS, _USER_AGENT
 
     pw = await async_playwright().start()
     browser = await pw.chromium.launch(

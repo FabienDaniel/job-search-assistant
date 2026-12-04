@@ -466,7 +466,7 @@ class Job(AccountScoped, Base):
     )  # indexed with account_id (seed.run_migrations)
     # 3.2: a copy's kind (posting_links.py): link | city | repost; NULL for an original
     copy_kind = Column(String(10), nullable=True)
-    # 3.2: is the posting still open (scraper/_shared/still_open.py): open | closed | unknown,
+    # 3.2: is the posting still open (scraper/web/still_open.py): open | closed | unknown,
     # why, and when; checked where it matters, kept a day.
     open_state = Column(String(10), nullable=True)
     open_reason = Column(String, nullable=True)
@@ -486,7 +486,7 @@ class Job(AccountScoped, Base):
     # compute one boolean. Use `has_cached_page` (SQL expression) for that instead.
     cached_page_html = deferred(Column(Text, nullable=True))
     cached_page_text = deferred(Column(Text, nullable=True))
-    # The posting's own HTML, cleaned, for the Jobs pane's reader view (scraper/_shared/reader.py).
+    # The posting's own HTML, cleaned, for the Jobs pane's reader view (scraper/web/reader.py).
     # Scoring and tailoring read `description`, never this.
     description_html = deferred(Column(Text, nullable=True))
     page_cached_at = Column(DateTime(timezone=True), nullable=True)

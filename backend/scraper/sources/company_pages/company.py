@@ -12,7 +12,6 @@ from backend.models.db import (
     SessionLocal,
     get_existing_external_ids,
 )
-from backend.scraper._shared.browser import _get_browser
 from backend.scraper.ats import registry
 from backend.scraper.ats._descriptions import _fetch_descriptions_parallel
 from backend.scraper.ingest.dedup import (
@@ -25,6 +24,7 @@ from backend.scraper.ingest.filters import _apply_company_filters
 from backend.scraper.ingest.store import _store
 from backend.scraper.postings.posting_links import counts_as_new
 from backend.scraper.sources.company_pages.fetch import _ats_labels_for, _fetch_postings
+from backend.scraper.web.browser import _get_browser
 
 logger = logging.getLogger("jobnavigator.scraper.sources.company_pages")
 

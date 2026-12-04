@@ -2,7 +2,7 @@
 the contract pass (T1) never reached.
 
 T1 drove the CRUD surface. What stayed dark was the page-caching machinery in
-`backend/scraper/_shared/page_cache.py` (`_extract_clean_content`,
+`backend/scraper/web/page_cache.py` (`_extract_clean_content`,
 `_fetch_with_playwright`, `_cache_job_page` and each of its five failure arms),
 the posting-URL reader (`_company_from_url`,
 `_is_ats_brand`, `_title_slug`, `_decode_entities`, `POST /extract`), the
@@ -18,7 +18,7 @@ import pytest
 
 # Bound BEFORE `_no_outbound` replaces the module attribute with a no-op, so the
 # real coroutine is still reachable from these tests.
-from backend.scraper._shared.page_cache import _cache_job_page as real_cache_job_page
+from backend.scraper.web.page_cache import _cache_job_page as real_cache_job_page
 from backend.tests.r4_support import (  # noqa: F401
     _clear_running_state,
     _no_outbound,
@@ -50,7 +50,7 @@ def _patch_url_safety(monkeypatch, *, safe_get=None, gate=None):
     Both are imported inside the handlers, so patching the module attributes is
     what the running code sees.
     """
-    import backend.scraper._shared.url_safety as us
+    import backend.scraper.web.url_safety as us
 
     if safe_get is not None:
 
@@ -111,7 +111,7 @@ def _make_app(db, **job_kw):
 
 
 def test_extract_clean_content_drops_chrome_and_controls():
-    from backend.scraper._shared.page_cache import _extract_clean_content
+    from backend.scraper.web.page_cache import _extract_clean_content
 
     html = (
         "<html><body><nav>menu</nav><script>x=1</script><style>a{}</style>"
@@ -125,7 +125,7 @@ def test_extract_clean_content_drops_chrome_and_controls():
 
 
 def test_extract_clean_content_drops_hidden_nodes():
-    from backend.scraper._shared.page_cache import _extract_clean_content
+    from backend.scraper.web.page_cache import _extract_clean_content
 
     html = (
         '<body><p aria-hidden="true">hidden a</p>'
@@ -137,7 +137,7 @@ def test_extract_clean_content_drops_hidden_nodes():
 
 
 def test_extract_clean_content_unwraps_unknown_tags_but_keeps_their_text():
-    from backend.scraper._shared.page_cache import _extract_clean_content
+    from backend.scraper.web.page_cache import _extract_clean_content
 
     clean, text = _extract_clean_content("<body><marquee>kept text</marquee></body>")
     assert "kept text" in text
@@ -145,7 +145,7 @@ def test_extract_clean_content_unwraps_unknown_tags_but_keeps_their_text():
 
 
 def test_extract_clean_content_keeps_only_href_on_links():
-    from backend.scraper._shared.page_cache import _extract_clean_content
+    from backend.scraper.web.page_cache import _extract_clean_content
 
     clean, _ = _extract_clean_content(
         '<body><a href="/apply" class="btn" onclick="go()">Apply here</a>'
@@ -157,14 +157,14 @@ def test_extract_clean_content_keeps_only_href_on_links():
 
 
 def test_extract_clean_content_strips_attributes_from_kept_tags():
-    from backend.scraper._shared.page_cache import _extract_clean_content
+    from backend.scraper.web.page_cache import _extract_clean_content
 
     clean, _ = _extract_clean_content('<body><p id="x" data-y="z">text</p></body>')
     assert "<p>text</p>" in clean
 
 
 def test_extract_clean_content_collapses_break_runs_and_empty_divs():
-    from backend.scraper._shared.page_cache import _extract_clean_content
+    from backend.scraper.web.page_cache import _extract_clean_content
 
     clean, _ = _extract_clean_content(
         "<body>a<br><br><br><br>b<div></div><div></div><div></div>c</body>"
@@ -174,14 +174,14 @@ def test_extract_clean_content_collapses_break_runs_and_empty_divs():
 
 
 def test_extract_clean_content_without_a_body_uses_the_whole_soup():
-    from backend.scraper._shared.page_cache import _extract_clean_content
+    from backend.scraper.web.page_cache import _extract_clean_content
 
     clean, text = _extract_clean_content("<p>fragment only</p>")
     assert "fragment only" in text and "fragment only" in clean
 
 
 def test_extract_clean_content_caps_the_text_at_fifty_thousand_chars():
-    from backend.scraper._shared.page_cache import _extract_clean_content
+    from backend.scraper.web.page_cache import _extract_clean_content
 
     _, text = _extract_clean_content("<body><p>" + ("word " * 40000) + "</p></body>")
     assert len(text) == 50_000
@@ -193,9 +193,9 @@ def test_extract_clean_content_caps_the_text_at_fifty_thousand_chars():
 @pytest.mark.asyncio
 async def test_fetch_with_playwright_revalidates_the_url_before_launching(monkeypatch):
     """The SSRF gate runs first: a rejected URL never opens a browser."""
-    import backend.scraper._shared.browser as br
-    from backend.scraper._shared.page_cache import _fetch_with_playwright
-    from backend.scraper._shared.url_safety import UnsafeURLError
+    import backend.scraper.web.browser as br
+    from backend.scraper.web.page_cache import _fetch_with_playwright
+    from backend.scraper.web.url_safety import UnsafeURLError
 
     _patch_url_safety(monkeypatch, gate=UnsafeURLError("link-local"))
     opened = []
@@ -210,8 +210,8 @@ async def test_fetch_with_playwright_revalidates_the_url_before_launching(monkey
 @pytest.mark.asyncio
 async def test_fetch_with_playwright_returns_the_rendered_content(monkeypatch):
     """Happy path: the page is closed, then the browser, then the driver."""
-    import backend.scraper._shared.browser as br
-    from backend.scraper._shared.page_cache import _fetch_with_playwright
+    import backend.scraper.web.browser as br
+    from backend.scraper.web.page_cache import _fetch_with_playwright
 
     _patch_url_safety(monkeypatch, gate=True)
     order = []
@@ -281,7 +281,7 @@ async def test_cache_job_page_ignores_a_blank_url(test_db):
 
 @pytest.mark.asyncio
 async def test_cache_job_page_records_an_unsafe_url(test_db, monkeypatch):
-    from backend.scraper._shared.url_safety import UnsafeURLError
+    from backend.scraper.web.url_safety import UnsafeURLError
 
     _patch_url_safety(monkeypatch, gate=UnsafeURLError("private range"))
     job = make_job(test_db)
@@ -296,8 +296,8 @@ async def test_cache_job_page_records_an_unsafe_redirect_and_does_not_fall_back(
     test_db, monkeypatch
 ):
     """A redirect into a private range must not be retried with Playwright."""
-    import backend.scraper._shared.page_cache as ra
-    from backend.scraper._shared.url_safety import UnsafeURLError
+    import backend.scraper.web.page_cache as ra
+    from backend.scraper.web.url_safety import UnsafeURLError
 
     _patch_url_safety(
         monkeypatch, gate=True, safe_get=UnsafeURLError("redirect to 10.0.0.1")
@@ -330,7 +330,7 @@ async def test_cache_job_page_stores_a_good_fetch_and_clears_a_stale_error(
 async def test_cache_job_page_falls_back_to_playwright_when_httpx_fails(
     test_db, monkeypatch
 ):
-    import backend.scraper._shared.page_cache as ra
+    import backend.scraper.web.page_cache as ra
 
     _patch_url_safety(monkeypatch, gate=True, safe_get=RuntimeError("403 Forbidden"))
 
@@ -348,7 +348,7 @@ async def test_cache_job_page_falls_back_to_playwright_when_httpx_fails(
 @pytest.mark.asyncio
 async def test_cache_job_page_falls_back_on_thin_html_too(test_db, monkeypatch):
     """A 200 that renders almost nothing is treated as a miss, not a success."""
-    import backend.scraper._shared.page_cache as ra
+    import backend.scraper.web.page_cache as ra
 
     _patch_url_safety(
         monkeypatch,
@@ -376,7 +376,7 @@ _CHALLENGE_HTML = (
 @pytest.mark.asyncio
 async def test_cache_job_page_never_stores_a_bot_wall(test_db, monkeypatch):
     """The cached text is tailoring's last-resort JD, so a challenge page must not land there."""
-    import backend.scraper._shared.page_cache as ra
+    import backend.scraper.web.page_cache as ra
 
     _patch_url_safety(monkeypatch, gate=True, safe_get=_Resp(text=_CHALLENGE_HTML))
     tried = []
@@ -396,7 +396,7 @@ async def test_cache_job_page_never_stores_a_bot_wall(test_db, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_cache_job_page_records_a_playwright_failure(test_db, monkeypatch):
-    import backend.scraper._shared.page_cache as ra
+    import backend.scraper.web.page_cache as ra
 
     _patch_url_safety(monkeypatch, gate=True, safe_get=RuntimeError("connection reset"))
 
@@ -414,7 +414,7 @@ async def test_cache_job_page_records_a_playwright_failure(test_db, monkeypatch)
 @pytest.mark.asyncio
 async def test_cache_job_page_records_no_usable_content(test_db, monkeypatch):
     """Both fetchers succeeded but the page carries no text worth keeping."""
-    import backend.scraper._shared.page_cache as ra
+    import backend.scraper.web.page_cache as ra
 
     _patch_url_safety(
         monkeypatch, gate=True, safe_get=_Resp(text="<html><body>hi</body></html>")
@@ -433,7 +433,7 @@ async def test_cache_job_page_records_no_usable_content(test_db, monkeypatch):
 @pytest.mark.asyncio
 async def test_cache_job_page_records_an_unexpected_failure(test_db, monkeypatch):
     """An exception outside the fetch arms still lands in `cache_error`."""
-    import backend.scraper._shared.page_cache as ra
+    import backend.scraper.web.page_cache as ra
 
     _patch_url_safety(monkeypatch, gate=True, safe_get=_Resp(text=_GOOD_HTML))
 
@@ -452,7 +452,7 @@ async def test_cache_job_page_rolls_back_when_recording_an_unsafe_url_fails(
     test_db, monkeypatch
 ):
     """Even the "write down why we refused" commit has a rollback arm."""
-    from backend.scraper._shared.url_safety import UnsafeURLError
+    from backend.scraper.web.url_safety import UnsafeURLError
 
     job = make_job(test_db)
     _patch_url_safety(monkeypatch, gate=UnsafeURLError("private range"))
@@ -465,7 +465,7 @@ async def test_cache_job_page_rolls_back_when_recording_an_unsafe_url_fails(
 async def test_cache_job_page_rolls_back_when_recording_an_unsafe_redirect_fails(
     test_db, monkeypatch
 ):
-    from backend.scraper._shared.url_safety import UnsafeURLError
+    from backend.scraper.web.url_safety import UnsafeURLError
 
     job = make_job(test_db)
     _patch_url_safety(
@@ -480,7 +480,7 @@ async def test_cache_job_page_rolls_back_when_recording_an_unsafe_redirect_fails
 async def test_cache_job_page_rolls_back_when_recording_no_content_fails(
     test_db, monkeypatch
 ):
-    import backend.scraper._shared.page_cache as ra
+    import backend.scraper.web.page_cache as ra
 
     job = make_job(test_db)
     _patch_url_safety(
@@ -500,7 +500,7 @@ async def test_cache_job_page_rolls_back_when_recording_no_content_fails(
 async def test_cache_job_page_rolls_back_when_recording_an_unexpected_failure_fails(
     test_db, monkeypatch
 ):
-    import backend.scraper._shared.page_cache as ra
+    import backend.scraper.web.page_cache as ra
 
     job = make_job(test_db)
     _patch_url_safety(monkeypatch, gate=True, safe_get=_Resp(text=_GOOD_HTML))
@@ -797,7 +797,7 @@ def test_extract_leaves_company_empty_rather_than_naming_a_board(client, monkeyp
 
 
 def test_extract_refuses_an_unsafe_url(client, monkeypatch):
-    from backend.scraper._shared.url_safety import UnsafeURLError
+    from backend.scraper.web.url_safety import UnsafeURLError
 
     _patch_url_safety(monkeypatch, gate=UnsafeURLError("loopback"))
     r = assert_clean(

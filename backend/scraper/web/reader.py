@@ -11,9 +11,9 @@ import re
 
 from bs4 import BeautifulSoup
 
-from backend.scraper._shared.bot_wall import is_bot_wall
-from backend.scraper._shared.page_cache import _extract_clean_content
 from backend.scraper.ats._descriptions import _LINKEDIN_DESCRIPTION_SELECTOR
+from backend.scraper.web.bot_wall import is_bot_wall
+from backend.scraper.web.page_cache import _extract_clean_content
 
 logger = logging.getLogger("jobnavigator.scraper.reader")
 
@@ -52,7 +52,7 @@ def linkedin_html(page: str) -> str | None:
 
 async def linkedin_posting(posting_id: str) -> str | None:
     """Fetch a LinkedIn posting from the guest endpoint. None when LinkedIn does not serve it."""
-    from backend.scraper._shared.url_safety import safe_get
+    from backend.scraper.web.url_safety import safe_get
 
     if not re.fullmatch(r"\d+", posting_id or ""):
         return None

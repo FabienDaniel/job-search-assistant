@@ -76,7 +76,7 @@ class _Resp:
 
 def _patch_safe_get(monkeypatch, result):
     """Point `url_safety.safe_get` at `result` (a response, or an exception to raise)."""
-    import backend.scraper._shared.url_safety as us
+    import backend.scraper.web.url_safety as us
 
     async def _fake(*a, **kw):
         if isinstance(result, BaseException):
@@ -797,7 +797,7 @@ def test_applying_reuses_an_existing_application_and_company(client, test_db):
 
 
 def test_cache_applied_queues_only_uncached_applied_jobs(client, test_db, monkeypatch):
-    import backend.scraper._shared.page_cache as ra
+    import backend.scraper.web.page_cache as ra
 
     queued = []
 
@@ -878,7 +878,7 @@ def test_frame_check_blocks_on_a_confident_framing_signal(
 
 
 def test_frame_check_refuses_an_unsafe_url(client, test_db, monkeypatch):
-    from backend.scraper._shared.url_safety import UnsafeURLError
+    from backend.scraper.web.url_safety import UnsafeURLError
 
     _patch_safe_get(monkeypatch, UnsafeURLError("private range"))
     job = make_job(test_db)
@@ -975,7 +975,7 @@ def test_live_page_missing_job_is_404(client):
 
 
 def test_live_page_refuses_an_unsafe_url(client, test_db, monkeypatch):
-    from backend.scraper._shared.url_safety import UnsafeURLError
+    from backend.scraper.web.url_safety import UnsafeURLError
 
     _patch_safe_get(monkeypatch, UnsafeURLError("loopback"))
     job = make_job(test_db)

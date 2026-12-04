@@ -19,7 +19,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from backend.scraper._shared.urls import host_matches
+from backend.scraper.web.urls import host_matches
 
 PM_TITLE = re.compile(r"\bproduct manager\b", re.I)
 TITLE_EXCLUDE = re.compile(

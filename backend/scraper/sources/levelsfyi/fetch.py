@@ -6,13 +6,13 @@ import logging
 import time
 
 from backend.models.db import Search
-from backend.scraper._shared import levels_jobs
-from backend.scraper._shared.browser import _close_page, _get_browser, _new_page
 from backend.scraper.sources.levelsfyi.parse import (
     _levelsfyi_job_id,
     _parse_levelsfyi_salary,
     listing_row,
 )
+from backend.scraper.web import levels_jobs
+from backend.scraper.web.browser import _close_page, _get_browser, _new_page
 
 logger = logging.getLogger("jobnavigator.playwright")
 
