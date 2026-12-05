@@ -98,7 +98,7 @@ def test_run_still_allowed_on_keyword_search(api_client, test_db, monkeypatch):
 
 
 # ── the test preview must apply title_exclude_global, same as the run does ──
-# (scraper/sources/jobspy.py:285) and same as the Companies preview (routes_companies.py:603).
+# (scraper/ingest/preview.py) and same as the Companies preview (routes_companies.py:603).
 
 
 def _seed_global_exclude(db, keywords):

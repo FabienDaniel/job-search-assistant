@@ -1,4 +1,4 @@
-"""Tests for _shared/analysis.py — inline-analysis wrapper."""
+"""Tests for ingest/analysis.py — inline-analysis wrapper."""
 
 from unittest.mock import AsyncMock, MagicMock
 
@@ -16,12 +16,12 @@ async def test_analyze_inline_calls_both_h1b_and_salary(monkeypatch):
     def fake_salary(job, h1b_median=None):
         called["salary"] = getattr(job, "id", None)
 
-    monkeypatch.setattr("backend.scraper._shared.analysis.check_job_h1b", fake_h1b)
+    monkeypatch.setattr("backend.scraper.ingest.analysis.check_job_h1b", fake_h1b)
     monkeypatch.setattr(
-        "backend.scraper._shared.analysis.apply_salary_to_job", fake_salary
+        "backend.scraper.ingest.analysis.apply_salary_to_job", fake_salary
     )
 
-    from backend.scraper._shared.analysis import analyze_inline
+    from backend.scraper.ingest.analysis import analyze_inline
 
     class FakeJob:
         id = "job-1"
@@ -44,12 +44,12 @@ async def test_analyze_inline_tolerates_h1b_exception(monkeypatch):
     def ok_salary(job, h1b_median=None):
         salary_called.append(True)
 
-    monkeypatch.setattr("backend.scraper._shared.analysis.check_job_h1b", broken_h1b)
+    monkeypatch.setattr("backend.scraper.ingest.analysis.check_job_h1b", broken_h1b)
     monkeypatch.setattr(
-        "backend.scraper._shared.analysis.apply_salary_to_job", ok_salary
+        "backend.scraper.ingest.analysis.apply_salary_to_job", ok_salary
     )
 
-    from backend.scraper._shared.analysis import analyze_inline
+    from backend.scraper.ingest.analysis import analyze_inline
 
     class FakeJob:
         id = "job-1"
@@ -70,12 +70,12 @@ async def test_analyze_inline_tolerates_salary_exception(monkeypatch):
     def broken_salary(job, h1b_median=None):
         raise RuntimeError("salary broken")
 
-    monkeypatch.setattr("backend.scraper._shared.analysis.check_job_h1b", ok_h1b)
+    monkeypatch.setattr("backend.scraper.ingest.analysis.check_job_h1b", ok_h1b)
     monkeypatch.setattr(
-        "backend.scraper._shared.analysis.apply_salary_to_job", broken_salary
+        "backend.scraper.ingest.analysis.apply_salary_to_job", broken_salary
     )
 
-    from backend.scraper._shared.analysis import analyze_inline
+    from backend.scraper.ingest.analysis import analyze_inline
 
     class FakeJob:
         id = "job-1"
@@ -95,12 +95,12 @@ async def test_analyze_inline_forwards_db_and_h1b_median(monkeypatch):
     def fake_salary(job, h1b_median=None):
         captured["salary_median"] = h1b_median
 
-    monkeypatch.setattr("backend.scraper._shared.analysis.check_job_h1b", fake_h1b)
+    monkeypatch.setattr("backend.scraper.ingest.analysis.check_job_h1b", fake_h1b)
     monkeypatch.setattr(
-        "backend.scraper._shared.analysis.apply_salary_to_job", fake_salary
+        "backend.scraper.ingest.analysis.apply_salary_to_job", fake_salary
     )
 
-    from backend.scraper._shared.analysis import analyze_inline
+    from backend.scraper.ingest.analysis import analyze_inline
 
     class FakeJob:
         id = "job-1"
@@ -118,10 +118,10 @@ async def test_analyze_inline_extracts_salary_with_the_real_extractor(monkeypatc
     async def no_h1b(job, db=None):
         job._h1b_median = None
 
-    monkeypatch.setattr("backend.scraper._shared.analysis.check_job_h1b", no_h1b)
+    monkeypatch.setattr("backend.scraper.ingest.analysis.check_job_h1b", no_h1b)
 
     from backend.models.db import Job
-    from backend.scraper._shared.analysis import analyze_inline
+    from backend.scraper.ingest.analysis import analyze_inline
 
     job = Job(
         title="Site Reliability Engineer",

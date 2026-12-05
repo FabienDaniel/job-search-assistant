@@ -44,9 +44,9 @@ def offline(monkeypatch):
     async def _instant(_s):
         return None
 
-    monkeypatch.setattr(cp, "_fetch_descriptions_parallel", _no_desc)
+    monkeypatch.setattr(cp.company, "_fetch_descriptions_parallel", _no_desc)
     monkeypatch.setattr(h1b, "check_job_h1b", _no_h1b)
-    monkeypatch.setattr(cp.asyncio, "sleep", _instant)
+    monkeypatch.setattr(cp.batch.asyncio, "sleep", _instant)
 
 
 POSTINGS = [
@@ -69,7 +69,7 @@ def _handler(monkeypatch, postings_by_url=None):
             return [dict(p) for p in postings_by_url.get(url, [])]
         return [dict(p) for p in POSTINGS]
 
-    monkeypatch.setattr(cp, "_dispatch_ats", fake_dispatch)
+    monkeypatch.setattr(cp.fetch, "_dispatch_ats", fake_dispatch)
     return calls
 
 
@@ -258,14 +258,14 @@ async def test_one_accounts_ingest_failing_does_not_stop_the_other(
     with use_account(b):
         _company(test_db)
 
-    real_refresh = cp._apply_company_filters
+    real_refresh = cp.company._apply_company_filters
 
     def _boom(jobs, company, *args):
         if current_account.get() == a:
             raise RuntimeError("owner ingest exploded")
         return real_refresh(jobs, company, *args)
 
-    monkeypatch.setattr(cp, "_apply_company_filters", _boom)
+    monkeypatch.setattr(cp.company, "_apply_company_filters", _boom)
     # a filter is needed for _apply_company_filters to run at all
     from backend.tests.r4_support import set_setting
 
@@ -296,7 +296,7 @@ async def test_shared_fetch_failure_reaches_every_subscriber_once(
         n["calls"] += 1
         raise RuntimeError("board down")
 
-    monkeypatch.setattr(cp, "_fetch_postings", _broken)
+    monkeypatch.setattr(cp.company, "_fetch_postings", _broken)
     _company(test_db)
     with use_account(b):
         _company(test_db)
@@ -398,8 +398,9 @@ async def test_searches_differing_only_in_results_and_hours_share_one_fetch(
 
     await orch.run_all(force=True)
 
-    assert len(calls) == 1, "one JobSpy call for both accounts"
-    assert calls[0]["results_wanted"] == 3 and calls[0]["hours_old"] == 24
+    # One JobSpy call per board, shared by both accounts.
+    assert sorted(c["site_name"][0] for c in calls) == ["indeed", "linkedin"]
+    assert all(c["results_wanted"] == 3 and c["hours_old"] == 24 for c in calls)
     jobs = _jobs(test_db)
     # A: first two rows per board, posted within its window (the 2- and 5-day-old dropped)
     assert {t for t, _ in jobs[a]} == {
@@ -431,7 +432,7 @@ async def test_searches_differing_in_a_fetch_parameter_are_two_fetches(
     with use_account(b):
         _search(test_db, location="Paris")
     await orch.run_all(force=True)
-    assert len(calls) == 2
+    assert len(calls) == 4  # two fetches of two boards each
 
 
 @pytest.mark.asyncio
@@ -486,24 +487,24 @@ async def test_one_search_ingest_failing_does_not_stop_the_other(
     test_db, accounts, monkeypatch, offline
 ):
     import backend.scraper.orchestrator as orch
-    import backend.scraper.sources.jobspy as js
     from backend.accounts.context import current_account
+    from backend.scraper.ingest import pipeline
 
     a, b = accounts
     calls = _fake_jobspy(monkeypatch, ROWS)
-    real = js.apply_company_filter
+    real = pipeline.build_search_exclude_sets
 
-    def _boom(df, cf):
+    def _boom(db, search):
         if current_account.get() == a:
             raise RuntimeError("owner ingest exploded")
-        return real(df, cf)
+        return real(db, search)
 
-    monkeypatch.setattr(js, "apply_company_filter", _boom)
+    monkeypatch.setattr(pipeline, "build_search_exclude_sets", _boom)
     _search(test_db)
     with use_account(b):
         _search(test_db)
     await orch.run_all(force=True)
-    assert len(calls) == 1
+    assert len(calls) == 2  # one per board, fetched once for both accounts
     logs = {l.account_id: l for l in _logs(test_db)}
     assert (
         "exploded" in (logs[a].error or "")
@@ -512,26 +513,23 @@ async def test_one_search_ingest_failing_does_not_stop_the_other(
     )
 
 
-def test_trim_postings_unit():
-    import pandas as pd
+def test_a_subscriber_cuts_a_shared_fetch_to_its_own_hours_unit():
+    """Day-granular, and only when the fetch asked for more than this search's own window. The
+    results cut is the pipeline's (test_ingest_pipeline)."""
+    from backend.scraper.sources.jobspy import _within_own_hours
 
-    from backend.scraper.sources.jobspy import trim_postings
+    def row(days_ago, fetched=168):
+        posted = (datetime.now(timezone.utc) - timedelta(days=days_ago)).date()
+        return {"date_posted": str(posted), "fetched_hours": fetched}
 
-    df = pd.DataFrame(
-        ROWS
-        + [dict(_row("indeed", "No date", "https://indeed.test/9"), date_posted=None)]
+    own_day = Search(hours_old=24)
+    assert _within_own_hours(row(0), own_day) is None
+    assert _within_own_hours(row(1), own_day) is None  # the cutoff day stays
+    assert _within_own_hours(row(2), own_day) == "Older than 24 h"
+    assert _within_own_hours(row(5, fetched=24), own_day) is None  # its own fetch
+    assert (
+        _within_own_hours({"date_posted": None, "fetched_hours": 168}, own_day) is None
     )
-    same = trim_postings(df, 50, 168, 50, 168)
-    assert len(same) == len(df)
-    by_age = trim_postings(df, 50, 24, 50, 168)
-    assert set(by_age["title"]) == {
-        "Product Manager",
-        "Product Owner",
-        "PM Generalist",
-        "No date",
-    }
-    by_count = trim_postings(df, 1, 168, 50, 168)
-    assert list(by_count["title"]) == ["Product Manager", "PM Generalist"]
 
 
 # ── single account: identical to the pre-MT-8 path ──────────────────────────
@@ -622,4 +620,5 @@ async def test_single_account_path_is_identical_to_the_old_path(
     old = _snapshot(test_db)
 
     assert new == old
-    assert len(new[0]) == len(ROWS) + len(POSTINGS) - 0 and len(new[1]) == 2
+    # results_wanted=1: the first row of each JobSpy board, then every career-page posting.
+    assert len(new[0]) == 2 + len(POSTINGS) and len(new[1]) == 2

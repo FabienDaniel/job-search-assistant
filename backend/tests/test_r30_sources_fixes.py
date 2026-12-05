@@ -7,13 +7,19 @@ S-06 "Company include · exact" is honoured by TrulyRemote, CaribbeanJobs and Ap
 S-10 Ignored rows carry no content_hash, so they never refuse the user's own save.
 """
 
+import dataclasses
 import json
 
 import pytest
 
 from backend.accounts.context import unscoped, use_account
 from backend.models.db import Account, Job, ScrapeLog, Search
+from backend.scraper.ingest import details, pipeline
+from backend.scraper.ingest import http as ingest_http
 from backend.scraper.sources import apify, caribbeanjobs, trulyremote
+from backend.scraper.sources.caribbeanjobs import fetch as cj_fetch
+from backend.scraper.sources.caribbeanjobs import parse as cj_parse
+from backend.scraper.sources.trulyremote import fetch as tr_fetch
 
 
 @pytest.fixture
@@ -35,13 +41,13 @@ def _quiet(monkeypatch):
     async def analyze(job, db=None, **kw):
         job.h1b_jd_flag = "visa" in (job.description or "").lower()
 
-    for mod in (trulyremote, caribbeanjobs):
-        monkeypatch.setattr(mod.asyncio, "sleep", no_sleep)
-        monkeypatch.setattr(mod, "analyze_inline", analyze)
+    monkeypatch.setattr("asyncio.sleep", no_sleep)
+    monkeypatch.setattr(pipeline, "analyze_inline", analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
-    trulyremote._roster_cache.update(rows=None, expires=0.0)
+    tr_fetch._roster_cache.update(rows=None, expires=0.0)
     yield
-    trulyremote._roster_cache.update(rows=None, expires=0.0)
+    tr_fetch._roster_cache.update(rows=None, expires=0.0)
 
 
 class _Resp:
@@ -117,8 +123,8 @@ def _cj_serve(monkeypatch, rows, pages):
             raise resp
         return resp
 
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_get", fake_get)
+    monkeypatch.setattr(cj_fetch, "_fetch_listings", fake_listings)
+    monkeypatch.setattr(cj_fetch, "_get", fake_get)
     return requested
 
 
@@ -161,8 +167,8 @@ def _tr_serve(monkeypatch, rows, page_for):
         requested.append(job_url)
         return page_for(job_url)
 
-    monkeypatch.setattr(trulyremote, "_fetch_roster", fake_roster)
-    monkeypatch.setattr(trulyremote, "_get", fake_get)
+    monkeypatch.setattr(tr_fetch, "_fetch_roster", fake_roster)
+    monkeypatch.setattr(tr_fetch, "_get", fake_get)
     return requested
 
 
@@ -200,11 +206,21 @@ async def test_caribbeanjobs_an_unread_page_is_retried_next_run(
     assert job.description == "The full description from the job page."
 
 
+def _cj_one_page_at_a_time(monkeypatch):
+    board = caribbeanjobs.BOARDS["caribbeanjobs"]
+    monkeypatch.setitem(
+        caribbeanjobs.BOARDS,
+        "caribbeanjobs",
+        dataclasses.replace(board, detail_concurrency=1),
+    )
+
+
 @pytest.mark.asyncio
 async def test_caribbeanjobs_body_exclusion_and_expiry_see_the_page_read_on_the_retry(
     test_db, monkeypatch
 ):
-    """The cases the blurb used to slip past: a visa line and an expired posting on the page."""
+    """The cases the blurb used to slip past: a visa line and an expired posting on the page.
+    Both are kept as ignored once their page is read, so it is not read again."""
     search = _search(test_db, "caribbeanjobs", search_term="engineer")
     visa, old = "https://cj.test/visa", "https://cj.test/old"
     _cj_serve(
@@ -230,7 +246,8 @@ async def test_caribbeanjobs_body_exclusion_and_expiry_see_the_page_read_on_the_
     test_db.expire_all()
     assert r2["new_jobs"] == 0
     assert {(j.title, j.status) for j in test_db.query(Job).all()} == {
-        ("Visa Role", "ignored")
+        ("Visa Role", "ignored"),
+        ("Old Role", "ignored"),
     }
 
 
@@ -271,7 +288,7 @@ async def test_caribbeanjobs_preview_flags_a_sampled_page_that_failed(
 async def test_caribbeanjobs_a_throttled_or_challenged_page_stops_the_remaining_reads(
     test_db, monkeypatch, stop
 ):
-    monkeypatch.setattr(caribbeanjobs, "_DETAIL_CONCURRENCY", 1)
+    _cj_one_page_at_a_time(monkeypatch)
     search = _search(test_db, "caribbeanjobs", search_term="engineer")
     urls = [f"https://cj.test/{i}" for i in range(5)]
     pages = {u: _Resp(200, _cj_page(f"Engineer {i}")) for i, u in enumerate(urls)}
@@ -298,20 +315,18 @@ async def test_caribbeanjobs_get_still_backs_off_before_the_stop(monkeypatch):
         def __init__(self):
             self.n = 0
 
-        async def get(self, url, params=None):
+        async def get(self, url, params=None, **kw):
             self.n += 1
             return _Resp(429)
 
-    monkeypatch.setattr(caribbeanjobs.asyncio, "sleep", fake_sleep)
-    monkeypatch.setattr(caribbeanjobs, "_DETAIL_CONCURRENCY", 1)
+    monkeypatch.setattr(ingest_http.asyncio, "sleep", fake_sleep)
+    _cj_one_page_at_a_time(monkeypatch)
     client = _Client()
-    out = await caribbeanjobs._fetch_details(
-        client, [_cj_row("A", "https://cj.test/1"), _cj_row("B", "https://cj.test/2")]
-    )
-    assert out == {}
-    assert client.n == caribbeanjobs._RATE_LIMIT_TRIES, (
-        "one page's retries, then no second page"
-    )
+    rows = [_cj_row("A", "https://cj.test/1"), _cj_row("B", "https://cj.test/2")]
+    rows = [{**cj_parse.listing_row(r), "source": "caribbeanjobs"} for r in rows]
+    await details._fill_details(client, rows, caribbeanjobs.BOARDS)
+    assert all(r.get("detail_error") for r in rows)
+    assert client.n == 3, "one page's three tries, then no second page"
     assert waits == [5.0, 10.0]
 
 
@@ -324,7 +339,11 @@ async def test_trulyremote_a_throttle_stop_holds_for_every_subscriber(
     import backend.scraper.orchestrator as orch
 
     a, b = accounts
-    monkeypatch.setattr(trulyremote, "_DETAIL_CONCURRENCY", 1)
+    monkeypatch.setitem(
+        trulyremote.BOARDS,
+        "trulyremote",
+        dataclasses.replace(trulyremote.BOARDS["trulyremote"], detail_concurrency=1),
+    )
     rows = [_tr_row(f"Engineer {i}", f"https://trw.test/jobs/{i}") for i in range(3)]
     state = {"throttled": True}
     requested = _tr_serve(
@@ -377,13 +396,13 @@ async def test_two_accounts_run_alls_back_to_back_fetch_the_board_once(
         lambda u: _Resp(200, _tr_md(next(r["title"] for r in rows if r["url"] == u))),
     )
     rosters = []
-    serve_roster = trulyremote._fetch_roster
+    serve_roster = tr_fetch._fetch_roster
 
     async def counted_roster(client):
         rosters.append(1)
         return await serve_roster(client)
 
-    monkeypatch.setattr(trulyremote, "_fetch_roster", counted_roster)
+    monkeypatch.setattr(tr_fetch, "_fetch_roster", counted_roster)
     _search(test_db, "trulyremote")
     with use_account(b):
         _search(test_db, "trulyremote")
@@ -407,7 +426,7 @@ async def test_caribbeanjobs_a_throttle_stop_holds_for_every_subscriber(
     import backend.scraper.orchestrator as orch
 
     a, b = accounts
-    monkeypatch.setattr(caribbeanjobs, "_DETAIL_CONCURRENCY", 1)
+    _cj_one_page_at_a_time(monkeypatch)
     rows = [_cj_row(f"Engineer {i}", f"https://cj.test/{i}") for i in range(3)]
     requested = _cj_serve(monkeypatch, rows, {r["url"]: _Resp(429) for r in rows})
     _search(test_db, "caribbeanjobs", search_term="engineer")
@@ -430,30 +449,27 @@ async def test_a_halt_from_an_earlier_subscriber_skips_the_reads_but_not_the_cac
     async def fake_get(client, url, params=None):
         raise AssertionError("no request after the stop")
 
-    monkeypatch.setattr(trulyremote, "_get", fake_get)
-    cached = {
-        "title": "Read",
-        "company": "Acme",
-        "url": "https://trw.test/jobs/1",
-        "description": "x",
+    monkeypatch.setattr(tr_fetch, "_get", fake_get)
+    rows = [
+        dict(_tr_row("Read", "https://trw.test/jobs/1"), source="trulyremote"),
+        dict(_tr_row("Unread", "https://trw.test/jobs/2"), source="trulyremote"),
+    ]
+    memo = {
+        "trulyremote_details": {
+            "https://trw.test/jobs/1": dict(rows[0], description="The full text")
+        },
+        "trulyremote_halt": {"reason": "still rate-limited (429) after retries"},
     }
-    out = await trulyremote._fetch_details(
-        None,
-        [
-            _tr_row("Read", "https://trw.test/jobs/1"),
-            _tr_row("Unread", "https://trw.test/jobs/2"),
-        ],
-        cache={"https://trw.test/jobs/1": cached},
-        halt={"reason": "still rate-limited (429) after retries"},
-    )
-    assert list(out) == ["https://trw.test/jobs/1"]
+    await details._fill_details(None, rows, trulyremote.BOARDS, memo)
+    assert rows[0]["description"] == "The full text" and "detail_error" not in rows[0]
+    assert rows[1]["detail_error"] == "still rate-limited (429) after retries"
 
 
 # ══ S-06: Company include ════════════════════════════════════════════════════
 
 
 def test_company_included_is_an_exact_case_insensitive_match():
-    from backend.scraper._shared.filters import company_included
+    from backend.scraper.ingest.filters import company_included
 
     assert company_included("GitLab", []) == (True, None)
     assert company_included("GitLab", None) == (True, None)
@@ -576,14 +592,19 @@ async def test_apify_honours_company_include_in_run_and_preview(test_db, monkeyp
             for i, c in enumerate(["Stripe", "Acme"])
         ]
 
-    async def fake_collect(_search, limit):
-        return jobs(), {"apify_greenhouse": {"seen": 0, "new": 0, "returned": 2}}
+    async def fake_listing(client, search, limit):
+        return jobs()
 
     async def no_analyze(job, db=None, arrangement=None):
         job.h1b_jd_flag = False
 
-    monkeypatch.setattr(apify, "_collect", fake_collect)
-    monkeypatch.setattr(apify, "analyze_inline", no_analyze)
+    board = apify.BOARDS["apify_greenhouse"]
+    monkeypatch.setitem(
+        apify.BOARDS,
+        "apify_greenhouse",
+        dataclasses.replace(board, listing=fake_listing),
+    )
+    monkeypatch.setattr(pipeline, "analyze_inline", no_analyze)
     search = _search(
         test_db,
         "apify",
@@ -608,7 +629,7 @@ async def test_apify_honours_company_include_in_run_and_preview(test_db, monkeyp
 
 
 def test_mark_ignored_drops_the_content_hash():
-    from backend.scraper._shared.dedup import mark_ignored
+    from backend.scraper.ingest.dedup import mark_ignored
 
     job = Job(external_id="x", content_hash="h", status="new")
     mark_ignored(job)
@@ -700,10 +721,10 @@ async def test_company_page_ignored_rows_have_no_content_hash(test_db, monkeypat
     async def instant(_s):
         return None
 
-    monkeypatch.setattr(cp, "_fetch_descriptions_parallel", no_desc)
+    monkeypatch.setattr(cp.company, "_fetch_descriptions_parallel", no_desc)
     monkeypatch.setattr(h1b, "check_job_h1b", flag_engineer)
-    monkeypatch.setattr(cp, "_dispatch_ats", fake_dispatch)
-    monkeypatch.setattr(cp.asyncio, "sleep", instant)
+    monkeypatch.setattr(cp.fetch, "_dispatch_ats", fake_dispatch)
+    monkeypatch.setattr(cp.batch.asyncio, "sleep", instant)
     test_db.add(
         Company(
             name="Acme",
@@ -741,7 +762,7 @@ def _legacy_ignored(
     db, company="Acme", title="Product Manager", url="https://board.test/pm-1"
 ):
     """An ignored row as scrapers wrote it before 3.0: with a content_hash."""
-    from backend.scraper._shared.dedup import make_content_hash, make_external_id
+    from backend.scraper.ingest.dedup import make_content_hash, make_external_id
 
     db.add(
         Job(

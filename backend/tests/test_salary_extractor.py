@@ -255,14 +255,14 @@ def test_is_non_annual(text, expected):
 
 
 def test_jobright_salary_string_hourly_is_not_read_as_thousands():
-    from backend.scraper.sources import jobright
+    from backend.scraper.sources.jobright import parse as jobright
 
     assert jobright._parse_salary("$45/hr - $60/hr") == (None, None)
     assert jobright._parse_salary("$120K - $180K/yr") == (120000, 180000)
 
 
 def test_linkedin_personal_salary_string_hourly_is_text_only():
-    from backend.scraper.sources import linkedin_personal
+    from backend.scraper.sources.linkedin import parse as linkedin_personal
 
     r = linkedin_personal._parse_salary_text("$45/hr - $60/hr")
     assert (r["salary_min"], r["salary_max"], r["salary_text"]) == (
@@ -275,7 +275,7 @@ def test_linkedin_personal_salary_string_hourly_is_text_only():
 
 
 def test_levelsfyi_card_hourly_is_skipped():
-    from backend.scraper.sources import levelsfyi
+    from backend.scraper.sources.levelsfyi import parse as levelsfyi
 
     assert levelsfyi._parse_levelsfyi_salary("Austin, TX · Remote · $45/hr")[2:] == (
         None,
@@ -300,7 +300,7 @@ def test_levelsfyi_card_hourly_is_skipped():
     ],
 )
 def test_jobspy_only_yearly_rows_are_stored(interval, lo, hi, ok):
-    from backend.scraper.sources.jobspy import _jobspy_yearly
+    from backend.scraper.sources.jobspy.parse import _jobspy_yearly
 
     assert _jobspy_yearly(interval, lo, hi) is ok
 
@@ -522,9 +522,9 @@ def test_yearly_usd(low, high, currency, period, stored):
     ],
 )
 def test_trulyremote_short_period_usd_is_text_only(text):
-    from backend.scraper.sources import trulyremote
+    from backend.scraper.sources.trulyremote import parse
 
-    fields = trulyremote._salary_fields(text)
+    fields = parse._salary_fields(text)
     assert fields["salary_usd_annual"] is False and fields["salary_text"] == text
 
 
@@ -538,37 +538,36 @@ def test_trulyremote_short_period_usd_is_text_only(text):
     ],
 )
 def test_caribbeanjobs_short_period_usd_is_text_only(text):
-    from backend.scraper.sources import caribbeanjobs
+    from backend.scraper.ingest.salary import amount_range
+    from backend.scraper.sources.caribbeanjobs import parse as cj_parse
 
-    lo, hi = caribbeanjobs._parse_salary(text)
+    lo, hi = amount_range(text)
     j = {
         "salary_min": lo,
         "salary_max": hi,
-        "salary_currency": caribbeanjobs._currency_of(text),
-        "salary_unit": caribbeanjobs._unit_of(text),
+        "salary_currency": cj_parse._currency_of(text),
+        "salary_unit": cj_parse._unit_of(text),
     }
     assert j["salary_currency"] == "USD"
-    assert caribbeanjobs._usd_annual(j) == (None, None)
+    assert cj_parse._usd_annual(j) == (None, None)
 
 
 def test_caribbeanjobs_json_ld_period_from_the_amount_text_or_unit_text():
-    from backend.scraper.sources import caribbeanjobs
+    from backend.scraper.sources.caribbeanjobs import parse as cj_parse
 
     raw = """<script id="jobPostingSchema" type="application/ld+json">
         {"@type": "JobPosting", "title": "Accountant",
          "baseSalary": {"currency": "USD", "value": {"minValue": "4,000 a month", "maxValue": "6,000"}}}
         </script>"""
-    out = caribbeanjobs._parse_detail(
-        raw, {"title": "x", "company": "Acme", "location": ""}
-    )
-    assert out["salary_unit"] == "MONTH" and caribbeanjobs._usd_annual(out) == (
+    out = cj_parse._parse_detail(raw, {"title": "x", "company": "Acme", "location": ""})
+    assert out["salary_unit"] == "MONTH" and cj_parse._usd_annual(out) == (
         None,
         None,
     )
     per_month = raw.replace(
         '"maxValue": "6,000"', '"maxValue": "6,000", "unitText": "per_month"'
     )
-    out = caribbeanjobs._parse_detail(
+    out = cj_parse._parse_detail(
         per_month, {"title": "x", "company": "Acme", "location": ""}
     )
     assert out["salary_unit"] == "MONTH"

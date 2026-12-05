@@ -2,7 +2,7 @@
 
 import pytest
 
-from backend.scraper._shared.postings import (
+from backend.scraper.postings.postings import (
     is_employer_key,
     is_short_link,
     posting_key,
@@ -477,7 +477,7 @@ async def test_resolve_short_link_follows_to_the_posting(monkeypatch):
         assert url == "https://grnh.se/abc123"
         return _Resp()
 
-    monkeypatch.setattr("backend.scraper._shared.url_safety.safe_get", fake_get)
+    monkeypatch.setattr("backend.scraper.web.url_safety.safe_get", fake_get)
     assert await resolve_short_link("https://grnh.se/abc123") == _Resp.url
     # anything else is left alone, without a request
     assert (
@@ -491,7 +491,7 @@ async def test_resolve_short_link_keeps_the_link_on_failure(monkeypatch):
     async def boom(url, timeout=None):
         raise RuntimeError("down")
 
-    monkeypatch.setattr("backend.scraper._shared.url_safety.safe_get", boom)
+    monkeypatch.setattr("backend.scraper.web.url_safety.safe_get", boom)
     assert (
         await resolve_short_link("https://grnh.se/abc123") == "https://grnh.se/abc123"
     )

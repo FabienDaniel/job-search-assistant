@@ -72,11 +72,11 @@ def _first_run_auth(db):
     ],
 )
 def test_scrape_kwargs_carry_the_search_country(test_db, monkeypatch, stored, expected):
-    from backend.scraper.sources.jobspy import _run_sync
+    from backend.tests.jobspy_support import run_jobspy
 
     calls = []
     _record_kwargs(monkeypatch, calls)
-    _run_sync(_search(test_db, location="Toronto, Canada", country=stored))
+    run_jobspy(_search(test_db, location="Toronto, Canada", country=stored))
 
     assert calls, "scrape_jobs was never called"
     assert calls[0]["country_indeed"] == expected
@@ -84,12 +84,12 @@ def test_scrape_kwargs_carry_the_search_country(test_db, monkeypatch, stored, ex
 
 def test_country_indeed_is_not_a_constant(test_db, monkeypatch):
     """Two searches, two countries, one run each — a hardcoded literal fails here."""
-    from backend.scraper.sources.jobspy import _run_sync
+    from backend.tests.jobspy_support import run_jobspy
 
     calls = []
     _record_kwargs(monkeypatch, calls)
-    _run_sync(_search(test_db, location="Toronto, Canada", country="canada"))
-    _run_sync(_search(test_db, location="Warsaw, Poland", country="poland"))
+    run_jobspy(_search(test_db, location="Toronto, Canada", country="canada"))
+    run_jobspy(_search(test_db, location="Warsaw, Poland", country="poland"))
 
     sent = [c["country_indeed"] for c in calls]
     assert sent == ["canada", "poland"]

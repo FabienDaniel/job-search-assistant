@@ -3,7 +3,7 @@
 import pytest
 
 from backend.models.db import Job
-from backend.scraper._shared.link_kinds import classify, link_kind
+from backend.scraper.postings.link_kinds import classify, link_kind
 
 
 def test_an_employer_posting_is_direct():
@@ -117,7 +117,7 @@ def test_facets_count_link_kinds(test_db, api_client):
 
 
 def test_job_link_prefers_the_employer_link():
-    from backend.scraper._shared.link_kinds import job_link
+    from backend.scraper.postings.link_kinds import job_link
 
     gh = "https://boards.greenhouse.io/acme/jobs/4012345"
     assert (
@@ -155,7 +155,7 @@ def test_job_link_takes_a_stand_in_without_apply_url():
     """Description fetches pass a SimpleNamespace(id, description, url, cached_page_text)."""
     from types import SimpleNamespace
 
-    from backend.scraper._shared.link_kinds import job_link
+    from backend.scraper.postings.link_kinds import job_link
 
     assert (
         job_link(SimpleNamespace(url="https://acme.com/jobs/9"))

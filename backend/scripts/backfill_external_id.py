@@ -1,7 +1,7 @@
 """One-shot backfill: recompute Job.external_id with the canonical hash.
 
 Context: tests/round4/dup-report.md Section 2 ("Recommended follow-up").
-`_canonical_for_hash()` in backend/scraper/_shared/dedup.py now folds scheme,
+`_canonical_for_hash()` in backend/scraper/ingest/dedup.py now folds scheme,
 `www.`, path case, a trailing slash, an ATS apply/thanks suffix, and
 query-param order before hashing. Stored `Job.external_id` values were never
 rewritten when that landed, so ~35% of rows carry an id that no longer matches
@@ -38,7 +38,7 @@ from pathlib import Path
 from sqlalchemy import or_, text
 
 from backend.models.db import Job, SessionLocal
-from backend.scraper._shared.dedup import make_external_id
+from backend.scraper.ingest.dedup import make_external_id
 
 BATCH_SIZE = 1000
 REPO_ROOT = Path(__file__).resolve().parents[2]

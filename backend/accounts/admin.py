@@ -667,7 +667,7 @@ def forget_account_memory(account_id) -> None:
             pass
     acct_auth._clear(account_id)
     acct_auth._touched.pop(key, None)
-    refresh = sys.modules.get("backend.scraper._shared.linkedin_session")
+    refresh = sys.modules.get("backend.scraper.sources.linkedin.session")
     if refresh is not None:
         # keyed (account id, session) since the two LinkedIn sessions split
         for k in [
@@ -676,7 +676,7 @@ def forget_account_memory(account_id) -> None:
             if str(k[0] if isinstance(k, tuple) else k) == key
         ]:
             refresh._MEMBER_STATES.pop(k, None)
-    li = sys.modules.get("backend.scraper.sources.linkedin_extension")
+    li = sys.modules.get("backend.scraper.sources.linkedin.extension")
     if li is not None:
         li._linkedin_import_progress.forget(account_id)
     tg = sys.modules.get("backend.notifier.telegram")

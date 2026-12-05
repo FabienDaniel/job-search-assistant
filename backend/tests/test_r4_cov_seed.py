@@ -30,7 +30,7 @@ from backend.tests.r4_support import make_job
 @pytest.fixture(autouse=True)
 def _restore_dedup_cache():
     """`migrate_dedup_tracking_params` can eagerly reload the dedup cache — undo it."""
-    import backend.scraper._shared.dedup as dedup
+    import backend.scraper.ingest.dedup as dedup
 
     saved = dedup._tracking_params_cache
     yield
@@ -844,7 +844,7 @@ def test_a_non_list_dedup_setting_is_left_alone(test_db):
 
 def test_a_failing_eager_reload_does_not_break_the_migration(test_db, monkeypatch):
     """The cache reloads lazily anyway, so a reload failure is swallowed after the write."""
-    import backend.scraper._shared.dedup as dedup
+    import backend.scraper.ingest.dedup as dedup
 
     def _explode():
         raise RuntimeError("cache reload failed")

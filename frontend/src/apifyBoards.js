@@ -1,5 +1,5 @@
 // The boards an Apify search can pick. The backend owns the list
-// (PRESETS in backend/scraper/sources/apify.py, served by GET /searches/apify-boards),
+// (PRESETS in backend/scraper/sources/apify/presets.py, served by GET /searches/apify-boards),
 // so a new board needs no frontend change. One fetch per page load, shared by
 // both UIs; a failed fetch is retried on the next mount.
 import { useEffect, useState } from 'react'

@@ -2,7 +2,9 @@
 
 import pytest
 
-from backend.scraper.sources import trulyremote
+from backend.scraper.ingest import http as ingest_http
+from backend.scraper.sources.trulyremote import fetch as tr_fetch
+from backend.scraper.sources.trulyremote import parse as tr_parse
 
 _ROSTER = """# TrulyRemoteWork.com — Full Job Corpus
 
@@ -31,7 +33,7 @@ Do other things.
 
 
 def test_parse_roster_maps_every_field():
-    jobs = trulyremote._parse_roster(_ROSTER)
+    jobs = tr_parse._parse_roster(_ROSTER)
     assert [j["title"] for j in jobs] == ["Senior Backend Engineer", "Other Role"]
     first = jobs[0]
     assert first["company"] == "Acme"
@@ -53,24 +55,9 @@ def test_parse_roster_maps_every_field():
 
 
 def test_parse_roster_splits_on_the_last_at():
-    jobs = trulyremote._parse_roster("## Engineer at Large at Acme\n- URL: u\n\ndesc\n")
+    jobs = tr_parse._parse_roster("## Engineer at Large at Acme\n- URL: u\n\ndesc\n")
     assert jobs[0]["title"] == "Engineer at Large"
     assert jobs[0]["company"] == "Acme"
-
-
-@pytest.mark.parametrize(
-    "text,expected",
-    [
-        ("$152k - $205k", (152000, 205000)),
-        ("$123,840—$209,520", (123840, 209520)),
-        ("€100K - €125K", (100000, 125000)),
-        ("$178.5K", (178500, None)),
-        ("Competitive", (None, None)),
-        ("", (None, None)),
-    ],
-)
-def test_parse_salary(text, expected):
-    assert trulyremote._parse_salary(text) == expected
 
 
 @pytest.mark.parametrize(
@@ -88,7 +75,7 @@ def test_parse_salary(text, expected):
     ],
 )
 def test_salary_fields_gate_what_the_run_stores(text, usd_annual):
-    fields = trulyremote._salary_fields(text)
+    fields = tr_parse._salary_fields(text)
     assert fields["salary_usd_annual"] is usd_annual
     if text:
         assert fields["salary_text"] == text
@@ -96,17 +83,17 @@ def test_salary_fields_gate_what_the_run_stores(text, usd_annual):
 
 def test_get_url_appends_the_md_twin():
     assert (
-        trulyremote._get_url("https://trulyremotework.com/jobs/x")
+        tr_parse._get_url("https://trulyremotework.com/jobs/x")
         == "https://trulyremotework.com/jobs/x.md"
     )
 
 
 def test_md_text_strips_links_and_emphasis():
     assert (
-        trulyremote._md_text("[Growe](https://trulyremotework.com/companies/growe)")
+        tr_parse._md_text("[Growe](https://trulyremotework.com/companies/growe)")
         == "Growe"
     )
-    assert trulyremote._md_text("**Full-time**") == "Full-time"
+    assert tr_parse._md_text("**Full-time**") == "Full-time"
 
 
 _DETAIL = """# Affiliate Manager
@@ -130,9 +117,7 @@ The full description body.
 
 
 def test_parse_detail_prefers_the_md_twin():
-    out = trulyremote._parse_detail(
-        _DETAIL, {"title": "stale", "company": "", "url": "u"}
-    )
+    out = tr_parse._parse_detail(_DETAIL, {"title": "stale", "company": "", "url": "u"})
     assert out["title"] == "Affiliate Manager"
     assert out["company"] == "Growe"
     assert out["location"] == "Worldwide (Fully Remote)"
@@ -155,15 +140,15 @@ class _FakeClient:
         self._statuses = list(statuses)
         self.calls = 0
 
-    async def get(self, url, params=None):
+    async def get(self, url, params=None, **kw):
         self.calls += 1
         return _Resp(self._statuses.pop(0))
 
 
 def test_retry_after_parses_and_caps():
-    assert trulyremote._retry_after(_Resp(429, {"Retry-After": "7"})) == 7.0
-    assert trulyremote._retry_after(_Resp(429, {"Retry-After": "999"})) == 60.0
-    assert trulyremote._retry_after(_Resp(429, {})) == 0.0
+    assert ingest_http.retry_after(_Resp(429, {"Retry-After": "7"})) == 7.0
+    assert ingest_http.retry_after(_Resp(429, {"Retry-After": "999"})) == 60.0
+    assert ingest_http.retry_after(_Resp(429, {})) == 0.0
 
 
 @pytest.mark.asyncio
@@ -171,13 +156,13 @@ async def test_get_backs_off_on_429_then_returns(monkeypatch):
     async def _no_sleep(_seconds):
         return None
 
-    monkeypatch.setattr(trulyremote.asyncio, "sleep", _no_sleep)
+    monkeypatch.setattr("asyncio.sleep", _no_sleep)
 
     client = _FakeClient([429, 200])
-    resp = await trulyremote._get(client, "u")
+    resp = await tr_fetch._get(client, "u")
     assert resp.status_code == 200
     assert client.calls == 2
 
 
 def test_user_agent_identifies_the_project():
-    assert "github.com/vesaias/JobNavigator" in trulyremote._UA
+    assert "github.com/vesaias/JobNavigator" in tr_fetch._UA

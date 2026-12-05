@@ -49,7 +49,7 @@ async def test_cache_job_page_populates_cache_error_on_playwright_failure(
 
     TestSession = sessionmaker(bind=test_db.get_bind())
     monkeypatch.setattr(
-        "backend.scraper._shared.page_cache.SessionLocal", TestSession, raising=False
+        "backend.scraper.web.page_cache.SessionLocal", TestSession, raising=False
     )
 
     async def broken_fetch(*a, **kw):
@@ -60,11 +60,9 @@ async def test_cache_job_page_populates_cache_error_on_playwright_failure(
         "_cache_with_playwright",
         "_playwright_fetch",
     ):
-        if hasattr(
-            __import__("backend.scraper._shared.page_cache", fromlist=[""]), attr
-        ):
+        if hasattr(__import__("backend.scraper.web.page_cache", fromlist=[""]), attr):
             monkeypatch.setattr(
-                f"backend.scraper._shared.page_cache.{attr}",
+                f"backend.scraper.web.page_cache.{attr}",
                 broken_fetch,
                 raising=False,
             )
@@ -87,7 +85,7 @@ async def test_cache_job_page_populates_cache_error_on_playwright_failure(
     client.__aexit__ = AsyncMock(return_value=False)
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client)
 
-    from backend.scraper._shared.page_cache import _cache_job_page
+    from backend.scraper.web.page_cache import _cache_job_page
 
     try:
         await _cache_job_page(str(job.id), job.url)

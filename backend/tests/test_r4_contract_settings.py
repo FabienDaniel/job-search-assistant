@@ -315,7 +315,7 @@ def test_patch_settings_reports_a_reconfigure_failure_as_a_warning(client, monke
 
 
 def test_patch_dedup_tracking_params_reloads_the_cache(client, test_db):
-    from backend.scraper._shared import dedup
+    from backend.scraper.ingest import dedup
 
     dedup._tracking_params_cache = {"stale"}
     assert_clean(

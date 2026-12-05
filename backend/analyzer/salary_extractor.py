@@ -2,7 +2,7 @@
 helpers every source uses on its own salary strings.
 
 Only yearly US-dollar figures are stored. An amount tagged hourly, daily, weekly or monthly is
-skipped, never annualised (the convention every source follows: freehire's `_annual_salary`,
+skipped, never annualised (the convention every source follows: freehire's `annual_salary`,
 apify's `_annual_from_text`, CaribbeanJobs' and TrulyRemote's USD-annual gates), so the posted
 text in the description is what shows it. An explicit yearly tag ("annually", "per year") after
 an amount wins over a period named before it. A yearly figure under 1000, an untagged one under

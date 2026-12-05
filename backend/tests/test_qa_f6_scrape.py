@@ -61,9 +61,9 @@ def offline(monkeypatch):
     async def _instant(_s):
         return None
 
-    monkeypatch.setattr(cp, "_fetch_descriptions_parallel", _no_desc)
+    monkeypatch.setattr(cp.company, "_fetch_descriptions_parallel", _no_desc)
     monkeypatch.setattr(h1b, "check_job_h1b", _no_h1b)
-    monkeypatch.setattr(cp.asyncio, "sleep", _instant)
+    monkeypatch.setattr(cp.batch.asyncio, "sleep", _instant)
 
 
 def _postings(slug):
@@ -87,7 +87,7 @@ def _handler(monkeypatch, hook=None, result=None):
             return result(url)
         return _postings(url.rstrip("/").rsplit("/", 1)[-1])
 
-    monkeypatch.setattr(cp, "_dispatch_ats", fake_dispatch)
+    monkeypatch.setattr(cp.fetch, "_dispatch_ats", fake_dispatch)
     return calls
 
 
@@ -658,7 +658,7 @@ async def test_company_deleted_during_its_own_ingest_gets_no_rows(
             _delete_company(doomed_id)
         return []
 
-    monkeypatch.setattr(cp, "_fetch_descriptions_parallel", _desc)
+    monkeypatch.setattr(cp.company, "_fetch_descriptions_parallel", _desc)
 
     summary = await cp.scrape_career_pages(force=True)
     assert {"name": "Acme B", "reason": "deleted during the run"} in summary["skipped"]
@@ -720,7 +720,7 @@ async def test_crash_after_the_delete_is_a_skip_not_a_failure(
             raise RuntimeError("scrape_log_company_id_fkey")
         return await real(company, **kw)
 
-    monkeypatch.setattr(cp, "scrape_single_career_page", _single)
+    monkeypatch.setattr(cp.batch, "scrape_single_career_page", _single)
     _handler(monkeypatch)
 
     summary = await cp.scrape_career_pages(force=True)
@@ -878,7 +878,7 @@ async def test_failed_fetch_stamps_last_scraped_at_with_the_error(
         calls.append(url)
         raise ConnectionError("board down")
 
-    monkeypatch.setattr(cp, "_dispatch_ats", _down)
+    monkeypatch.setattr(cp.fetch, "_dispatch_ats", _down)
     c = _company(test_db)
 
     await cp.scrape_career_pages(force=False)
@@ -929,7 +929,7 @@ def _fake_httpx(monkeypatch, module, status):
 async def test_board_404_raises_board_not_found(monkeypatch, mod_name, url, test_db):
     import importlib
 
-    from backend.scraper._shared.errors import BoardNotFoundError
+    from backend.scraper.ats.errors import BoardNotFoundError
 
     mod = importlib.import_module(f"backend.scraper.ats.{mod_name}")
     _fake_httpx(monkeypatch, mod, 404)

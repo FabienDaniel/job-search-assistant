@@ -25,7 +25,7 @@ Target keys
     caps each subscriber's new job pages after its own dedup, so it is not a fetch parameter.
     The `.md` job pages are read once per shared fetch (`SharedFetch.memo`). The parsed roster
     is also kept in-process for as long as the board's Cache-Control allows (at most an hour;
-    `trulyremote._fetch_roster`), which the memo rule allows: it is raw board data, the same
+    `trulyremote.fetch._fetch_roster`), which the memo rule allows: it is raw board data, the same
     for every account.
   - linkedin_personal, jobright and anything unknown read the account's own session, so
     they are never shared: their key carries the search id.
@@ -310,13 +310,13 @@ def search_key(search) -> tuple:
     if mode == "levels_fyi":
         return ("levels_fyi", target_url(search.direct_url), search.max_pages or 50)
     if mode == "freehire":
-        from backend.scraper.sources.freehire import _base_params
+        from backend.scraper.sources.freehire import query_params
 
-        return ("freehire", tuple(sorted(_base_params(search).items())))
+        return ("freehire", tuple(sorted(query_params(search).items())))
     if mode == "caribbeanjobs":
-        from backend.scraper.sources.caribbeanjobs import _query_plan
+        from backend.scraper.sources.caribbeanjobs.parse import query_plan
 
-        base, keywords = _query_plan(search)
+        base, keywords = query_plan(search)
         # Keyword order is kept: the merged listing is cut to results_wanted in query order.
         return (
             "caribbeanjobs",

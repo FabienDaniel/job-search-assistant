@@ -69,31 +69,43 @@ cd frontend && npm run i18n:extract && npm run i18n:check
 
 ## Add a job-board source
 
-Copy `backend/scraper/sources/trulyremote.py` (shared fetch, detail pages, preview) and its tests (`backend/tests/test_trulyremote_*.py`). A board with its own JSON API or feed and no shared fetch needs less: describe it as a `Board` for `backend/scraper/_shared/job_boards.py`, as `sources/himalayas.py` does.
+A new source is a package that describes its board and hands it to the ingest pipeline (`backend/scraper/ingest/`), which filters, dedups, saves and builds the Test report for it. `backend/scraper/README.md` ("The ingest pipeline") lists what the pipeline does and every `Board` option.
 
-1. `backend/scraper/sources/<name>.py` exposes:
-   - `async def run(search, shared=None) -> dict` returning `{"jobs_found", "new_jobs", "error", "duration"}`. It runs once per subscribing account, already scoped to that account.
-   - `async def preview(search, db) -> dict` for the Test button. Cap detail pages with a module constant (`PREVIEW_DETAIL_LIMIT = 20`) and say so in `preview_note`.
-2. Fetch through `shared` when it is given: `listings = await shared.get(fetch_fn)` fetches once for every account; `shared.memo` caches raw follow-up pages. Filter, dedup and save per account, never in the shared part.
-3. Ingest with the shared helpers:
-   - filters: `search_title_filters`, `title_kept`, `company_included`, `build_search_exclude_sets` (`_shared/filters.py`);
-   - ids: `make_external_id`, `make_content_hash` (`_shared/dedup.py`);
-   - `await prefetch_h1b(companies)` before the first `db.add`, then `await analyze_inline(job, db=db)` per job (`_shared/analysis.py`);
-   - a job you drop after reading its page, or whose description hits a body-exclusion phrase, is saved through `mark_ignored(job)` (no `content_hash`), so its URL is never read again but saving it by hand still works.
-4. Register the mode: one `SearchMode(...)` entry in `backend/scraper/search_modes.py` (label, `module`, and the flags: `shareable` to share fetches across accounts, `background_test` for a slow Test, `needs_query` / `needs_url`, `boards`, `paid`, `fetch_params`). The run dispatch, the API's mode and source checks, the Test path and shared fetches all read it.
-5. Frontend: the matching entry in `frontend/src/searchModes.js` (label, badge, `cls`, `needsQuery`, default sources; a test fails when the two tables differ), the editor fields in `frontend/src/screens/Searches.jsx`, a badge colour pair for its `cls` in `theme.css` (light and dark), and source labels in `JobFeed.jsx` and `Applications.jsx`.
-6. Add the board's host to `BOARD_HOSTS` in `backend/scraper/_shared/link_kinds.py`. Store the employer's link in `apply_url` when the posting names one, and set `link_kind = EASY_APPLY` when you apply on the board itself.
-7. If its links name a posting on a job system, teach `backend/scraper/_shared/postings.py` to read the posting key (and bump `READER_VERSION`), so its jobs join the same posting from other sources.
+Copy the closest source and its tests:
+
+- `backend/scraper/sources/freehire/` and `backend/tests/test_freehire_*.py`: an API whose search response carries everything, shared between accounts.
+- `backend/scraper/sources/trulyremote/` and `backend/tests/test_trulyremote_*.py`: a listing plus one job page per new job, a shared fetch, a throttle stop and a cached roster.
+
+1. `backend/scraper/sources/<name>/`:
+   - `parse.py`: the board's payloads to rows with `make_row` (`ingest/source.py`). No I/O, so most tests go here. A row names the employer's link in `apply_url` when the posting has one, or sets `easy_apply` when you apply on the board itself. Read salary figures with `amount_range` or `dollar_range` (`ingest/salary.py`).
+   - `fetch.py`: `async def listing(client, search, limit) -> list` and, if the board needs one, `async def read_page(client, row)`, which fills the row from its job page. Read through the `client` the pipeline hands you, and `get_with_retry` (`ingest/http.py`) for a board that answers 429. Raise `BoardError` for a failure the run history shows as is, `DetailHalt` when the board asks you to stop, and `PageGone` for a closed posting.
+   - `__init__.py`: `BOARDS = {"<name>": Board(...)}` with the options the board needs, then `run` and `preview`:
+
+     ```python
+     async def run(search, shared=None) -> dict:
+         return await pipeline.run(search, BOARDS, shared=shared)
+
+
+     async def preview(search, db) -> dict:
+         return await ingest_preview.preview(search, db, BOARDS)
+     ```
+
+   Under a shared fetch the listing runs once for every subscribing account, so `listing` may read only what the search's target key holds (term, place, boards), never an account's filters. The pipeline keeps everything after it per account.
+2. Turn off what the board's editor does not offer. A board with no Hours old field sets `age_filter=False`, or the hidden default of 24 h filters its jobs.
+3. Register the mode: one `SearchMode(...)` entry in `backend/scraper/search_modes.py` (label, `module`, and the flags: `shareable` to share fetches across accounts, `background_test` for a slow Test, `needs_query` / `needs_url`, `boards`, `paid`, `fetch_params`). The run dispatch, the API's mode and source checks, the Test path and shared fetches all read it. A shareable mode also needs its target key in `targets.search_key`.
+4. Frontend: the matching entry in `frontend/src/searchModes.js` (label, badge, `cls`, `needsQuery`, default sources; a test fails when the two tables differ), the editor fields in `frontend/src/screens/Searches.jsx`, a badge colour pair for its `cls` in `theme.css` (light and dark), and source labels in `JobFeed.jsx` and `Applications.jsx`.
+5. Add the board's host to `BOARD_HOSTS` in `backend/scraper/postings/link_kinds.py`.
+6. If its links name a posting on a job system, teach `backend/scraper/postings/postings.py` to read the posting key (and bump `READER_VERSION`), so its jobs join the same posting from other sources.
 
 ## Add an ATS handler
 
 Copy `backend/scraper/ats/lever.py` (pure HTTP) or `meta.py` (Playwright) and `backend/tests/test_ats_lever.py`.
 
-1. `backend/scraper/ats/<name>.py`: `def is_<name>(url) -> bool` and `async def scrape(url, debug=False)` returning job dicts with `title` and `url` (optional `location`, `locations`, `arrangement`); with `debug=True` return `(jobs, rejected)`. Check rows with `_validate_job` (`_shared/filters.py`).
+1. `backend/scraper/ats/<name>.py`: `def is_<name>(url) -> bool` and `async def scrape(url, debug=False)` returning job dicts with `title` and `url` (optional `location`, `locations`, `arrangement`); with `debug=True` return `(jobs, rejected)`. Check rows with `_validate_job` (`ingest/filters.py`).
 2. Register it in `HANDLERS` in `backend/scraper/ats/registry.py`: its module, its chip label, and `browser=True` if it drives Playwright. Mind the order: a check that can match any host goes before the hostname checks. The run, the Test scrape, target keys and labels all read this list, and `test_ats_registry.py` fails when a handler module is missing from it.
 3. Mirror the check in `detectAts` in `frontend/src/screens/Companies.jsx`.
 4. Optional: a description fetcher in `backend/scraper/ats/_descriptions.py`, and `ATS_SLUGS` in `frontend/src/screens/Companies.jsx` for the chip.
-5. Read its job links in `backend/scraper/_shared/postings.py` (a posting key, then bump `READER_VERSION`). If the API returns the whole board in one go, add it to `_full_board` in `backend/scraper/_shared/missing_postings.py`, so postings that leave the board are marked closed.
+5. Read its job links in `backend/scraper/postings/postings.py` (a posting key, then bump `READER_VERSION`). If the API returns the whole board in one go, add it to `_full_board` in `backend/scraper/postings/missing_postings.py`, so postings that leave the board are marked closed.
 
 ## Add a résumé or cover-letter template
 

@@ -36,7 +36,7 @@ CREATIVE_BOARDS = (
     "dribbble",
     "artstation",
     "workwithindies",
-)  # sources/creative.py BOARDS
+)  # sources/creative/__init__.py BOARDS
 # `sources` kind -> (allowed values, what they are called in an error)
 _BOARD_LISTS = {
     "jobspy": (JOBSPY_BOARDS, "JobSpy boards"),
@@ -102,7 +102,7 @@ SEARCH_MODES: dict[str, SearchMode] = {
         SearchMode(
             "linkedin_personal",
             "LinkedIn Personal",
-            "linkedin_personal",
+            "linkedin.personal",
             background_test=True,
             boards="collections",
         ),
@@ -222,7 +222,7 @@ def config_error(search) -> Optional[str]:
     if mode.needs_query and not (search.direct_url or search.search_term):
         return f"{mode.label} needs a search term or a URL before it can run"
     if mode.boards == "apify":
-        from backend.scraper.sources.apify import configured_presets
+        from backend.scraper.sources.apify.presets import configured_presets
 
         if not (search.search_term or "").strip():
             return "Apify needs a search term before it can run"

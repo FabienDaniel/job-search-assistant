@@ -445,7 +445,7 @@ def test_title_exclude_filter_uses_the_member_list(test_db, accounts):
 def test_runtime_writer_goes_to_the_member_row(test_db, accounts):
     """jobright's session cookie: section 'jobright' is own by default, so a member's
     scrape stores its own session and leaves the owner's alone."""
-    from backend.scraper.sources import jobright
+    from backend.scraper.sources.jobright import fetch as jobright
 
     a, b = accounts
     set_setting(test_db, "jobright_session_id", "owner-session")

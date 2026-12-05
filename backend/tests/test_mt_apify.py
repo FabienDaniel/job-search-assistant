@@ -9,7 +9,7 @@ import pytest
 
 from backend.accounts.context import use_account
 from backend.models.db import Account, SectionPolicy, Setting
-from backend.scraper.sources import apify
+from backend.scraper.sources.apify import fetch as apify_fetch
 from backend.tests.r4_support import set_setting
 
 
@@ -39,10 +39,10 @@ def test_member_on_own_never_uses_the_owner_token(test_db, accounts):
     a, b = accounts
     set_setting(test_db, "apify_api_key", "tok-owner")
     with use_account(a):
-        assert apify._token() == "tok-owner"
+        assert apify_fetch._token() == "tok-owner"
     with use_account(b):
-        with pytest.raises(apify.ApifyError, match="not set"):
-            apify._token()
+        with pytest.raises(apify_fetch.ApifyError, match="not set"):
+            apify_fetch._token()
 
 
 def test_member_on_own_uses_its_own_token(test_db, accounts):
@@ -50,9 +50,9 @@ def test_member_on_own_uses_its_own_token(test_db, accounts):
     set_setting(test_db, "apify_api_key", "tok-owner")
     _own(test_db, b, "apify_api_key", "tok-member")
     with use_account(b):
-        assert apify._token() == "tok-member"
+        assert apify_fetch._token() == "tok-member"
     with use_account(a):
-        assert apify._token() == "tok-owner"
+        assert apify_fetch._token() == "tok-owner"
 
 
 def test_member_on_inherit_runs_on_the_owner_token(test_db, accounts):
@@ -62,7 +62,7 @@ def test_member_on_inherit_runs_on_the_owner_token(test_db, accounts):
     test_db.add(SectionPolicy(account_id=b, section="apify", mode="inherit"))
     test_db.commit()
     with use_account(b):
-        assert apify._token() == "tok-owner"
+        assert apify_fetch._token() == "tok-owner"
 
 
 async def _fake_account_name():
@@ -77,7 +77,7 @@ async def test_check_key_hides_the_owner_account_from_an_inheriting_member(
     from backend.api.routes_settings import check_apify_key
 
     a, b = accounts
-    monkeypatch.setattr(apify, "account_name", _fake_account_name)
+    monkeypatch.setattr(apify_fetch, "account_name", _fake_account_name)
     test_db.add(SectionPolicy(account_id=b, section="apify", mode="inherit"))
     test_db.commit()
     with use_account(b):
@@ -98,7 +98,7 @@ async def test_check_key_names_a_member_own_account(test_db, accounts, monkeypat
     from backend.api.routes_settings import check_apify_key
 
     _, b = accounts
-    monkeypatch.setattr(apify, "account_name", _fake_account_name)
+    monkeypatch.setattr(apify_fetch, "account_name", _fake_account_name)
     with use_account(b):  # 'own' is the default
         assert await check_apify_key(db=test_db) == {
             "ok": True,

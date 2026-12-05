@@ -1,4 +1,4 @@
-"""R4-T6 coverage · scraper/_shared/dedup.py fallback paths and path folding.
+"""R4-T6 coverage · scraper/ingest/dedup.py fallback paths and path folding.
 
 Everything here touches the module-level `_tracking_params_cache`, so the first
 fixture snapshots and restores it — a poisoned cache would change the
@@ -13,7 +13,7 @@ import pytest
 @pytest.fixture(autouse=True)
 def _restore_tracking_cache():
     """Snapshot/restore the module-level tracking-param cache around every test."""
-    import backend.scraper._shared.dedup as dedup
+    import backend.scraper.ingest.dedup as dedup
 
     saved = dedup._tracking_params_cache
     yield
@@ -26,7 +26,7 @@ def _restore_tracking_cache():
 def test_db_failure_falls_back_to_the_hardcoded_defaults(monkeypatch):
     """A DB that cannot be opened leaves the hardcoded default set in the cache."""
     import backend.models.db as db_mod
-    import backend.scraper._shared.dedup as dedup
+    import backend.scraper.ingest.dedup as dedup
 
     def _explode():
         raise RuntimeError("no database")
@@ -42,7 +42,7 @@ def test_db_failure_falls_back_to_the_hardcoded_defaults(monkeypatch):
 
 def test_a_missing_setting_row_also_yields_the_defaults(test_db):
     """No `dedup_tracking_params` row → defaults (the query succeeds, the row is absent)."""
-    import backend.scraper._shared.dedup as dedup
+    import backend.scraper.ingest.dedup as dedup
 
     dedup._tracking_params_cache = None
     assert dedup._get_tracking_params() is dedup._DEFAULT_TRACKING_PARAMS
@@ -50,7 +50,7 @@ def test_a_missing_setting_row_also_yields_the_defaults(test_db):
 
 def test_reload_tracking_params_reads_the_setting_and_lowercases_it(test_db):
     """reload_tracking_params() drops the cache and re-reads the DB, lowercasing every key."""
-    import backend.scraper._shared.dedup as dedup
+    import backend.scraper.ingest.dedup as dedup
     from backend.models.db import Setting
 
     test_db.add(
@@ -69,7 +69,7 @@ def test_reload_tracking_params_reads_the_setting_and_lowercases_it(test_db):
 
 def test_normalize_url_of_empty_string_is_empty():
     """An empty url short-circuits before any parsing."""
-    from backend.scraper._shared.dedup import _normalize_url
+    from backend.scraper.ingest.dedup import _normalize_url
 
     assert _normalize_url("") == ""
     assert _normalize_url(None) == ""
@@ -77,7 +77,7 @@ def test_normalize_url_of_empty_string_is_empty():
 
 def test_normalize_url_returns_the_raw_url_when_parsing_blows_up(monkeypatch):
     """Any parsing failure is swallowed and the caller gets the url back untouched."""
-    import backend.scraper._shared.dedup as dedup
+    import backend.scraper.ingest.dedup as dedup
 
     def _explode(_url):
         raise ValueError("unparseable")
@@ -109,14 +109,14 @@ def test_normalize_url_returns_the_raw_url_when_parsing_blows_up(monkeypatch):
 )
 def test_fold_path(path, expected):
     """Two-pass folding of a trailing slash plus one ATS apply/thanks suffix."""
-    from backend.scraper._shared.dedup import _fold_path
+    from backend.scraper.ingest.dedup import _fold_path
 
     assert _fold_path(path) == expected
 
 
 def test_fold_path_stops_after_two_suffixes():
     """Only two passes run, so a third stacked suffix survives (current behaviour)."""
-    from backend.scraper._shared.dedup import _fold_path
+    from backend.scraper.ingest.dedup import _fold_path
 
     assert _fold_path("/x/apply/apply/apply") == "/x/apply"
 
@@ -125,14 +125,14 @@ def test_fold_path_stops_after_two_suffixes():
 
 
 def test_canonical_for_hash_of_empty_string_is_empty():
-    from backend.scraper._shared.dedup import _canonical_for_hash
+    from backend.scraper.ingest.dedup import _canonical_for_hash
 
     assert _canonical_for_hash("") == ""
 
 
 def test_canonical_for_hash_falls_back_to_the_normalized_url_on_error(monkeypatch):
     """If the canonical rebuild raises, the normalized url is returned as-is."""
-    import backend.scraper._shared.dedup as dedup
+    import backend.scraper.ingest.dedup as dedup
 
     def _explode(_path):
         raise ValueError("nope")
@@ -147,7 +147,7 @@ def test_canonical_for_hash_falls_back_to_the_normalized_url_on_error(monkeypatc
 
 def test_canonical_for_hash_folds_scheme_www_case_slash_and_param_order():
     """Twenty spellings of one posting collapse onto one canonical string."""
-    from backend.scraper._shared.dedup import _canonical_for_hash
+    from backend.scraper.ingest.dedup import _canonical_for_hash
 
     base = _canonical_for_hash("https://x.com/jobs/1?zone=1&area=2")
     assert _canonical_for_hash("http://WWW.X.com/JOBS/1/?area=2&zone=1") == base
@@ -155,7 +155,7 @@ def test_canonical_for_hash_folds_scheme_www_case_slash_and_param_order():
 
 def test_make_external_id_matches_across_the_apply_slash_spelling():
     """The folding is what makes `/4012345/apply/` and `/4012345` one job."""
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
     a = make_external_id("Acme", "PM", "https://x.com/jobs/4012345/apply/")
     b = make_external_id("Acme", "PM", "https://x.com/jobs/4012345")

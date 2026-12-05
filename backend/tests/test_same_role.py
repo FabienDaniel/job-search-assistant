@@ -2,7 +2,7 @@
 
 The cases are the ones found in 90 days of real postings (see the module docstring)."""
 
-from backend.scraper._shared.same_role import (
+from backend.scraper.postings.same_role import (
     MIN_WORDS,
     is_template,
     other_words,
@@ -105,7 +105,7 @@ def test_a_text_the_company_uses_under_another_title_is_a_template():
 
 def test_title_variants_are_one_title():
     """PayPal's "Sr" and DigitalOcean's dash against comma, both from real postings."""
-    from backend.scraper._shared.same_role import title_key
+    from backend.scraper.postings.same_role import title_key
 
     assert title_key("Sr Lead Product Manager") == title_key(
         "Senior Lead Product Manager"
@@ -121,7 +121,7 @@ def test_title_variants_are_one_title():
 
 
 def test_titles_that_name_another_role_stay_apart():
-    from backend.scraper._shared.same_role import title_key
+    from backend.scraper.postings.same_role import title_key
 
     assert title_key("Software Engineer II") != title_key("Software Engineer III")
     assert title_key("Strategist (Spanish speaking)") != title_key(
@@ -167,7 +167,7 @@ def test_places_that_are_not_cities_still_count():
 
 
 def test_a_state_code_that_is_a_word_needs_its_comma():
-    from backend.scraper._shared.same_role import text_places
+    from backend.scraper.postings.same_role import text_places
 
     assert "in" in role_words("We hire in Boston in person")
     assert "in" not in role_words("Boston, IN")

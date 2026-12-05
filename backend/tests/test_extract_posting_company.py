@@ -157,7 +157,7 @@ class _FakeResp:
 @pytest.fixture
 def _offline_fetch(monkeypatch, test_db):
     """Stub the SSRF-guarded fetcher so extract_posting never touches DNS/HTTP; test_db keeps its stored-job lookup off the real database."""
-    import backend.scraper._shared.url_safety as us
+    import backend.scraper.web.url_safety as us
 
     def _install(html):
         async def _fake_get(url, **kw):

@@ -1,0 +1,91 @@
+"""Reading Eluta: one paced request at a time over its own TLS context, the RSS search, then
+the job pages."""
+
+import asyncio
+import ssl
+import time
+import weakref
+
+import httpx
+
+from backend.countries import split_country_suffix
+from backend.models.db import Search
+from backend.scraper.ingest.source import BoardError, term_of, too_old
+from backend.scraper.sources.eluta.parse import _items, _row
+from backend.scraper.web.html_text import html_to_text
+
+_BASE = "https://www.eluta.ca"
+_MAX_PAGES = 1  # 20 items per RSS page
+_MAX_DETAILS = 6
+_GAP = 3.0
+_RADIUS_KM = 50
+_pace_state: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
+
+
+def _tls() -> ssl.SSLContext:
+    """www.eluta.ca offers only TLS 1.2 with RSA key exchange (AES128-GCM-SHA256), which
+    OpenSSL 3.5 no longer offers by default (handshake failure, measured 2026-10-26). This
+    context adds those ciphers for that host only."""
+    ctx = ssl.create_default_context()
+    ctx.set_ciphers("DEFAULT:AES128-GCM-SHA256:AES256-GCM-SHA384")
+    return ctx
+
+
+def _mounts() -> dict:
+    return {_BASE: httpx.AsyncHTTPTransport(verify=_tls())}
+
+
+async def _get(client: httpx.AsyncClient, url: str, params=None) -> httpx.Response:
+    """One Eluta request at a time per event loop, _GAP apart."""
+    loop = asyncio.get_running_loop()
+    lock, last = _pace_state.setdefault(loop, (asyncio.Lock(), [0.0]))
+    async with lock:
+        wait = last[0] + _GAP - time.monotonic()
+        if wait > 0:
+            await asyncio.sleep(wait)
+        try:
+            return await client.get(url, params=params)
+        finally:
+            last[0] = time.monotonic()
+
+
+async def _list(client: httpx.AsyncClient, search: Search, limit: int) -> list:
+    city = split_country_suffix(search.location or "")[0].strip()
+    q = f"{term_of(search)} sort:post" + (f" radius:{_RADIUS_KM}" if city else "")
+    rows = []
+    for page in range(1, _MAX_PAGES + 1):
+        resp = await _get(client, f"{_BASE}/rss", {"q": q, "l": city, "pg": page})
+        if resp.status_code >= 400:
+            raise BoardError(f"HTTP {resp.status_code} from the Eluta feed")
+        try:
+            items = _items(resp.content)
+        except BoardError:
+            if rows:
+                break  # keep what the earlier pages gave
+            raise
+        batch = [_row(it) for it in items]
+        fresh = [r for r in batch if not too_old(r, search.hours_old)]
+        rows += fresh
+        if len(items) < 20 or len(fresh) < len(batch) or len(rows) >= limit:
+            break
+    return rows[:limit]
+
+
+async def _detail(client: httpx.AsyncClient, row: dict) -> None:
+    """The job page carries schema.org JobPosting microdata; its description replaces the snippet."""
+    resp = await _get(client, row["url"])
+    if resp.status_code >= 400:
+        raise BoardError(f"HTTP {resp.status_code} from {row['url']}")
+    from bs4 import BeautifulSoup
+
+    page = BeautifulSoup(resp.text, "html.parser")
+    # The hiring organisation has its own empty <meta itemprop="description"> before the
+    # posting's <div itemprop="description">, so take the longest element that holds text.
+    texts = [
+        html_to_text(str(el))
+        for el in page.select('[itemtype*="JobPosting"] [itemprop="description"]')
+        if el.name != "meta"
+    ]
+    text = max(texts, key=len, default="")
+    if text:
+        row["description"] = text

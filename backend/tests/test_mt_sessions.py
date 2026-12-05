@@ -155,7 +155,7 @@ class _Ctx:
 async def test_personal_scraper_saves_and_loads_the_accounts_own_jar(
     test_db, accounts, roots, monkeypatch
 ):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     a, b = accounts
     with use_account(a):
@@ -197,7 +197,7 @@ async def test_personal_scraper_saves_and_loads_the_accounts_own_jar(
 async def test_extension_import_reads_the_accounts_own_session(
     test_db, accounts, roots
 ):
-    from backend.scraper.sources import linkedin_extension as ext
+    from backend.scraper.sources.linkedin import extension as ext
 
     a, b = accounts
     # the import reads the mock session of an account that has a mock account set (Task 8)
@@ -265,7 +265,7 @@ class _PW2:
 
 @pytest.fixture
 def fake_browser(monkeypatch):
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import browser as lp
 
     async def fake_get():
         return _PW2(), _Browser2(), _RCtx(), _Page()
@@ -280,7 +280,7 @@ def fake_browser(monkeypatch):
 async def test_refresh_writes_the_current_accounts_jar_only(
     test_db, accounts, roots, fake_browser
 ):
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     a, b = accounts
     with use_account(b):
@@ -296,7 +296,7 @@ async def test_refresh_writes_the_current_accounts_jar_only(
 
 
 async def test_refresh_state_and_pin_drop_are_per_account(test_db, accounts, roots):
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     a, b = accounts
     rls.STATES["mock"].update(phase="idle", detail="")
@@ -317,7 +317,7 @@ async def test_a_mock_jar_saved_before_the_split_asks_for_a_new_sign_in(
     """A mock jar without the sign-in record (saved before 3.2) cannot be used by the employer-link
     lookup; the Mock session row says so instead of looking signed in."""
     from backend.api import routes_linkedin as rl
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     a, _ = accounts
     (roots / "li").mkdir(parents=True)
@@ -339,7 +339,7 @@ async def test_a_mock_jar_saved_before_the_split_asks_for_a_new_sign_in(
 
 async def test_session_routes_follow_the_callers_account(test_db, accounts, roots):
     from backend.api import routes_linkedin as rl
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     a, b = accounts
     rls._MEMBER_STATES.clear()

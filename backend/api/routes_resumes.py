@@ -42,7 +42,7 @@ from backend.models.db import (
     get_db,
     utcnow,
 )
-from backend.scraper._shared.link_kinds import job_link
+from backend.scraper.postings.link_kinds import job_link
 
 # ── Persona experience merge helpers ─────────────────────────────────────────
 # Used by _tailor_impl to merge Persona's experience into a base résumé: match entries

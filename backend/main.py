@@ -35,7 +35,7 @@ from backend.job_monitor import (
     sanitize_run_error,
 )
 from backend.models.db import JobRun, SessionLocal, create_tables
-from backend.scraper._shared.link_kinds import job_link
+from backend.scraper.postings.link_kinds import job_link
 from backend.seed import run_seeds
 
 logging.basicConfig(level=logging.INFO)

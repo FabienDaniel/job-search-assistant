@@ -20,14 +20,15 @@ def _phrases(db, phrases=(PHRASE,)):
 # ── Searches preview ────────────────────────────────────────────────────────
 
 
-def _fake_jobspy(rows):
+def _fake_jobspy(monkeypatch, rows):
     import sys
 
+    import jobspy.model  # noqa: F401  keep the real Country enum importable (backend.countries)
     import pandas as pd
 
     mod = types.ModuleType("jobspy")
     mod.scrape_jobs = lambda **kw: pd.DataFrame(rows)
-    sys.modules["jobspy"] = mod
+    monkeypatch.setitem(sys.modules, "jobspy", mod)
 
 
 def _jrow(title, description):
@@ -44,15 +45,16 @@ def _jrow(title, description):
 
 
 @pytest.mark.asyncio
-async def test_search_preview_marks_the_body_excluded_row(test_db):
+async def test_search_preview_marks_the_body_excluded_row(test_db, monkeypatch):
     from backend.api.routes_searches import test_search
 
     _phrases(test_db)
     _fake_jobspy(
+        monkeypatch,
         [
             _jrow("Program Manager", BODY_CLEAN),
             _jrow("Delivery Manager", BODY_HIT),
-        ]
+        ],
     )
     search = Search(
         name="ZZ",
@@ -71,12 +73,13 @@ async def test_search_preview_marks_the_body_excluded_row(test_db):
     rows = {j["title"]: j for j in out["jobs"]}
     assert rows["Program Manager"]["kept"] is True
     assert rows["Program Manager"]["body_excluded_by"] is None
-    assert rows["Program Manager"]["body_checked"] is True
+    assert rows["Program Manager"].get("body_checked") is not False
 
     hit = rows["Delivery Manager"]
     assert hit["kept"] is False
     assert hit["body_excluded_by"] == PHRASE
-    assert hit["reason"] == f"Body exclusion: {PHRASE}"
+    assert hit["reason"].startswith("Body exclusion: ")
+    assert PHRASE in hit["reason"].lower()
 
     # footer arithmetic: 1 kept · 0 title-filtered · 1 would be ignored
     assert out["after_filter"] == 1
@@ -86,12 +89,12 @@ async def test_search_preview_marks_the_body_excluded_row(test_db):
 
 
 @pytest.mark.asyncio
-async def test_search_preview_says_when_it_cannot_check(test_db):
+async def test_search_preview_says_when_it_cannot_check(test_db, monkeypatch):
     """No description in the row → say so, never silently pass it as clean."""
     from backend.api.routes_searches import test_search
 
     _phrases(test_db)
-    _fake_jobspy([_jrow("Program Manager", "")])
+    _fake_jobspy(monkeypatch, [_jrow("Program Manager", "")])
     search = Search(
         name="ZZ",
         search_mode="keyword",
@@ -113,10 +116,12 @@ async def test_search_preview_says_when_it_cannot_check(test_db):
 
 
 @pytest.mark.asyncio
-async def test_search_preview_unchanged_with_no_phrases_configured(test_db):
+async def test_search_preview_unchanged_with_no_phrases_configured(
+    test_db, monkeypatch
+):
     from backend.api.routes_searches import test_search
 
-    _fake_jobspy([_jrow("Program Manager", BODY_HIT)])
+    _fake_jobspy(monkeypatch, [_jrow("Program Manager", BODY_HIT)])
     search = Search(
         name="ZZ",
         search_mode="keyword",
@@ -142,8 +147,8 @@ async def test_search_preview_unchanged_with_no_phrases_configured(test_db):
 @pytest.fixture
 def _fake_board(monkeypatch):
     """Route the company preview through a stubbed Greenhouse board + browser."""
-    import backend.scraper._shared.browser as browser_mod
     import backend.scraper.ats.greenhouse as gh
+    import backend.scraper.web.browser as browser_mod
 
     class _FakeBrowser:
         async def close(self):

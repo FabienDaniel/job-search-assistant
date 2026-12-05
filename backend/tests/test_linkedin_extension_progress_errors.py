@@ -8,7 +8,7 @@ import pytest
 @pytest.mark.asyncio
 async def test_progress_records_analysis_error(monkeypatch):
     """When analysis fails for a job, progress dict should include a non-zero 'errors' count."""
-    import backend.scraper.sources.linkedin_extension as ext
+    import backend.scraper.sources.linkedin.extension as ext
 
     ext._linkedin_import_progress.clear()
 
@@ -17,7 +17,7 @@ async def test_progress_records_analysis_error(monkeypatch):
         ext, "_load_session_cookies", lambda: [{"name": "li_at", "value": "x"}]
     )
 
-    # Fake logged-in browser (linkedin_personal._get_linkedin_browser is imported
+    # Fake logged-in browser (linkedin.browser._get_linkedin_browser is imported
     # lazily inside enrich, so patch it at its source module).
     fake_page = MagicMock()
     fake_page.goto = AsyncMock()
@@ -33,7 +33,7 @@ async def test_progress_records_analysis_error(monkeypatch):
         return fake_pw, fake_browser, fake_context, fake_page
 
     monkeypatch.setattr(
-        "backend.scraper.sources.linkedin_personal._get_linkedin_browser",
+        "backend.scraper.sources.linkedin.browser._get_linkedin_browser",
         fake_get_browser,
         raising=False,
     )

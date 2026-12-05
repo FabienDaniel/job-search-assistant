@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 
 from backend.accounts.settings import default_resume_ids, get_setting
 from backend.models.db import Application, Company, Job, SessionLocal, get_db, utcnow
-from backend.scraper._shared import page_cache
-from backend.scraper._shared.bot_wall import is_bot_wall
-from backend.scraper._shared.link_kinds import job_link
+from backend.scraper.postings.link_kinds import job_link
+from backend.scraper.web import page_cache
+from backend.scraper.web.bot_wall import is_bot_wall
 
 logger = logging.getLogger("jobnavigator.applications")
 
@@ -106,7 +106,7 @@ def create_application(
 ):
     """Create application (used by Chrome extension). Also creates job record if needed."""
     # Generate external_id for dedup (use same normalization as scrapers)
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
     external_id = make_external_id(data.company, data.title, data.url)
 
@@ -602,7 +602,7 @@ def _known_posting(url: str):
     Boards that wall off server-side fetches (Indeed, LinkedIn) are exactly the
     ones the scrapers already read through their own APIs.
     """
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
     db = SessionLocal()
     try:
@@ -630,7 +630,7 @@ async def extract_posting(payload: ExtractRequest):
 
     from bs4 import BeautifulSoup
 
-    from backend.scraper._shared.url_safety import (
+    from backend.scraper.web.url_safety import (
         UnsafeURLError,
         assert_public_http_url,
         safe_get,

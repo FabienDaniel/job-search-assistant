@@ -1,10 +1,10 @@
-"""Tests for SSRF defense in scraper/_shared/url_safety.py."""
+"""Tests for SSRF defense in scraper/web/url_safety.py."""
 
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from backend.scraper._shared.url_safety import (
+from backend.scraper.web.url_safety import (
     UnsafeURLError,
     _is_public_ip,
     assert_public_http_url,
@@ -107,7 +107,7 @@ class TestAssertPublicURL:
     def test_rejects_private_hostname(self, monkeypatch):
         """Attacker sets `evil.com` A record to 10.0.0.1 → rejected."""
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, ("10.0.0.1", 0))],
         )
         with pytest.raises(UnsafeURLError, match="non-public"):
@@ -117,7 +117,7 @@ class TestAssertPublicURL:
         """If host resolves to mixed records, ONE private record → reject.
         Prevents DNS-rebinding where attacker serves one public + one private."""
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [
                 (None, None, None, None, ("8.8.8.8", 0)),
                 (None, None, None, None, ("127.0.0.1", 0)),
@@ -128,7 +128,7 @@ class TestAssertPublicURL:
 
     def test_accepts_public_hostname(self, monkeypatch):
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, ("8.8.8.8", 0))],
         )
         assert_public_http_url("https://jobs.lever.co/acme/abc-123")
@@ -140,7 +140,7 @@ class TestAssertPublicURL:
             raise _socket.gaierror("Name or service not known")
 
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             raiser,
         )
         with pytest.raises(UnsafeURLError, match="DNS resolution"):
@@ -167,9 +167,7 @@ class TestAssertPublicURL:
         def boom(*a, **kw):
             raise AssertionError("must not hit DNS — the host is a numeric IP form")
 
-        monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo", boom
-        )
+        monkeypatch.setattr("backend.scraper.web.url_safety.socket.getaddrinfo", boom)
         with pytest.raises(UnsafeURLError, match="non-public"):
             assert_public_http_url(url)
 
@@ -203,7 +201,7 @@ class TestAssertPublicURL:
 class TestResolvedURL:
     def test_pins_the_request_to_the_resolved_ip(self, monkeypatch):
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, ("8.8.8.8", 0))],
         )
         target = resolve_public_http_url("https://jobs.lever.co/acme/abc?x=1#frag")
@@ -215,7 +213,7 @@ class TestResolvedURL:
 
     def test_keeps_a_non_default_port(self, monkeypatch):
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, ("8.8.8.8", 0))],
         )
         target = resolve_public_http_url("http://boards.example:8080/")
@@ -229,7 +227,7 @@ class TestResolvedURL:
     def test_ipv4_is_preferred_and_every_answer_is_kept(self, monkeypatch):
         """A v4-only container must not stall on the AAAA answer, but the AAAA stays as a fallback."""
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [
                 (None, None, None, None, ("2001:4860:4860::8888", 0)),
                 (None, None, None, None, ("8.8.8.8", 0)),
@@ -242,7 +240,7 @@ class TestResolvedURL:
 
     def test_empty_path_becomes_root(self, monkeypatch):
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, ("8.8.8.8", 0))],
         )
         assert (
@@ -277,7 +275,7 @@ class TestSafeGet:
     async def test_successful_fetch(self, monkeypatch):
         """Happy path: public host, 200 response, no redirects."""
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, ("8.8.8.8", 0))],
         )
         resp = self._make_resp(status=200, text="ok")
@@ -286,7 +284,7 @@ class TestSafeGet:
         client.__aenter__ = AsyncMock(return_value=client)
         client.__aexit__ = AsyncMock(return_value=False)
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.httpx.AsyncClient",
+            "backend.scraper.web.url_safety.httpx.AsyncClient",
             lambda **kw: client,
         )
 
@@ -308,7 +306,7 @@ class TestSafeGet:
             return [(None, None, None, None, ("8.8.8.8", 0))]
 
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             fake_resolve,
         )
 
@@ -322,7 +320,7 @@ class TestSafeGet:
         client.__aenter__ = AsyncMock(return_value=client)
         client.__aexit__ = AsyncMock(return_value=False)
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.httpx.AsyncClient",
+            "backend.scraper.web.url_safety.httpx.AsyncClient",
             lambda **kw: client,
         )
 
@@ -333,7 +331,7 @@ class TestSafeGet:
     async def test_follows_safe_redirect_chain(self, monkeypatch):
         """Redirect from public A → public B → public C with final 200."""
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, ("8.8.8.8", 0))],
         )
 
@@ -351,7 +349,7 @@ class TestSafeGet:
         client.__aenter__ = AsyncMock(return_value=client)
         client.__aexit__ = AsyncMock(return_value=False)
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.httpx.AsyncClient",
+            "backend.scraper.web.url_safety.httpx.AsyncClient",
             lambda **kw: client,
         )
 
@@ -362,7 +360,7 @@ class TestSafeGet:
     async def test_caps_redirect_chain(self, monkeypatch):
         """Infinite redirects are capped at MAX_REDIRECTS + 1 hops."""
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, ("8.8.8.8", 0))],
         )
         infinite = self._make_resp(
@@ -373,7 +371,7 @@ class TestSafeGet:
         client.__aenter__ = AsyncMock(return_value=client)
         client.__aexit__ = AsyncMock(return_value=False)
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.httpx.AsyncClient",
+            "backend.scraper.web.url_safety.httpx.AsyncClient",
             lambda **kw: client,
         )
 
@@ -385,7 +383,7 @@ class TestSafeGet:
         """The request target is the resolved IP: a record that flips to 127.0.0.1 after
         validation (DNS rebinding) is never looked up a second time."""
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, ("8.8.8.8", 0))],
         )
         resp = self._make_resp(status=200, text="ok")
@@ -394,7 +392,7 @@ class TestSafeGet:
         client.__aenter__ = AsyncMock(return_value=client)
         client.__aexit__ = AsyncMock(return_value=False)
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.httpx.AsyncClient",
+            "backend.scraper.web.url_safety.httpx.AsyncClient",
             lambda **kw: client,
         )
 
@@ -410,7 +408,7 @@ class TestSafeGet:
         """The second hop resolves on its own; a rebind on hop 2 is caught before the fetch."""
         resolutions = {"a.example": "8.8.8.8", "b.example": "10.0.0.7"}
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, (resolutions[host], 0))],
         )
         client = MagicMock()
@@ -422,7 +420,7 @@ class TestSafeGet:
         client.__aenter__ = AsyncMock(return_value=client)
         client.__aexit__ = AsyncMock(return_value=False)
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.httpx.AsyncClient",
+            "backend.scraper.web.url_safety.httpx.AsyncClient",
             lambda **kw: client,
         )
 
@@ -437,7 +435,7 @@ class TestSafeGet:
         import httpx as _httpx
 
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [
                 (None, None, None, None, ("8.8.8.8", 0)),
                 (None, None, None, None, ("8.8.4.4", 0)),
@@ -449,7 +447,7 @@ class TestSafeGet:
         client.__aenter__ = AsyncMock(return_value=client)
         client.__aexit__ = AsyncMock(return_value=False)
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.httpx.AsyncClient",
+            "backend.scraper.web.url_safety.httpx.AsyncClient",
             lambda **kw: client,
         )
 
@@ -465,7 +463,7 @@ class TestSafeGet:
         import httpx as _httpx
 
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, ("8.8.8.8", 0))],
         )
         client = MagicMock()
@@ -473,7 +471,7 @@ class TestSafeGet:
         client.__aenter__ = AsyncMock(return_value=client)
         client.__aexit__ = AsyncMock(return_value=False)
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.httpx.AsyncClient",
+            "backend.scraper.web.url_safety.httpx.AsyncClient",
             lambda **kw: client,
         )
 
@@ -486,7 +484,7 @@ class TestSafeGet:
         import httpx as _httpx
 
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.socket.getaddrinfo",
+            "backend.scraper.web.url_safety.socket.getaddrinfo",
             lambda host, port: [(None, None, None, None, ("8.8.8.8", 0))],
         )
         real = _httpx.Response(
@@ -497,7 +495,7 @@ class TestSafeGet:
         client.__aenter__ = AsyncMock(return_value=client)
         client.__aexit__ = AsyncMock(return_value=False)
         monkeypatch.setattr(
-            "backend.scraper._shared.url_safety.httpx.AsyncClient",
+            "backend.scraper.web.url_safety.httpx.AsyncClient",
             lambda **kw: client,
         )
 

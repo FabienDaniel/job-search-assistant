@@ -17,7 +17,7 @@ from backend.models.db import (
     find_company_by_name,
     get_existing_external_ids,
 )
-from backend.scraper._shared.dedup import make_content_hash, make_external_id
+from backend.scraper.ingest.dedup import make_content_hash, make_external_id
 from backend.tests.r4_support import client, make_company, make_job  # noqa: F401 (client is a fixture)
 
 URL = "https://boards.example/acme/jobs/42"
@@ -170,7 +170,7 @@ def test_search_test_results_are_returned_only_to_their_account(client, accounts
 
 def test_linkedin_import_progress_of_another_account_reads_idle(client, accounts):
     # R5-02: progress is kept per account (QA F5)
-    from backend.scraper.sources.linkedin_extension import _linkedin_import_progress
+    from backend.scraper.sources.linkedin.extension import _linkedin_import_progress
 
     a, b = accounts
     _linkedin_import_progress.reset_all()

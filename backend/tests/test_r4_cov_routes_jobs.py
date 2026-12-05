@@ -76,7 +76,7 @@ class _Resp:
 
 def _patch_safe_get(monkeypatch, result):
     """Point `url_safety.safe_get` at `result` (a response, or an exception to raise)."""
-    import backend.scraper._shared.url_safety as us
+    import backend.scraper.web.url_safety as us
 
     async def _fake(*a, **kw):
         if isinstance(result, BaseException):
@@ -109,7 +109,7 @@ def test_linkedin_import_null_ids_is_accepted_zero(client):
 
 
 def test_import_progress_is_idle_when_nothing_ran(client):
-    from backend.scraper.sources.linkedin_extension import _linkedin_import_progress
+    from backend.scraper.sources.linkedin.extension import _linkedin_import_progress
 
     _linkedin_import_progress.clear()
     assert client.get("/api/jobs/linkedin-import/progress").json() == {"status": "idle"}
@@ -120,7 +120,7 @@ def test_import_progress_echoes_the_live_dict(client, test_db):
     entry: progress is per account since QA F5 R5-02)."""
     from backend.accounts.context import use_account
     from backend.models.db import Account
-    from backend.scraper.sources.linkedin_extension import _linkedin_import_progress
+    from backend.scraper.sources.linkedin.extension import _linkedin_import_progress
 
     owner = test_db.query(Account).filter(Account.role == "owner").one().id
     _linkedin_import_progress.reset_all()
@@ -797,7 +797,7 @@ def test_applying_reuses_an_existing_application_and_company(client, test_db):
 
 
 def test_cache_applied_queues_only_uncached_applied_jobs(client, test_db, monkeypatch):
-    import backend.scraper._shared.page_cache as ra
+    import backend.scraper.web.page_cache as ra
 
     queued = []
 
@@ -878,7 +878,7 @@ def test_frame_check_blocks_on_a_confident_framing_signal(
 
 
 def test_frame_check_refuses_an_unsafe_url(client, test_db, monkeypatch):
-    from backend.scraper._shared.url_safety import UnsafeURLError
+    from backend.scraper.web.url_safety import UnsafeURLError
 
     _patch_safe_get(monkeypatch, UnsafeURLError("private range"))
     job = make_job(test_db)
@@ -975,7 +975,7 @@ def test_live_page_missing_job_is_404(client):
 
 
 def test_live_page_refuses_an_unsafe_url(client, test_db, monkeypatch):
-    from backend.scraper._shared.url_safety import UnsafeURLError
+    from backend.scraper.web.url_safety import UnsafeURLError
 
     _patch_safe_get(monkeypatch, UnsafeURLError("loopback"))
     job = make_job(test_db)

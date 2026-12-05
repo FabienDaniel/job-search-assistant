@@ -1,4 +1,4 @@
-"""Tests for sources/linkedin_extension.py — Voyager-API enrichment."""
+"""Tests for sources/linkedin/extension.py — Voyager-API enrichment."""
 
 import asyncio
 
@@ -6,13 +6,13 @@ import pytest
 
 
 def test_exposes_enrich():
-    from backend.scraper.sources import linkedin_extension
+    from backend.scraper.sources.linkedin import extension as linkedin_extension
 
     assert hasattr(linkedin_extension, "enrich")
 
 
 def test_enrich_is_async():
-    from backend.scraper.sources import linkedin_extension
+    from backend.scraper.sources.linkedin import extension as linkedin_extension
 
     assert asyncio.iscoroutinefunction(linkedin_extension.enrich)
 
@@ -20,7 +20,7 @@ def test_enrich_is_async():
 @pytest.mark.asyncio
 async def test_enrich_handles_empty_list(test_db):
     """Passing [] returns without raising and without any API calls."""
-    from backend.scraper.sources.linkedin_extension import enrich
+    from backend.scraper.sources.linkedin.extension import enrich
 
     result = await enrich([])
     # Result may be a dict with counts, or None — just verify no raise
@@ -47,8 +47,8 @@ class _Closeable:
 
 def _fake_voyager(monkeypatch, jobs):
     """enrich() reads `jobs` (LinkedIn id -> job data) instead of LinkedIn."""
-    from backend.scraper.sources import linkedin_extension as ext
-    from backend.scraper.sources import linkedin_personal
+    from backend.scraper.sources.linkedin import browser as linkedin_personal
+    from backend.scraper.sources.linkedin import extension as ext
 
     async def fake_browser():
         return _Closeable(), _Closeable(), _FakeContext(), _FakePage()
@@ -90,7 +90,7 @@ async def test_import_skips_companies_on_the_global_exclude_list(test_db, monkey
     import json
 
     from backend.models.db import Search, Setting
-    from backend.scraper.sources.linkedin_extension import enrich
+    from backend.scraper.sources.linkedin.extension import enrich
 
     test_db.add(
         Search(
@@ -115,7 +115,7 @@ async def test_import_skips_companies_on_the_global_exclude_list(test_db, monkey
 async def test_import_skips_active_companies_when_the_search_asks(test_db, monkeypatch):
     """ "Skip my active companies": their career pages already bring those jobs in. Aliases count."""
     from backend.models.db import Company, Search
-    from backend.scraper.sources.linkedin_extension import enrich
+    from backend.scraper.sources.linkedin.extension import enrich
 
     test_db.add(
         Search(
@@ -150,7 +150,7 @@ async def test_import_keeps_only_the_companies_on_the_include_list(
 ):
     """ "Company include · exact" keeps only those companies, any case, as on every other search."""
     from backend.models.db import Search
-    from backend.scraper.sources.linkedin_extension import enrich
+    from backend.scraper.sources.linkedin.extension import enrich
 
     test_db.add(
         Search(
@@ -176,7 +176,7 @@ async def test_import_with_an_empty_include_list_keeps_every_company(
     test_db, monkeypatch
 ):
     from backend.models.db import Search
-    from backend.scraper.sources.linkedin_extension import enrich
+    from backend.scraper.sources.linkedin.extension import enrich
 
     test_db.add(
         Search(

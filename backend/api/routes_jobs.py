@@ -14,18 +14,18 @@ from backend.analyzer.work_arrangement import apply_arrangement_to_job
 from backend.api._input import str_field, uuid_filter
 from backend.job_monitor import JobAlreadyRunningError, launch_background
 from backend.models.db import Job, find_company_by_name, get_db
-from backend.scraper._shared.dedup import (
+from backend.scraper.ingest.dedup import (
     make_content_hash,
     make_external_id,
     mark_ignored,
 )
 
-# LinkedIn extension enrichment — see sources/linkedin_extension.py
-from backend.scraper._shared.link_kinds import job_link
-from backend.scraper.sources.linkedin_extension import (
+# LinkedIn extension enrichment — see sources/linkedin/extension.py
+from backend.scraper.postings.link_kinds import job_link
+from backend.scraper.sources.linkedin.extension import (
     _linkedin_import_progress,
 )
-from backend.scraper.sources.linkedin_extension import (
+from backend.scraper.sources.linkedin.extension import (
     enrich as _scrape_linkedin_ids,  # noqa: F401
 )
 
@@ -375,7 +375,7 @@ def _open_state_clause(open_state):
 
 
 def _link_kind_clause(link_kind):
-    """`direct`, `board`, `easy_apply` (comma list) as a filter, or None (scraper/_shared/link_kinds.py)."""
+    """`direct`, `board`, `easy_apply` (comma list) as a filter, or None (scraper/postings/link_kinds.py)."""
     vals = [v.strip() for v in (link_kind or "").split(",") if v.strip()]
     return Job.link_kind.in_(vals) if vals else None
 
@@ -974,14 +974,14 @@ def job_facets(
 def _known_posting(db, external_id: str, content_hash: str, url: str | None = None):
     """The stored row a saved posting already is: the same URL (external_id), the same
     company + title reached by another URL (content_hash), or the same posting under another
-    spelling of its link (posting_key, scraper/_shared/postings.py). A duplicate answers with
+    spelling of its link (posting_key, scraper/postings/postings.py). A duplicate answers with
     the posting it repeats.
 
     An `ignored` row matches on its URL only (R30 S-10). It is a scraper's dedup memory of a
     job one search's filters dropped, and it must not refuse the user's own save of the same
     role from another site. New ignored rows carry no content_hash (`mark_ignored`); the
     status test covers the ones stored with a hash before that."""
-    from backend.scraper._shared.postings import posting_key
+    from backend.scraper.postings.postings import posting_key
 
     not_ignored = (Job.status.is_(None)) | (Job.status != "ignored")
     row = (
@@ -1073,7 +1073,7 @@ async def save_from_extension(body: dict, db: Session = Depends(get_db)):
     filter_reject_reason = None
     reject_message = None
     if ext_search is not None:
-        from backend.scraper._shared.filters import (
+        from backend.scraper.ingest.filters import (
             global_company_exclude_set,
             search_title_filters,
             title_filter_hit,
@@ -1257,7 +1257,7 @@ def create_manual_job(
     # The enrichment the hand-logged application path runs: without it the first
     # score, tailor or cover letter pays for the fetch.
     from backend.api.routes_applications import _fetch_and_store_description
-    from backend.scraper._shared.page_cache import _cache_job_page
+    from backend.scraper.web.page_cache import _cache_job_page
 
     background_tasks.add_task(_cache_job_page, str(job.id), url)
     background_tasks.add_task(_fetch_and_store_description, str(job.id), url)
@@ -1406,7 +1406,7 @@ async def update_job(
 
     if updates.get("status") == "applied":
         if job_link(job) and not job.has_cached_page:
-            from backend.scraper._shared.page_cache import _cache_job_page
+            from backend.scraper.web.page_cache import _cache_job_page
 
             background_tasks.add_task(_cache_job_page, str(job.id), job_link(job))
 
@@ -1476,7 +1476,7 @@ def cache_applied_jobs(
     )
 
     for job in jobs:
-        from backend.scraper._shared.page_cache import _cache_job_page
+        from backend.scraper.web.page_cache import _cache_job_page
 
         background_tasks.add_task(_cache_job_page, str(job.id), job_link(job))
 
@@ -1485,7 +1485,7 @@ def cache_applied_jobs(
 
 def _reader_html(body_html: str, meta: str) -> str:
     """Wrap cleaned posting HTML in the shared reader shell (used by the cached-page and live-page endpoints)."""
-    from backend.scraper._shared.reader import tighten_breaks
+    from backend.scraper.web.reader import tighten_breaks
 
     body_html = tighten_breaks(body_html)
     return f"""<!DOCTYPE html>
@@ -1542,7 +1542,7 @@ def get_cached_page(job_id: str, db: Session = Depends(get_db)):
 @router.get("/{job_id}/reader")
 async def get_reader(job_id: str, db: Session = Depends(get_db)):
     """The posting's reader view: LinkedIn's own description for a LinkedIn posting, else the stored description."""
-    from backend.scraper._shared.reader import description_html, linkedin_posting
+    from backend.scraper.web.reader import description_html, linkedin_posting
 
     job = db.query(Job).filter(Job.id == job_id).first()
     if not job:
@@ -1570,9 +1570,9 @@ async def get_reader(job_id: str, db: Session = Depends(get_db)):
 
 @router.post("/{job_id}/open-check")
 async def open_check(job_id: str, force: bool = False, db: Session = Depends(get_db)):
-    """Is the posting still open (scraper/_shared/still_open.py)? Answered from the last check
+    """Is the posting still open (scraper/web/still_open.py)? Answered from the last check
     when it is under a day old, unless `force`. Never changes the job or an application."""
-    from backend.scraper._shared.still_open import ensure_checked
+    from backend.scraper.web.still_open import ensure_checked
 
     job = db.query(Job).filter(Job.id == job_id).first()
     if not job:
@@ -1588,7 +1588,7 @@ async def frame_check(job_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Job not found")
     if not job_link(job):
         return {"embeddable": False}
-    from backend.scraper._shared.url_safety import UnsafeURLError, safe_get
+    from backend.scraper.web.url_safety import UnsafeURLError, safe_get
 
     try:
         resp = await safe_get(
@@ -1637,8 +1637,8 @@ async def get_live_page(job_id: str, db: Session = Depends(get_db)):
             status_code=404, detail="No posting URL captured for this job"
         )
 
-    from backend.scraper._shared.page_cache import _extract_clean_content
-    from backend.scraper._shared.url_safety import UnsafeURLError, safe_get
+    from backend.scraper.web.page_cache import _extract_clean_content
+    from backend.scraper.web.url_safety import UnsafeURLError, safe_get
 
     try:
         resp = await safe_get(
@@ -1695,7 +1695,7 @@ def _normalize_report(report, best_cv):
 
 def _also_on(db, job_ids) -> dict:
     """{job id: [{"source", "url", "location"}, ...]}: where else each posting was found (its
-    duplicates, scraper/_shared/posting_links.py), one entry per source and link, oldest first."""
+    duplicates, scraper/postings/posting_links.py), one entry per source and link, oldest first."""
     if not job_ids:
         return {}
     rows = (

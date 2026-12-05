@@ -1,5 +1,6 @@
 """Apify source: actor input, item parsing, the run/poll/abort cycle, the save pipeline and the wiring (no network)."""
 
+import dataclasses
 import json
 import uuid as uuid_mod
 from types import SimpleNamespace
@@ -8,7 +9,12 @@ import httpx
 import pytest
 
 from backend.models.db import Job, Search, Setting
+from backend.scraper.ingest import details, pipeline, reject
+from backend.scraper.ingest import preview as ingest_preview
 from backend.scraper.sources import apify
+from backend.scraper.sources.apify import fetch as apify_fetch
+from backend.scraper.sources.apify import parse as apify_parse
+from backend.scraper.sources.apify import presets as apify_presets
 
 
 @pytest.fixture
@@ -34,6 +40,36 @@ def _search(**kw):
     )
     base.update(kw)
     return SimpleNamespace(**base)
+
+
+def _serve(monkeypatch, outcomes: dict, limits: list | None = None):
+    """Each board's listing gives its rows from `outcomes` (board key -> rows, or an exception
+    it raises). `limits` collects the limit each listing was asked for."""
+    for key, out in outcomes.items():
+
+        async def listing(client, search, limit, out=out):
+            if limits is not None:
+                limits.append(limit)
+            if isinstance(out, BaseException):
+                raise out
+            return [dict(r) for r in out]
+
+        board = dataclasses.replace(apify.BOARDS[key], listing=listing)
+        monkeypatch.setitem(apify.BOARDS, key, board)
+
+
+def _serve_rows(monkeypatch, rows: list, failed: dict | None = None, limits=None):
+    """Serve parsed rows by their `source` board, and `failed` (board key -> message) as
+    boards whose actor run failed."""
+    outcomes = {k: apify_fetch.ApifyError(e) for k, e in (failed or {}).items()}
+    for r in rows:
+        outcomes.setdefault(r["source"], []).append(r)
+    _serve(monkeypatch, outcomes, limits)
+
+
+def _rejection(j: dict, remote_only: bool):
+    search = Search(name="t", search_mode="apify", is_remote=remote_only)
+    return reject._rejection(j, search, apify.BOARDS, [], [], set(), set())
 
 
 def _job(title, company, url, source="apify_indeed", desc="Great role", **kw):
@@ -66,7 +102,7 @@ def test_indeed_host_matches_jobspy():
 
 
 def _indeed_url(**kw):
-    body = apify._indeed_input(_search(**kw), 30)
+    body = apify_presets._indeed_input(_search(**kw), 30)
     assert set(body) == {
         "startUrls",
         "maxItemsPerSearch",
@@ -109,13 +145,13 @@ def test_indeed_input_unknown_country_falls_back_to_the_default():
     ],
 )
 def test_indeed_fromage_rounds_up_and_never_narrows(hours, expected):
-    assert apify._indeed_fromage(hours) == expected
+    assert apify_presets._indeed_fromage(hours) == expected
     if expected is None:
         assert "fromage" not in _indeed_url(hours_old=hours)
 
 
 def _gh(search, limit):
-    return apify.PRESETS["apify_greenhouse"].build_input(search, limit)
+    return apify_presets.PRESETS["apify_greenhouse"].build_input(search, limit)
 
 
 def test_greenhouse_input_filters_ats_and_clamps_limit():
@@ -140,9 +176,9 @@ def test_greenhouse_input_filters_ats_and_clamps_limit():
     ],
 )
 def test_ats_boards_share_the_career_site_actor(key, ats, label):
-    preset = apify.PRESETS[key]
+    preset = apify_presets.PRESETS[key]
     assert preset.actor == "fantastic-jobs/career-site-job-listing-api"
-    assert preset.parse is apify._parse_career_site
+    assert preset.parse is apify_parse._parse_career_site
     assert preset.label == label and label in preset.hint
     assert preset.build_input(_search(), 20)["ats"] == [
         ats
@@ -171,11 +207,11 @@ def test_source_label_names_apify_boards():
     ],
 )
 def test_time_range_rounds_up(hours, expected):
-    assert apify._time_range(hours) == expected
+    assert apify_presets._time_range(hours) == expected
 
 
 def test_linkedin_input_passes_exact_age_and_remote_as_url_params():
-    body = apify._linkedin_input(
+    body = apify_presets._linkedin_input(
         _search(location="Austin", hours_old=6, is_remote=True), 2000
     )
     assert body["keywords"] == "program manager"
@@ -185,28 +221,28 @@ def test_linkedin_input_passes_exact_age_and_remote_as_url_params():
         {"key": "f_TPR", "value": "r21600"},
         {"key": "f_WT", "value": "2"},
     ]
-    assert "urlParam" not in apify._linkedin_input(_search(hours_old=0), 5)
+    assert "urlParam" not in apify_presets._linkedin_input(_search(hours_old=0), 5)
     assert "datePosted" not in body  # three fixed steps; urlParam is exact
 
 
 def test_linkedin_hint_says_remote_is_not_applied_by_linkedin():
     """LinkedIn returns the same rows with and without f_WT=2 when not logged in (2026-10-22)."""
-    hint = apify.PRESETS["apify_linkedin"].hint
+    hint = apify_presets.PRESETS["apify_linkedin"].hint
     assert "ignores Remote without login" in hint
     assert "remote filter" not in hint
 
 
 def test_glassdoor_input_always_has_a_location_and_whole_days():
-    body = apify._glassdoor_input(_search(hours_old=25, is_remote=True), 30)
+    body = apify_presets._glassdoor_input(_search(hours_old=25, is_remote=True), 30)
     assert body["location"] == "United States"  # required by the actor
     assert body["daysOld"] == 2
     assert body["remoteWorkType"] is True
     assert body["sortBy"] == "date_desc"
-    assert "daysOld" not in apify._glassdoor_input(_search(hours_old=None), 30)
+    assert "daysOld" not in apify_presets._glassdoor_input(_search(hours_old=None), 30)
 
 
 def test_behance_input_maps_city_and_remote():
-    body = apify._behance_input(
+    body = apify_presets._behance_input(
         _search(
             search_term=" illustrator ", location="Los Angeles, CA", is_remote=True
         ),
@@ -219,11 +255,15 @@ def test_behance_input_maps_city_and_remote():
         "jobTypes": ["CONTRACT", "FULLTIME"],
         "city": "Los Angeles",
     }
-    assert set(apify._behance_input(_search(), 5)) == {"search", "maxItems", "jobTypes"}
+    assert set(apify_presets._behance_input(_search(), 5)) == {
+        "search",
+        "maxItems",
+        "jobTypes",
+    }
 
 
 def test_hollylist_input_skips_members_only_offers():
-    body = apify._hollylist_input(
+    body = apify_presets._hollylist_input(
         _search(search_term="animator", location="London", is_remote=True), 30
     )
     assert body == {
@@ -234,7 +274,7 @@ def test_hollylist_input_skips_members_only_offers():
         "locations": ["London"],
         "workType": ["remote"],
     }
-    assert set(apify._hollylist_input(_search(), 5)) == {
+    assert set(apify_presets._hollylist_input(_search(), 5)) == {
         "searchQueries",
         "maxResults",
         "extractFullDetails",
@@ -247,7 +287,7 @@ def test_hollylist_input_skips_members_only_offers():
 
 def test_remote_only_drops_behance_rows_that_behance_marks_onsite():
     """The structured remoteStatus is enough; the text need not say so."""
-    j = apify._parse_behance(
+    j = apify_parse._parse_behance(
         {
             "title": "Art Director",
             "companyName": "Fynd",
@@ -257,13 +297,13 @@ def test_remote_only_drops_behance_rows_that_behance_marks_onsite():
         }
     )
     j["source"] = "apify_behance"
-    assert apify._rejection(j, [], [], set(), set(), None, True) == "Not remote: onsite"
+    assert _rejection(j, True) == "Not remote: onsite"
     j["arrangement"] = "remote"
-    assert apify._rejection(j, [], [], set(), set(), None, True) is None
+    assert _rejection(j, True) is None
 
 
 def test_parse_behance_maps_the_documented_row():
-    j = apify._parse_behance(
+    j = apify_parse._parse_behance(
         {
             "title": "Senior Experience Designer",
             "companyName": "HP Inc.",
@@ -281,12 +321,12 @@ def test_parse_behance_maps_the_documented_row():
     )
     assert j["description"] == "We are seeking a UX/UI Designer"
     assert j["posted"] == "2026-10-08"
-    empty = apify._parse_behance({})
+    empty = apify_parse._parse_behance({})
     assert (empty["title"], empty["arrangement"], empty["posted"]) == ("", None, None)
 
 
 def test_parse_hollylist_keeps_yearly_pay_and_the_first_place():
-    j = apify._parse_hollylist(
+    j = apify_parse._parse_hollylist(
         {
             "title": "Director of Social\n    ",
             "url": "https://www.hollylist.com/job/director-of-social-x",
@@ -324,7 +364,7 @@ def test_parse_hollylist_keeps_yearly_pay_and_the_first_place():
         "hybrid",
     )
     assert (j["description"], j["posted"]) == ("Lead social.", "2026-10-23")
-    hourly = apify._parse_hollylist(
+    hourly = apify_parse._parse_hollylist(
         {
             "salaries": [
                 {"period": "hour", "min": 30, "isOriginal": True, "currency": "USD"}
@@ -332,7 +372,7 @@ def test_parse_hollylist_keeps_yearly_pay_and_the_first_place():
         }
     )
     assert (hourly["salary_min"], hourly["salary_max"]) == (None, None)
-    pounds = apify._parse_hollylist(
+    pounds = apify_parse._parse_hollylist(
         {
             "salaries": [
                 {"period": "year", "min": 40000, "isOriginal": True, "currency": "GBP"}
@@ -340,12 +380,14 @@ def test_parse_hollylist_keeps_yearly_pay_and_the_first_place():
         }
     )
     assert (pounds["salary_min"], pounds["salary_max"]) == (None, None)
-    empty = apify._parse_hollylist({"company": {}, "description": {}, "dates": {}})
+    empty = apify_parse._parse_hollylist(
+        {"company": {}, "description": {}, "dates": {}}
+    )
     assert (empty["company"], empty["location"], empty["description"]) == ("", "", "")
 
 
 def test_parse_indeed_keeps_annual_salary_only():
-    j = apify._parse_indeed(
+    j = apify_parse._parse_indeed(
         {
             "positionName": "PM",
             "company": "Acme",
@@ -362,13 +404,13 @@ def test_parse_indeed_keeps_annual_salary_only():
         "https://www.indeed.com/viewjob?jk=abc",
     )
     assert (j["salary_min"], j["salary_max"]) == (120000, 150000)
-    hourly = apify._parse_indeed({"salary": "$25 - $30 an hour"})
+    hourly = apify_parse._parse_indeed({"salary": "$25 - $30 an hour"})
     assert (hourly["salary_min"], hourly["salary_max"]) == (None, None)
-    assert apify._parse_indeed({})["title"] == ""
+    assert apify_parse._parse_indeed({})["title"] == ""
 
 
 def test_parse_linkedin_builds_the_shared_view_url():
-    j = apify._parse_linkedin(
+    j = apify_parse._parse_linkedin(
         {
             "id": "4219847745",
             "url": "https://www.linkedin.com/jobs/view/c%2B%2B-engineer-at-x-4219847745",
@@ -388,24 +430,26 @@ def test_parse_linkedin_builds_the_shared_view_url():
     )
     assert (j["salary_min"], j["salary_max"]) == (250000, 300000)
     assert (
-        apify._parse_linkedin({"salary": "$45.00/hr - $50.00/hr"})["salary_min"] is None
+        apify_parse._parse_linkedin({"salary": "$45.00/hr - $50.00/hr"})["salary_min"]
+        is None
     )
     assert (
-        apify._parse_linkedin({"id": "", "url": "https://x/1"})["url"] == "https://x/1"
+        apify_parse._parse_linkedin({"id": "", "url": "https://x/1"})["url"]
+        == "https://x/1"
     )
 
 
 def test_linkedin_url_dedups_with_the_other_linkedin_sources():
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
-    ours = apify._parse_linkedin({"id": "4219847745"})["url"]
+    ours = apify_parse._parse_linkedin({"id": "4219847745"})["url"]
     assert make_external_id("a", "b", ours) == make_external_id(
         "a", "b", "https://www.linkedin.com/jobs/view/4219847745/"
     )
 
 
 def test_parse_glassdoor_maps_nested_fields_and_strips_html():
-    j = apify._parse_glassdoor(
+    j = apify_parse._parse_glassdoor(
         {
             "title": "Senior Engineer",
             "url": "https://www.glassdoor.com/job-listing/j?jl=1010062906489",
@@ -425,16 +469,18 @@ def test_parse_glassdoor_maps_nested_fields_and_strips_html():
     assert (j["salary_min"], j["salary_max"]) == (100000, 215000)
     assert "<" not in j["description"] and "Build things" in j["description"]
     assert len(j["posted"]) == 10  # an ISO date from ageInDays
-    hourly = apify._parse_glassdoor({"pay": {"period": "HOURLY", "min": 40, "max": 60}})
+    hourly = apify_parse._parse_glassdoor(
+        {"pay": {"period": "HOURLY", "min": 40, "max": 60}}
+    )
     assert (hourly["salary_min"], hourly["salary_max"]) == (None, None)
     assert (
-        apify._parse_glassdoor({})["company"] == ""
-        and apify._parse_glassdoor({})["posted"] is None
+        apify_parse._parse_glassdoor({})["company"] == ""
+        and apify_parse._parse_glassdoor({})["posted"] is None
     )
 
 
 def test_parse_career_site_maps_fields():
-    j = apify._parse_career_site(
+    j = apify_parse._parse_career_site(
         {
             "title": "TPM",
             "organization": "Stripe",
@@ -454,7 +500,7 @@ def test_parse_career_site_maps_fields():
 
 
 def test_parse_career_site_tolerates_objects_and_hourly_pay():
-    j = apify._parse_career_site(
+    j = apify_parse._parse_career_site(
         {
             "locations_derived": [
                 {"city": "Austin", "admin": "Texas", "country": "United States"}
@@ -466,7 +512,8 @@ def test_parse_career_site_tolerates_objects_and_hourly_pay():
     assert j["location"] == "Austin, Texas, United States"
     assert j["salary_min"] is None
     assert (
-        apify._parse_career_site({"locations_alt": ["Remote"]})["location"] == "Remote"
+        apify_parse._parse_career_site({"locations_alt": ["Remote"]})["location"]
+        == "Remote"
     )
 
 
@@ -517,7 +564,7 @@ async def test_run_actor_polls_until_success_and_reads_the_dataset():
         ["RUNNING", "SUCCEEDED"], items=[{"positionName": "PM"}]
     )
     async with httpx.AsyncClient(transport=transport) as client:
-        items = await apify._run_actor(
+        items = await apify_fetch._run_actor(
             client, "misceres/indeed-scraper", {"position": "pm"}, 7, 0.25
         )
     assert items == [{"positionName": "PM"}]
@@ -535,9 +582,9 @@ async def test_run_actor_polls_until_success_and_reads_the_dataset():
 async def test_run_actor_without_a_cap_still_sends_the_ceiling():
     transport, seen = _transport(["SUCCEEDED"])
     async with httpx.AsyncClient(transport=transport) as client:
-        await apify._run_actor(client, "a/b", {}, 5)
-    assert float(seen[0][2]["maxTotalChargeUsd"]) == apify._MAX_CHARGE_USD
-    assert int(seen[0][2]["timeout"]) == apify._MAX_WAIT
+        await apify_fetch._run_actor(client, "a/b", {}, 5)
+    assert float(seen[0][2]["maxTotalChargeUsd"]) == apify_presets._MAX_CHARGE_USD
+    assert int(seen[0][2]["timeout"]) == apify_fetch._MAX_WAIT
 
 
 @pytest.mark.parametrize(
@@ -550,7 +597,9 @@ async def test_run_actor_without_a_cap_still_sends_the_ceiling():
     ],
 )
 def test_charge_cap_follows_results_and_price(key, limit, expected):
-    assert apify.charge_cap_usd(apify.PRESETS[key], limit) == pytest.approx(expected)
+    assert apify_presets.charge_cap_usd(
+        apify_presets.PRESETS[key], limit
+    ) == pytest.approx(expected)
 
 
 @pytest.mark.asyncio
@@ -563,15 +612,16 @@ async def test_collect_sends_each_board_its_own_cap(monkeypatch, test_db):
         caps[actor] = (limit, max_charge_usd)
         return []
 
-    monkeypatch.setattr(apify, "_run_actor", fake_run_actor)
-    await apify._collect(_search(sources=["apify_indeed", "apify_greenhouse"]), 40)
+    monkeypatch.setattr(apify_fetch, "_run_actor", fake_run_actor)
+    search = _search(sources=["apify_indeed", "apify_greenhouse"])
+    await details._collect(None, search, apify._picked(search), 40)
     assert caps["misceres/indeed-scraper"] == (
         40,
-        apify.charge_cap_usd(apify.PRESETS["apify_indeed"], 40),
+        apify_presets.charge_cap_usd(apify_presets.PRESETS["apify_indeed"], 40),
     )
     assert caps["fantastic-jobs/career-site-job-listing-api"] == (
         40,
-        apify.charge_cap_usd(apify.PRESETS["apify_greenhouse"], 40),
+        apify_presets.charge_cap_usd(apify_presets.PRESETS["apify_greenhouse"], 40),
     )
 
 
@@ -580,7 +630,7 @@ async def test_collect_sends_each_board_its_own_cap(monkeypatch, test_db):
     [(None, 50), (0, 1), (-5, 1), (30, 30), (200, 200), (5000, 200), ("x", 50)],
 )
 def test_clamp_results(value, expected):
-    assert apify.clamp_results(value) == expected
+    assert apify_presets.clamp_results(value) == expected
 
 
 @pytest.mark.asyncio
@@ -593,17 +643,19 @@ async def test_run_clamps_results_wanted(monkeypatch, test_db):
         results_wanted=5000,
         company_exclude=[],
     )
+    test_db.add(Setting(key="apify_api_key", value="tok"))
     test_db.add(search)
     test_db.commit()
     seen = {}
 
-    async def fake_collect(_search, limit):
+    async def fake_run_actor(client, actor, body, limit, max_charge_usd=None):
         seen["limit"] = limit
-        return [], {"apify_linkedin": {"seen": 0, "new": 0, "returned": 0}}
+        return []
 
-    monkeypatch.setattr(apify, "_collect", fake_collect)
+    monkeypatch.setattr(apify_fetch, "_run_actor", fake_run_actor)
+    monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
     await apify.run(search)
-    assert seen["limit"] == apify.MAX_RESULTS
+    assert seen["limit"] == apify_presets.MAX_RESULTS
 
 
 def test_board_keys_never_collide_with_jobspy_boards():
@@ -611,26 +663,26 @@ def test_board_keys_never_collide_with_jobspy_boards():
     from backend.scraper.search_modes import JOBSPY_BOARDS
 
     jobspy = set(JOBSPY_BOARDS)
-    assert all(k.startswith("apify_") for k in apify.PRESETS)
-    assert not jobspy & set(apify.PRESETS)
-    assert apify.configured_presets(_search(sources=sorted(jobspy))) == []
+    assert all(k.startswith("apify_") for k in apify_presets.PRESETS)
+    assert not jobspy & set(apify_presets.PRESETS)
+    assert apify_presets.configured_presets(_search(sources=sorted(jobspy))) == []
 
 
 @pytest.mark.asyncio
 async def test_run_actor_reports_a_failed_run():
     transport, _ = _transport(["FAILED"])
     async with httpx.AsyncClient(transport=transport) as client:
-        with pytest.raises(apify.ApifyError, match="R1 FAILED: boom"):
-            await apify._run_actor(client, "a/b", {}, 5)
+        with pytest.raises(apify_fetch.ApifyError, match="R1 FAILED: boom"):
+            await apify_fetch._run_actor(client, "a/b", {}, 5)
 
 
 @pytest.mark.asyncio
 async def test_run_actor_aborts_a_run_past_the_deadline(monkeypatch):
-    monkeypatch.setattr(apify, "_MAX_WAIT", -1)
+    monkeypatch.setattr(apify_fetch, "_MAX_WAIT", -1)
     transport, seen = _transport([])
     async with httpx.AsyncClient(transport=transport) as client:
-        with pytest.raises(apify.ApifyError, match="aborted"):
-            await apify._run_actor(client, "a/b", {}, 5)
+        with pytest.raises(apify_fetch.ApifyError, match="aborted"):
+            await apify_fetch._run_actor(client, "a/b", {}, 5)
     assert ("POST", "/v2/actor-runs/R1/abort", {}) in seen
 
 
@@ -639,15 +691,27 @@ async def test_run_actor_names_a_rejected_key():
     transport, _ = _transport([], fail=401)
     async with httpx.AsyncClient(transport=transport) as client:
         with pytest.raises(
-            apify.ApifyError, match="401: the Apify API key is wrong or revoked; nope"
+            apify_fetch.ApifyError,
+            match="401: the Apify API key is wrong or revoked; nope",
         ):
-            await apify._run_actor(client, "a/b", {}, 5)
+            await apify_fetch._run_actor(client, "a/b", {}, 5)
 
 
 @pytest.mark.asyncio
-async def test_collect_without_a_key_fails_before_any_request(test_db):
-    with pytest.raises(apify.ApifyError, match="not set"):
-        await apify._collect(_search(), 5)
+async def test_a_run_without_a_key_fails_before_any_request(monkeypatch, test_db):
+    async def no_run(*a, **k):
+        raise AssertionError("no request without a key")
+
+    monkeypatch.setattr(apify_fetch, "_run_actor", no_run)
+    rows, breakdown = await details._collect(
+        None, _search(), apify._picked(_search()), 5
+    )
+    assert rows == []
+    key_missing = "the Apify API key is not set (Settings → Apify)"
+    assert {v["error"] for v in breakdown.values()} == {key_missing}
+    assert pipeline._all_failed(breakdown, apify.BOARDS) == (
+        f"Indeed, Greenhouse: {key_missing}"
+    )
 
 
 @pytest.mark.asyncio
@@ -657,15 +721,18 @@ async def test_collect_keeps_the_board_that_worked(monkeypatch, test_db):
 
     async def fake_run_actor(client, actor, body, limit, max_charge_usd=None):
         if "indeed" in actor:
-            raise apify.ApifyError("HTTP 402: the Apify account has no credit left")
+            raise apify_fetch.ApifyError(
+                "HTTP 402: the Apify account has no credit left"
+            )
         return [
             {"title": "TPM", "organization": "Stripe", "url": "https://gh/1"},
             {"title": "TPM", "organization": "Stripe", "url": "https://gh/1"},
         ]
 
-    monkeypatch.setattr(apify, "_run_actor", fake_run_actor)
+    monkeypatch.setattr(apify_fetch, "_run_actor", fake_run_actor)
 
-    jobs, breakdown = await apify._collect(_search(), 5)
+    search = _search()
+    jobs, breakdown = await details._collect(None, search, apify._picked(search), 5)
     assert [j["url"] for j in jobs] == ["https://gh/1"]
     assert breakdown["apify_indeed"]["error"].startswith("HTTP 402")
     assert breakdown["apify_greenhouse"] == {"seen": 0, "new": 0, "returned": 2}
@@ -688,7 +755,7 @@ async def test_run_saves_dedups_filters_and_counts_per_board(monkeypatch, test_d
     test_db.add(search)
     test_db.commit()
 
-    async def fake_collect(_search, limit):
+    def fake_collect():
         return [
             _job(
                 "Backend Engineer",
@@ -705,18 +772,15 @@ async def test_run_saves_dedups_filters_and_counts_per_board(monkeypatch, test_d
                 source="apify_greenhouse",
                 arrangement="remote",
             ),
-        ], {
-            "apify_indeed": {"seen": 0, "new": 0, "returned": 2},
-            "apify_greenhouse": {"seen": 0, "new": 0, "returned": 1},
-        }
+        ]
 
-    monkeypatch.setattr(apify, "_collect", fake_collect)
+    _serve_rows(monkeypatch, fake_collect())
     arrangements = []
 
     async def fake_analyze(job, db=None, arrangement=None):
         arrangements.append(arrangement)
 
-    monkeypatch.setattr(apify, "analyze_inline", fake_analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", fake_analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     res = await apify.run(search)
@@ -765,10 +829,7 @@ async def test_run_reports_an_error_when_every_board_failed(monkeypatch, test_db
     test_db.add(search)
     test_db.commit()
 
-    async def fake_collect(_search, limit):
-        return [], {"apify_indeed": {"seen": 0, "new": 0, "error": "HTTP 401: bad key"}}
-
-    monkeypatch.setattr(apify, "_collect", fake_collect)
+    _serve_rows(monkeypatch, [], {"apify_indeed": "HTTP 401: bad key"})
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     res = await apify.run(search)
@@ -783,20 +844,16 @@ async def test_preview_caps_the_fetch_and_explains_rejections(monkeypatch, test_
     test_db.commit()
     limits = []
 
-    async def fake_collect(_search, limit):
-        limits.append(limit)
+    def fake_collect():
         return [
             _job("Backend Engineer", "Acme", "https://a/1"),
             _job("Data Intern", "Acme", "https://a/2"),
             _job(
                 "Senior Engineer", "Acme", "https://a/3", desc="US citizen only please"
             ),
-        ], {
-            "apify_indeed": {"seen": 0, "new": 0, "returned": 3},
-            "apify_greenhouse": {"seen": 0, "new": 0, "error": "HTTP 402"},
-        }
+        ]
 
-    monkeypatch.setattr(apify, "_collect", fake_collect)
+    _serve_rows(monkeypatch, fake_collect(), {"apify_greenhouse": "HTTP 402"}, limits)
 
     search = Search(
         name="t",
@@ -809,7 +866,7 @@ async def test_preview_caps_the_fetch_and_explains_rejections(monkeypatch, test_
     )
     r = await apify.preview(search, test_db)
 
-    assert limits == [apify.PREVIEW_LIMIT]
+    assert limits == [ingest_preview.PREVIEW_LIMIT] * 2
     by = {j["title"]: j for j in r["jobs"]}
     assert by["Backend Engineer"]["kept"] is True
     assert "intern" in by["Data Intern"]["reason"].lower()
@@ -849,7 +906,7 @@ def test_remote_only_drops_linkedin_rows_the_posting_calls_hybrid_or_onsite(
     j = _job(
         "SRE", "Acme", "https://www.linkedin.com/jobs/view/1", source=source, desc=desc
     )
-    assert apify._rejection(j, [], [], set(), set(), None, remote_only) == expected
+    assert _rejection(j, remote_only) == expected
 
 
 @pytest.mark.asyncio
@@ -868,7 +925,7 @@ async def test_remote_only_linkedin_rows_are_filtered_in_run_and_preview(
     test_db.add(search)
     test_db.commit()
 
-    async def fake_collect(_search, limit):
+    def fake_collect():
         return [
             _job(
                 "SRE",
@@ -884,15 +941,15 @@ async def test_remote_only_linkedin_rows_are_filtered_in_run_and_preview(
                 source="apify_linkedin",
                 desc=_HYBRID_JD,
             ),
-        ], {"apify_linkedin": {"seen": 0, "new": 0, "returned": 2}}
+        ]
 
-    monkeypatch.setattr(apify, "_collect", fake_collect)
+    _serve_rows(monkeypatch, fake_collect())
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
 
     async def no_analysis(job, db=None, arrangement=None):
         pass
 
-    monkeypatch.setattr(apify, "analyze_inline", no_analysis)
+    monkeypatch.setattr(pipeline, "analyze_inline", no_analysis)
 
     r = await apify.preview(search, test_db)
     assert {j["company"]: j["reason"] for j in r["jobs"]} == {
@@ -951,7 +1008,7 @@ async def test_dispatch_routes_to_apify(monkeypatch):
 
 def test_boards_endpoint_lists_every_preset_in_order(api_client):
     boards = api_client.get("/api/searches/apify-boards").json()
-    assert [b["value"] for b in boards] == list(apify.PRESETS)
+    assert [b["value"] for b in boards] == list(apify_presets.PRESETS)
     assert {k: boards[0][k] for k in ("value", "label", "actor")} == {
         "value": "apify_indeed",
         "label": "Indeed",
@@ -959,12 +1016,12 @@ def test_boards_endpoint_lists_every_preset_in_order(api_client):
     }
     assert (
         boards[0]["price_per_1k"] == 6.0
-        and boards[0]["preview_limit"] == apify.PREVIEW_LIMIT
+        and boards[0]["preview_limit"] == ingest_preview.PREVIEW_LIMIT
     )
-    assert boards[0]["test_max_usd"] == apify.charge_cap_usd(
-        apify.PRESETS["apify_indeed"], apify.PREVIEW_LIMIT
+    assert boards[0]["test_max_usd"] == apify_presets.charge_cap_usd(
+        apify_presets.PRESETS["apify_indeed"], ingest_preview.PREVIEW_LIMIT
     )
-    assert all(b["max_results"] == apify.MAX_RESULTS for b in boards)
+    assert all(b["max_results"] == apify_presets.MAX_RESULTS for b in boards)
     assert all(b["hint"] for b in boards)
 
 
@@ -995,12 +1052,14 @@ def _probe_transport(run_status, run_body=None):
 
 @pytest.fixture
 def stored_key(monkeypatch):
-    monkeypatch.setattr(apify, "_token", lambda: "tok")
+    monkeypatch.setattr(apify_fetch, "_token", lambda: "tok")
 
 
 def _patch_client(monkeypatch, transport):
     monkeypatch.setattr(
-        apify, "_client", lambda token, read: httpx.AsyncClient(transport=transport)
+        apify_fetch,
+        "_client",
+        lambda token, read: httpx.AsyncClient(transport=transport),
     )
 
 
@@ -1012,7 +1071,7 @@ async def test_account_name_passes_when_the_plan_rejects_only_the_input(
         400, {"error": {"type": "invalid-input", "message": "bad"}}
     )
     _patch_client(monkeypatch, transport)
-    assert await apify.account_name() == "jane"
+    assert await apify_fetch.account_name() == "jane"
     method, path, params, content = seen[1]
     assert (method, path) == ("POST", "/v2/acts/misceres~indeed-scraper/runs")
     assert params == {"timeout": "1", "memory": "128", "maxTotalChargeUsd": "0.001"}
@@ -1025,23 +1084,24 @@ async def test_account_name_names_a_creator_plan(monkeypatch, stored_key):
         403,
         {
             "error": {
-                "type": apify.PLAN_BLOCKS_STORE,
+                "type": apify_fetch.PLAN_BLOCKS_STORE,
                 "message": "You cannot run this public Actor.",
             }
         },
     )
     _patch_client(monkeypatch, transport)
     with pytest.raises(
-        apify.ApifyError, match="Creator plan blocks them.*console.apify.com/billing"
+        apify_fetch.ApifyError,
+        match="Creator plan blocks them.*console.apify.com/billing",
     ):
-        await apify.account_name()
+        await apify_fetch.account_name()
 
 
 @pytest.mark.asyncio
 async def test_account_name_aborts_a_probe_run_that_started(monkeypatch, stored_key):
     transport, seen = _probe_transport(201, {"data": {"id": "R9"}})
     _patch_client(monkeypatch, transport)
-    assert await apify.account_name() == "jane"
+    assert await apify_fetch.account_name() == "jane"
     assert ("POST", "/v2/actor-runs/R9/abort") in [(m, p) for m, p, *_ in seen]
 
 
@@ -1050,25 +1110,28 @@ async def test_a_board_refused_by_the_plan_says_what_to_do():
     transport, _ = _transport([], fail=403)
     async with httpx.AsyncClient(transport=transport) as client:
         with pytest.raises(
-            apify.ApifyError, match="HTTP 403: the Apify API key cannot run this actor"
+            apify_fetch.ApifyError,
+            match="HTTP 403: the Apify API key cannot run this actor",
         ):
-            await apify._run_actor(client, "a/b", {}, 5)
+            await apify_fetch._run_actor(client, "a/b", {}, 5)
 
     def creator(req):
         return httpx.Response(
-            403, json={"error": {"type": apify.PLAN_BLOCKS_STORE, "message": "x"}}
+            403, json={"error": {"type": apify_fetch.PLAN_BLOCKS_STORE, "message": "x"}}
         )
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(creator)) as client:
-        with pytest.raises(apify.ApifyError, match="cannot run Apify Store actors"):
-            await apify._run_actor(client, "a/b", {}, 5)
+        with pytest.raises(
+            apify_fetch.ApifyError, match="cannot run Apify Store actors"
+        ):
+            await apify_fetch._run_actor(client, "a/b", {}, 5)
 
 
 def test_key_check_names_the_account(monkeypatch, api_client):
     async def fake_account():
         return "jane"
 
-    monkeypatch.setattr(apify, "account_name", fake_account)
+    monkeypatch.setattr(apify_fetch, "account_name", fake_account)
     assert api_client.post("/api/settings/apify/check").json() == {
         "ok": True,
         "username": "jane",
@@ -1110,13 +1173,13 @@ def test_new_keyword_search_still_starts_active(api_client):
 
 def test_apify_results_wanted_is_clamped_on_create_and_patch(api_client):
     r = _new_apify(api_client, results_wanted=5000)
-    assert r.json()["results_wanted"] == apify.MAX_RESULTS
+    assert r.json()["results_wanted"] == apify_presets.MAX_RESULTS
     sid = r.json()["id"]
     assert (
         api_client.patch(f"/api/searches/{sid}", json={"results_wanted": 900}).json()[
             "results_wanted"
         ]
-        == apify.MAX_RESULTS
+        == apify_presets.MAX_RESULTS
     )
     assert (
         api_client.patch(f"/api/searches/{sid}", json={"results_wanted": 30}).json()[
@@ -1167,7 +1230,7 @@ def test_patching_a_keyword_search_to_apify_needs_boards_and_pauses_it(api_clien
     assert r.status_code == 200
     assert (r.json()["active"], r.json()["results_wanted"], r.json()["sources"]) == (
         False,
-        apify.MAX_RESULTS,
+        apify_presets.MAX_RESULTS,
         ["apify_glassdoor"],
     )
 
@@ -1214,3 +1277,62 @@ def test_apify_searches_are_never_a_shared_target():
     assert targets.is_shareable_search(a) is False
     assert targets.search_key(a) == ("apify", "own", str(a.id))
     assert targets.search_key(a) != targets.search_key(b)
+
+
+@pytest.mark.asyncio
+async def test_a_transport_error_shows_only_its_kind(monkeypatch, test_db):
+    """An httpx error can carry the request; the run history gets its class name only."""
+    test_db.add(Setting(key="apify_api_key", value="tok"))
+    test_db.commit()
+
+    async def broken(client, actor, body, limit, max_charge_usd=None):
+        raise httpx.ConnectError("connect failed for https://api.apify.com/v2/acts?x=1")
+
+    monkeypatch.setattr(apify_fetch, "_run_actor", broken)
+    search = _search(sources=["apify_indeed"])
+    _, breakdown = await details._collect(None, search, apify._picked(search), 5)
+    assert breakdown["apify_indeed"]["error"] == "ConnectError"
+
+
+@pytest.mark.asyncio
+async def test_a_body_excluded_job_is_kept_as_ignored_and_not_read_again(
+    monkeypatch, test_db
+):
+    search = Search(
+        name="t",
+        search_mode="apify",
+        search_term="engineer",
+        sources=["apify_indeed"],
+        results_wanted=10,
+        company_exclude=[],
+    )
+    test_db.add(search)
+    test_db.commit()
+    _serve_rows(
+        monkeypatch,
+        [
+            _job("Clean Role", "Acme", "https://www.indeed.com/viewjob?jk=1"),
+            _job(
+                "Citizens Only",
+                "Acme",
+                "https://www.indeed.com/viewjob?jk=2",
+                desc="must be a citizen",
+            ),
+        ],
+    )
+
+    async def analyze(job, db=None, arrangement=None):
+        job.h1b_jd_flag = "citizen" in (job.description or "")
+
+    monkeypatch.setattr(pipeline, "analyze_inline", analyze)
+    monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
+
+    res = await apify.run(search)
+    assert (res["new_jobs"], res["ignored_jobs"]) == (1, 1)
+    test_db.expire_all()
+    assert {(j.title, j.status) for j in test_db.query(Job).all()} == {
+        ("Clean Role", "new"),
+        ("Citizens Only", "ignored"),
+    }
+    res = await apify.run(search)
+    assert (res["new_jobs"], res["ignored_jobs"]) == (0, 0)

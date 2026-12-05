@@ -3,7 +3,7 @@
 import pytest
 
 from backend.models.db import Company, Job
-from backend.scraper._shared import missing_postings as mp
+from backend.scraper.postings import missing_postings as mp
 from backend.tests.test_posting_links import _job
 
 BOARD = ["https://job-boards.greenhouse.io/acme"]
@@ -165,7 +165,7 @@ async def test_a_company_scrape_closes_a_posting_gone_from_its_board(
     test_db, monkeypatch
 ):
     import backend.analyzer.h1b_checker as h1b
-    import backend.scraper._shared.analysis as analysis
+    import backend.scraper.ingest.analysis as analysis
     import backend.scraper.sources.company_pages as cp
 
     board = {"ids": list(range(1, 12))}
@@ -185,8 +185,8 @@ async def test_a_company_scrape_closes_a_posting_gone_from_its_board(
     async def nothing(*a, **k):
         return None
 
-    monkeypatch.setattr(cp, "_dispatch_ats", dispatch)
-    monkeypatch.setattr(cp, "_fetch_descriptions_parallel", no_desc)
+    monkeypatch.setattr(cp.fetch, "_dispatch_ats", dispatch)
+    monkeypatch.setattr(cp.company, "_fetch_descriptions_parallel", no_desc)
     monkeypatch.setattr(h1b, "check_job_h1b", no_h1b)
     monkeypatch.setattr(analysis, "prefetch_h1b", nothing)
     c = Company(

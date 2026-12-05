@@ -8,8 +8,10 @@ import pytest
 
 from backend.models.db import Job, Search
 from backend.scraper import search_modes as M
-from backend.scraper._shared import job_boards
+from backend.scraper.ingest import pipeline, preview
 from backend.scraper.sources import himalayas
+from backend.scraper.sources.himalayas import fetch as him_fetch
+from backend.scraper.sources.himalayas import parse as him_parse
 
 
 def _search(**kw):
@@ -44,13 +46,11 @@ class FakeSite:
 @pytest.fixture
 def sites(monkeypatch):
     fake = FakeSite()
-    monkeypatch.setattr(
-        job_boards,
-        "http_client",
-        lambda mounts=None: httpx.AsyncClient(
-            transport=httpx.MockTransport(fake), follow_redirects=True
-        ),
+    fake_client = lambda mounts=None: httpx.AsyncClient(
+        transport=httpx.MockTransport(fake), follow_redirects=True
     )
+    monkeypatch.setattr(pipeline, "http_client", fake_client)
+    monkeypatch.setattr(preview, "http_client", fake_client)
     return fake
 
 
@@ -79,8 +79,8 @@ async def test_himalayas_sends_the_country_name_and_stops_at_old_jobs(sites):
         1: [_him(i) for i in range(19)] + [_him(99, days_old=30)],
         2: [_him(200)],
     }
-    async with job_boards.http_client() as c:
-        rows = await himalayas._list(c, _search(country="canada", hours_old=168), 100)
+    async with pipeline.http_client() as c:
+        rows = await him_fetch._list(c, _search(country="canada", hours_old=168), 100)
     assert len(rows) == 19  # the 30-day-old job ends the paging
     asked = [u for u in sites.urls if "himalayas.app" in u]
     assert len(asked) == 1
@@ -101,15 +101,15 @@ async def test_himalayas_sends_the_country_name_and_stops_at_old_jobs(sites):
 @pytest.mark.asyncio
 async def test_himalayas_without_a_known_country_sends_none(sites):
     sites.himalayas = {1: [_him(1, places=())]}
-    async with job_boards.http_client() as c:
-        rows = await himalayas._list(c, _search(country="atlantis"), 10)
+    async with pipeline.http_client() as c:
+        rows = await him_fetch._list(c, _search(country="atlantis"), 10)
     assert rows[0]["location"] == "Remote (worldwide)"
     assert "country=" not in [u for u in sites.urls if "himalayas.app" in u][0]
 
 
 def test_himalayas_salary_is_kept_only_in_usd_per_year():
-    assert himalayas._row(_him(1, salary=(90000, 120000, "USD")))["salary_min"] == 90000
-    assert himalayas._row(_him(1, salary=(90000, 120000, "EUR")))["salary_min"] is None
+    assert him_parse._row(_him(1, salary=(90000, 120000, "USD")))["salary_min"] == 90000
+    assert him_parse._row(_him(1, salary=(90000, 120000, "EUR")))["salary_min"] is None
 
 
 @pytest.mark.parametrize(
@@ -130,7 +130,7 @@ async def test_himalayas_link_kinds(sites, test_db, monkeypatch, link, kind):
     async def fake_analyze(job, db=None, arrangement=None):
         job.work_arrangement = arrangement
 
-    monkeypatch.setattr(job_boards, "analyze_inline", fake_analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", fake_analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
     sites.himalayas = {1: [dict(_him(1), applicationLink=link)]}
     search = Search(

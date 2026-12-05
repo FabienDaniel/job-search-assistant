@@ -40,7 +40,7 @@ class _Resp:
 @pytest.fixture
 def guest(monkeypatch):
     """Answer the LinkedIn guest fetch with `guest.resp`, recording the URLs asked for."""
-    import backend.scraper._shared.url_safety as us
+    import backend.scraper.web.url_safety as us
 
     class _Guest:
         resp = _Resp(_GUEST_PAGE)
@@ -184,7 +184,7 @@ def test_a_rate_limited_fetch_saves_nothing(client, test_db, guest):
     ],
 )
 def test_tighten_breaks(raw, expected):
-    from backend.scraper._shared.reader import tighten_breaks
+    from backend.scraper.web.reader import tighten_breaks
 
     assert tighten_breaks(raw) == expected
 

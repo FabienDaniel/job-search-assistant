@@ -369,7 +369,7 @@ async def test_page_caching_is_bounded_and_holds_no_session_while_fetching(
 ):
     """Twelve concurrent caches: at most four fetch at a time (one Chromium
     each, in the worst case) and none holds a connection while fetching."""
-    import backend.scraper._shared.page_cache as ra
+    import backend.scraper.web.page_cache as ra
 
     job_ids = _make_jobs(test_db, 12)
     counter.install(monkeypatch, ra)
@@ -397,9 +397,9 @@ async def test_page_caching_is_bounded_and_holds_no_session_while_fetching(
 
         return _Resp()
 
-    monkeypatch.setattr("backend.scraper._shared.url_safety.safe_get", fake_safe_get)
+    monkeypatch.setattr("backend.scraper.web.url_safety.safe_get", fake_safe_get)
     monkeypatch.setattr(
-        "backend.scraper._shared.url_safety.assert_public_http_url", lambda url: None
+        "backend.scraper.web.url_safety.assert_public_http_url", lambda url: None
     )
 
     await asyncio.gather(

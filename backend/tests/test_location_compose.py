@@ -136,7 +136,7 @@ def test_the_scraper_and_the_test_preview_send_the_same_location(
     api_client, test_db, monkeypatch, location, country
 ):
     """One composition, two callers. This test fails if either side drifts."""
-    from backend.scraper.sources.jobspy import _run_sync
+    from backend.tests.jobspy_support import run_jobspy
 
     _first_run_auth(test_db)
     search = _search(test_db, location=location, country=country)
@@ -144,7 +144,7 @@ def test_the_scraper_and_the_test_preview_send_the_same_location(
     calls = []
     _record_kwargs(monkeypatch, calls)
 
-    _run_sync(search)
+    run_jobspy(search)
     resp = api_client.post(f"/api/searches/{search.id}/test")
     assert resp.status_code == 200, f"Unexpected {resp.status_code}: {resp.text}"
 
@@ -163,11 +163,11 @@ def test_the_scraper_sends_the_country_to_indeed_and_to_the_location(
     test_db, monkeypatch
 ):
     """`country_indeed` still reaches Indeed, and the composed string reaches the rest."""
-    from backend.scraper.sources.jobspy import _run_sync
+    from backend.tests.jobspy_support import run_jobspy
 
     calls = []
     _record_kwargs(monkeypatch, calls)
-    _run_sync(
+    run_jobspy(
         _search(
             test_db,
             location="Austin",
@@ -182,11 +182,11 @@ def test_the_scraper_sends_the_country_to_indeed_and_to_the_location(
 
 def test_an_empty_location_does_not_send_a_leading_comma(test_db, monkeypatch):
     """ ", Canada" is not a query. "Canada" is, and it returns rows."""
-    from backend.scraper.sources.jobspy import _run_sync
+    from backend.tests.jobspy_support import run_jobspy
 
     calls = []
     _record_kwargs(monkeypatch, calls)
-    _run_sync(_search(test_db, location="", country="canada"))
+    run_jobspy(_search(test_db, location="", country="canada"))
 
     assert calls[0]["location"] == "Canada"
 
@@ -563,7 +563,7 @@ class _FakeResponse:
 
 def _record_jobright_params(monkeypatch, sent):
     """Stub the session and the HTTP client, and keep the params of every GET."""
-    from backend.scraper.sources import jobright
+    from backend.scraper.sources.jobright import fetch as jobright
 
     async def _session(force_relogin=False):
         return "session"

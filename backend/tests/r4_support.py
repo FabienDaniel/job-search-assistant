@@ -78,7 +78,7 @@ def client(test_db, monkeypatch):
 
     import backend.main  # noqa: F401
     import backend.main as main_mod
-    import backend.scraper.sources.linkedin_extension  # noqa: F401
+    import backend.scraper.sources.linkedin.extension  # noqa: F401
 
     monkeypatch.setattr(main_mod, "create_tables", lambda: None)
     monkeypatch.setattr(main_mod, "run_seeds", lambda: None)
@@ -142,7 +142,7 @@ def _no_outbound(monkeypatch):
     import backend.analyzer.h1b_checker as h1b
     import backend.api.routes_applications as ra
     import backend.api.routes_companies as rc
-    import backend.scraper._shared.page_cache as page_cache
+    import backend.scraper.web.page_cache as page_cache
 
     monkeypatch.setattr(page_cache, "_cache_job_page", _noop)
     monkeypatch.setattr(ra, "_fetch_and_store_description", _noop, raising=False)
@@ -203,7 +203,7 @@ def big_string(mb=10):
 
 def make_job(db, **kw):
     from backend.models.db import Job
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
     company = kw.pop("company", "Acme")
     title = kw.pop("title", "Senior PM")

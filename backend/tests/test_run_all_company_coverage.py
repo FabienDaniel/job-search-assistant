@@ -15,7 +15,7 @@ def no_sleep(monkeypatch):
     async def _instant(_seconds):
         return None
 
-    monkeypatch.setattr(cp.asyncio, "sleep", _instant)
+    monkeypatch.setattr(cp.batch.asyncio, "sleep", _instant)
 
 
 def _fake_scraper(monkeypatch, results=None, raises=()):
@@ -33,7 +33,7 @@ def _fake_scraper(monkeypatch, results=None, raises=()):
             {"jobs_found": 1, "new_jobs": 0, "error": None, "duration": 0.1},
         )
 
-    monkeypatch.setattr(cp, "scrape_single_career_page", fake)
+    monkeypatch.setattr(cp.batch, "scrape_single_career_page", fake)
     return seen
 
 

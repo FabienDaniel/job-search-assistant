@@ -23,7 +23,7 @@ def test_meta_scrape_accepts_max_pages():
 
 
 def test_dispatch_ats_accepts_max_pages():
-    assert _signature_accepts(company_pages._dispatch_ats, "max_pages")
+    assert _signature_accepts(company_pages.fetch._dispatch_ats, "max_pages")
 
 
 def test_google_pagination_uses_max_pages_not_hardcoded_50():
@@ -69,6 +69,41 @@ async def test_dispatch_ats_forwards_max_pages_and_browser(monkeypatch, module, 
     monkeypatch.setattr(module, "scrape", fake_scrape)
     browser = object()
 
-    await company_pages._dispatch_ats(url, shared_browser=browser, max_pages=3)
+    await company_pages.fetch._dispatch_ats(url, shared_browser=browser, max_pages=3)
 
     assert seen == {"url": url, "browser": browser, "max_pages": 3}
+
+
+@pytest.mark.asyncio
+async def test_the_company_test_forwards_max_pages(monkeypatch, test_db):
+    """Test reads as many pages as the run: the company's Max pages reaches the handler."""
+    import backend.scraper.web.browser as browser_mod
+    from backend.models.db import Company
+
+    class _Closeable:
+        async def close(self):
+            return None
+
+        async def stop(self):
+            return None
+
+    async def fake_get_browser():
+        return _Closeable(), _Closeable()
+
+    seen = {}
+
+    async def fake_scrape(u, browser=None, max_pages=None, debug=False):
+        seen["max_pages"] = max_pages
+        return [], []
+
+    monkeypatch.setattr(browser_mod, "_get_browser", fake_get_browser)
+    monkeypatch.setattr(meta_ats, "scrape", fake_scrape)
+    company = Company(
+        name="Meta",
+        scrape_urls=["https://www.metacareers.com/jobs?q=pm"],
+        max_pages=3,
+    )
+
+    await company_pages.preview(company, test_db)
+
+    assert seen == {"max_pages": 3}

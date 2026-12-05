@@ -200,7 +200,7 @@ const BOUNDS = {
   hours_old: [0, 720],
   results_wanted: [1, 500],
   results_wanted_jobright: [20, 500],
-  results_wanted_apify: [1, 200],   // backend/scraper/sources/apify.py MAX_RESULTS (per board)
+  results_wanted_apify: [1, 200],   // backend/scraper/sources/apify/presets.py MAX_RESULTS (per board)
   max_pages: [1, 50],
   min_fit_score: [0, 100],
   run_interval_minutes: [0, 10080],
@@ -1008,8 +1008,8 @@ function TestModal({ test, tab, setTab, onClose }) {
   // a kept row the scan couldn't run on (no description in the preview)
   const needsDesc = (j) => (d.body_phrase_count ?? 0) > 0 && j.body_checked === false && !j.body_excluded_by
   // the backend calls this `source_breakdown` on every preview path
-  // (routes_searches.py:391/:621, jobright.py:730, freehire.py:330,
-  // linkedin_personal.py:1123); `by_source` never existed.
+  // (routes_searches.py, ingest/preview.py, linkedin/personal.py)
+  // `by_source` never existed.
   const bySource = d.source_breakdown || d.by_source || {}
   // {board: text} for each board that failed; only the keyword preview sends it.
   const srcErrors = Object.entries(d.source_errors || {})

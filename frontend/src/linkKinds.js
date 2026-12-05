@@ -1,4 +1,4 @@
-// Whether a job reaches the employer's own site (backend scraper/_shared/link_kinds.py), and
+// Whether a job reaches the employer's own site (backend scraper/postings/link_kinds.py), and
 // whether its posting is still open (still_open.py): the feed's Link menu, the header tags,
 // and the link Open uses. Easy Apply counts as Direct: you apply right there.
 import { ago } from './time'

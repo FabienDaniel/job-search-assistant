@@ -23,7 +23,7 @@ async def test_cache_job_page_rejects_aws_metadata_url(monkeypatch, test_db):
 
     TestSession = sessionmaker(bind=test_db.get_bind())
     monkeypatch.setattr(
-        "backend.scraper._shared.page_cache.SessionLocal",
+        "backend.scraper.web.page_cache.SessionLocal",
         TestSession,
         raising=False,
     )
@@ -38,7 +38,7 @@ async def test_cache_job_page_rejects_aws_metadata_url(monkeypatch, test_db):
     )
     monkeypatch.setattr(_httpx, "AsyncClient", forbidden)
 
-    from backend.scraper._shared.page_cache import _cache_job_page
+    from backend.scraper.web.page_cache import _cache_job_page
 
     await _cache_job_page(str(job.id), job.url)
 
@@ -68,12 +68,12 @@ async def test_cache_job_page_rejects_private_ip(monkeypatch, test_db):
 
     TestSession = sessionmaker(bind=test_db.get_bind())
     monkeypatch.setattr(
-        "backend.scraper._shared.page_cache.SessionLocal",
+        "backend.scraper.web.page_cache.SessionLocal",
         TestSession,
         raising=False,
     )
 
-    from backend.scraper._shared.page_cache import _cache_job_page
+    from backend.scraper.web.page_cache import _cache_job_page
 
     await _cache_job_page(str(job.id), job.url)
 

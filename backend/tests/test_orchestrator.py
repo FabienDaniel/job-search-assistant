@@ -88,7 +88,7 @@ async def test_run_search_dispatches_linkedin_personal(monkeypatch):
         called["src"] = "linkedin_personal"
         return {}
 
-    monkeypatch.setattr("backend.scraper.sources.linkedin_personal.run", fake_li)
+    monkeypatch.setattr("backend.scraper.sources.linkedin.personal.run", fake_li)
 
     class FakeSearch:
         id = "s-1"

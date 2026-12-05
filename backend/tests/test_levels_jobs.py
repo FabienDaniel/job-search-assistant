@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend.scraper._shared import levels_jobs
-from backend.scraper._shared.link_kinds import BOARD, EASY_APPLY
+from backend.scraper.postings.link_kinds import BOARD, EASY_APPLY
+from backend.scraper.web import levels_jobs
 from backend.tests.test_posting_links import _job
 
 URL = "https://www.levels.fyi/jobs?jobId=2aqd5gvmeceks"
@@ -98,7 +98,7 @@ async def test_description_fetch_reads_the_page_data_and_never_the_banner(monkey
         raise AssertionError("a levels.fyi page is never read as text")
 
     monkeypatch.setattr(levels_jobs, "fetch_job", none)
-    monkeypatch.setattr("backend.scraper._shared.url_safety.safe_get", banner)
+    monkeypatch.setattr("backend.scraper.web.url_safety.safe_get", banner)
     assert await _descriptions._fetch_job_description(URL) is None
 
 
@@ -137,7 +137,7 @@ async def test_scoring_saves_the_levels_text_and_marks_easy_apply(test_db, monke
     async def fetch(url):
         return {"description": DESC, "application_url": None}
 
-    monkeypatch.setattr("backend.scraper._shared.levels_jobs.fetch_job", fetch)
+    monkeypatch.setattr("backend.scraper.web.levels_jobs.fetch_job", fetch)
     assert await cv_scorer._get_job_text(job, db=test_db) == DESC
     test_db.refresh(job)
     assert job.description == DESC and job.link_kind == EASY_APPLY
@@ -159,7 +159,7 @@ async def test_a_levels_job_with_an_employer_link_stays_a_board_link(
             "application_url": "https://jobs.actalent.com/job/1",
         }
 
-    monkeypatch.setattr("backend.scraper._shared.levels_jobs.fetch_job", fetch)
+    monkeypatch.setattr("backend.scraper.web.levels_jobs.fetch_job", fetch)
     assert await cv_scorer._get_job_text(job, db=test_db) == DESC
     test_db.refresh(job)
     assert job.link_kind == BOARD
@@ -176,7 +176,7 @@ async def test_no_job_data_scores_nothing(test_db, monkeypatch):
     async def fetch(url):
         return None
 
-    monkeypatch.setattr("backend.scraper._shared.levels_jobs.fetch_job", fetch)
+    monkeypatch.setattr("backend.scraper.web.levels_jobs.fetch_job", fetch)
     assert await cv_scorer._get_job_text(job, db=test_db) is None
 
 
@@ -211,7 +211,7 @@ class _Page:
     ],
 )
 async def test_scrape_detail_says_whether_the_data_was_read(job, found, link):
-    from backend.scraper.sources.levelsfyi import _levelsfyi_extract_detail
+    from backend.scraper.sources.levelsfyi.fetch import _levelsfyi_extract_detail
 
     data = {"props": {"pageProps": {"initialJobDetails": job}}}
     got = await _levelsfyi_extract_detail(_Page(data), URL)
@@ -220,7 +220,7 @@ async def test_scrape_detail_says_whether_the_data_was_read(job, found, link):
 
 def test_a_levels_job_marked_easy_apply_keeps_it_on_insert(test_db):
     from backend.models.db import Job
-    from backend.scraper._shared.dedup import make_content_hash, make_external_id
+    from backend.scraper.ingest.dedup import make_content_hash, make_external_id
 
     job = Job(
         external_id=make_external_id("Divergent 3D", "PPM", URL),

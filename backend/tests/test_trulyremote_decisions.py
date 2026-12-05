@@ -8,8 +8,11 @@ import uuid
 import pytest
 
 from backend.models.db import Job, Search
-from backend.scraper._shared.dedup import make_external_id
+from backend.scraper.ingest import pipeline
+from backend.scraper.ingest.dedup import make_external_id
 from backend.scraper.sources import caribbeanjobs, trulyremote
+from backend.scraper.sources.caribbeanjobs import fetch as cj_fetch
+from backend.scraper.sources.trulyremote import fetch as tr_fetch
 
 
 @pytest.fixture(autouse=True)
@@ -20,11 +23,11 @@ def _quiet(monkeypatch):
     async def analyze(job, db=None, **kw):
         job.h1b_jd_flag = "visa" in (job.description or "").lower()
 
-    for mod in (trulyremote, caribbeanjobs):
-        monkeypatch.setattr(mod.asyncio, "sleep", no_sleep)
-        monkeypatch.setattr(mod, "analyze_inline", analyze)
+    monkeypatch.setattr("asyncio.sleep", no_sleep)
+    monkeypatch.setattr(pipeline, "analyze_inline", analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
-    trulyremote._roster_cache.update(rows=None, expires=0.0)
+    tr_fetch._roster_cache.update(rows=None, expires=0.0)
 
 
 def _search(db, mode, **kw):
@@ -90,8 +93,8 @@ async def test_trulyremote_keeps_a_body_excluded_job_as_ignored_and_reads_it_onc
             f"## Description\n\n{bodies[job_url]}\n"
         )
 
-    monkeypatch.setattr(trulyremote, "_fetch_roster", fake_roster)
-    monkeypatch.setattr(trulyremote, "_get", fake_get)
+    monkeypatch.setattr(tr_fetch, "_fetch_roster", fake_roster)
+    monkeypatch.setattr(tr_fetch, "_get", fake_get)
 
     first = await trulyremote.run(search)
     second = await trulyremote.run(search)
@@ -147,8 +150,8 @@ async def test_caribbeanjobs_keeps_a_body_excluded_job_as_ignored_and_reads_it_o
             )
         )
 
-    monkeypatch.setattr(caribbeanjobs, "_fetch_listings", fake_listings)
-    monkeypatch.setattr(caribbeanjobs, "_get", fake_get)
+    monkeypatch.setattr(cj_fetch, "_fetch_listings", fake_listings)
+    monkeypatch.setattr(cj_fetch, "_get", fake_get)
 
     first = await caribbeanjobs.run(search)
     second = await caribbeanjobs.run(search)

@@ -347,7 +347,7 @@ class VisaCache(Base):
 class LinkedinLookup(Base):
     """One answer per LinkedIn job, install-wide (the same for every account): the employer's
     apply link LinkedIn shows a logged-in user, or that the job is Easy Apply or gone.
-    Written by scraper/_shared/linkedin_lookup.py; a job is never asked about twice."""
+    Written by scraper/sources/linkedin/lookup.py; a job is never asked about twice."""
 
     __tablename__ = "linkedin_lookups"
 
@@ -447,7 +447,7 @@ class Job(AccountScoped, Base):
     # as before); this keeps {résumé id: name at scoring time} so a deleted résumé keeps a label.
     # Read and written through backend/analyzer/score_keys.py.
     cv_score_names = Column(JSON, nullable=True)
-    # 3.1: which posting the job is (scraper/_shared/postings.py, posting_links.py).
+    # 3.1: which posting the job is (scraper/postings/postings.py, posting_links.py).
     # `apply_url` is the employer's own posting when `url` is a job board listing or a
     # wrapped link; `posting_key` names the posting whatever link spelled it
     # ("greenhouse:8686811002"); a job that repeats a posting the feed already has is
@@ -460,13 +460,13 @@ class Job(AccountScoped, Base):
         nullable=True,
         index=True,
     )
-    # direct | board | easy_apply (scraper/_shared/link_kinds.py)
+    # direct | board | easy_apply (scraper/postings/link_kinds.py)
     link_kind = Column(
         String(12), nullable=True
     )  # indexed with account_id (seed.run_migrations)
     # 3.2: a copy's kind (posting_links.py): link | city | repost; NULL for an original
     copy_kind = Column(String(10), nullable=True)
-    # 3.2: is the posting still open (scraper/_shared/still_open.py): open | closed | unknown,
+    # 3.2: is the posting still open (scraper/web/still_open.py): open | closed | unknown,
     # why, and when; checked where it matters, kept a day.
     open_state = Column(String(10), nullable=True)
     open_reason = Column(String, nullable=True)
@@ -486,7 +486,7 @@ class Job(AccountScoped, Base):
     # compute one boolean. Use `has_cached_page` (SQL expression) for that instead.
     cached_page_html = deferred(Column(Text, nullable=True))
     cached_page_text = deferred(Column(Text, nullable=True))
-    # The posting's own HTML, cleaned, for the Jobs pane's reader view (scraper/_shared/reader.py).
+    # The posting's own HTML, cleaned, for the Jobs pane's reader view (scraper/web/reader.py).
     # Scoring and tailoring read `description`, never this.
     description_html = deferred(Column(Text, nullable=True))
     page_cached_at = Column(DateTime(timezone=True), nullable=True)
@@ -1080,7 +1080,7 @@ from backend.accounts.scoping import install_scoping  # noqa: E402
 install_scoping(AccountScoped)
 
 # After the scoping listener, so a new job already carries its account when it is linked.
-from backend.scraper._shared.posting_links import install_posting_links  # noqa: E402
+from backend.scraper.postings.posting_links import install_posting_links  # noqa: E402
 
 install_posting_links()
 

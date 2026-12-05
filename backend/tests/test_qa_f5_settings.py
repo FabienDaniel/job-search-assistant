@@ -537,7 +537,7 @@ def test_linkedin_inherit_uses_the_owner_paths(test_db, accounts, roots):
 def test_linkedin_inherit_refresh_state_and_creds_are_the_owners(
     test_db, owner_creds, roots
 ):
-    from backend.scraper._shared import linkedin_session as rls
+    from backend.scraper.sources.linkedin import session as rls
 
     a, b = owner_creds
     rls.STATES["main"].update(phase="idle", detail="")
@@ -590,7 +590,8 @@ async def test_member_linkedin_personal_search_without_creds_fails_clearly(
     test_db, owner_creds, roots, monkeypatch
 ):
     from backend.models.db import Search
-    from backend.scraper.sources import linkedin_personal as lp
+    from backend.scraper.sources.linkedin import personal as lp
+    from backend.scraper.sources.linkedin.browser import NOT_SET_UP
 
     a, b = owner_creds
 
@@ -605,16 +606,16 @@ async def test_member_linkedin_personal_search_without_creds_fails_clearly(
         test_db.add(s)
         test_db.commit()
         out = await lp.run(s)
-        assert out["error"] == lp.NOT_SET_UP
+        assert out["error"] == NOT_SET_UP
         prev = await lp.preview(s, test_db)
-        assert prev["error"] == lp.NOT_SET_UP
+        assert prev["error"] == NOT_SET_UP
 
 
 @pytest.mark.asyncio
 async def test_member_jobright_without_creds_fails_clearly(
     test_db, owner_creds, monkeypatch
 ):
-    from backend.scraper.sources import jobright as jr
+    from backend.scraper.sources.jobright import fetch as jr
 
     a, b = owner_creds
 
@@ -636,7 +637,7 @@ async def test_member_jobright_without_creds_fails_clearly(
 
 
 def test_import_progress_is_per_account(test_db, accounts):
-    from backend.scraper.sources.linkedin_extension import (
+    from backend.scraper.sources.linkedin.extension import (
         _linkedin_import_progress as P,
     )
 
@@ -664,7 +665,7 @@ async def test_rejected_duplicate_import_keeps_the_running_progress(
 ):
     from backend.api import routes_jobs as rj
     from backend.job_monitor import JobAlreadyRunningError
-    from backend.scraper.sources.linkedin_extension import (
+    from backend.scraper.sources.linkedin.extension import (
         _linkedin_import_progress as P,
     )
 

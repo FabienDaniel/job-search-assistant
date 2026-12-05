@@ -9,7 +9,7 @@ There is no switch any more: a Sign in names its session."""
 import pytest
 
 from backend.models.db import Setting
-from backend.scraper._shared import linkedin_session as rls
+from backend.scraper.sources.linkedin import session as rls
 
 
 def _set(db, **values):
@@ -102,7 +102,7 @@ def test_a_sign_in_records_which_account_the_jar_holds(jars):
 def test_the_import_uses_the_mock_session_when_a_mock_account_is_set_else_the_main_one(
     test_db, jars
 ):
-    from backend.scraper.sources.linkedin_extension import _session_path
+    from backend.scraper.sources.linkedin.extension import _session_path
 
     _set(test_db, linkedin_email="me@x.io")
     assert _session_path() == rls.jar(rls.MAIN)
@@ -177,7 +177,7 @@ def test_a_fresh_session_reads_signed_in_today(test_db, api_client, jars):
 def test_without_a_mock_account_the_old_session_becomes_the_main_one(test_db, jars):
     """Review #5: an install that ran the extension session on the personal account (no mock email)
     keeps it: the old jar is copied to the main jar the import now reads."""
-    from backend.scraper.sources.linkedin_extension import _session_path
+    from backend.scraper.sources.linkedin.extension import _session_path
 
     open(rls.jar(rls.MOCK), "w").write('[{"name": "li_at", "value": "personal"}]')
     assert _session_path() == rls.jar(rls.MAIN)

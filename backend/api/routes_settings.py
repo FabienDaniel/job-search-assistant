@@ -11,7 +11,7 @@ from backend.accounts import settings as acct_settings
 from backend.analyzer.cv_scorer import reset_scoring_semaphore
 from backend.models.db import Account, SectionPolicy, get_db
 from backend.scheduler import configure_scheduler
-from backend.scraper._shared.dedup import reload_tracking_params
+from backend.scraper.ingest.dedup import reload_tracking_params
 
 logger = logging.getLogger(__name__)
 
@@ -436,7 +436,7 @@ async def check_apify_key(db: Session = Depends(get_db)):
     username, unless the caller holds a live owner unlock."""
     import httpx
 
-    from backend.scraper.sources.apify import ApifyError, account_name
+    from backend.scraper.sources.apify.fetch import ApifyError, account_name
 
     member = acct_settings.member_account(db)
     inherited = (

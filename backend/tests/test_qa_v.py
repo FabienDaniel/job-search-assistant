@@ -93,9 +93,9 @@ def offline(monkeypatch):
     async def _instant(_s):
         return None
 
-    monkeypatch.setattr(cp, "_fetch_descriptions_parallel", _no_desc)
+    monkeypatch.setattr(cp.company, "_fetch_descriptions_parallel", _no_desc)
     monkeypatch.setattr(h1b, "check_job_h1b", _no_h1b)
-    monkeypatch.setattr(cp.asyncio, "sleep", _instant)
+    monkeypatch.setattr(cp.batch.asyncio, "sleep", _instant)
 
 
 def _company(db, name="Acme", url="https://jobs.lever.co/acme", **kw):
@@ -211,7 +211,7 @@ def _fetching_handler(monkeypatch, fetch_minutes=7):
             for i in range(2)
         ]
 
-    monkeypatch.setattr(cp, "_dispatch_ats", fake_dispatch)
+    monkeypatch.setattr(cp.fetch, "_dispatch_ats", fake_dispatch)
     return calls
 
 
@@ -230,7 +230,7 @@ async def test_company_batch_runs_on_every_60_minute_tick(
             test_db, name="Shared", url="https://jobs.lever.co/shared"
         )  # member: shared target
         _company(test_db, name="Mine", url="https://jobs.lever.co/mine")  # member only
-    _Clock.install(monkeypatch, cp)
+    _Clock.install(monkeypatch, cp.batch, cp.company)
     calls = _fetching_handler(monkeypatch)
 
     per_tick = []
@@ -270,7 +270,7 @@ async def test_company_batch_custom_interval_every_third_tick(
             url="https://jobs.lever.co/slow",
             scrape_interval_minutes=180,
         )
-    _Clock.install(monkeypatch, cp)
+    _Clock.install(monkeypatch, cp.batch, cp.company)
     calls = _fetching_handler(monkeypatch, fetch_minutes=12)
     ran = []
     for k in range(7):
@@ -588,9 +588,9 @@ async def test_body_exclusion_log_names_the_company(test_db, monkeypatch, caplog
             {"title": "Partnerships Manager", "url": "https://jobs.lever.co/acme/1"}
         ]
 
-    monkeypatch.setattr(cp, "_fetch_descriptions_parallel", _no_desc)
+    monkeypatch.setattr(cp.company, "_fetch_descriptions_parallel", _no_desc)
     monkeypatch.setattr(h1b, "check_job_h1b", _flag)
-    monkeypatch.setattr(cp, "_dispatch_ats", _postings)
+    monkeypatch.setattr(cp.fetch, "_dispatch_ats", _postings)
     c = _company(test_db, name="Addepar", url="https://jobs.lever.co/acme")
     with caplog.at_level(logging.INFO):
         await cp.scrape_single_career_page(c)

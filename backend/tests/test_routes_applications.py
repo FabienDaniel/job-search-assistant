@@ -25,7 +25,7 @@ def _stub_background_tasks(monkeypatch):
         return None
 
     monkeypatch.setattr(
-        "backend.scraper._shared.page_cache._cache_job_page",
+        "backend.scraper.web.page_cache._cache_job_page",
         _noop_cache,
         raising=False,
     )
@@ -232,7 +232,7 @@ def test_log_skips_the_fetch_when_the_job_already_has_a_description(
 
     import backend.api.routes_applications as ra
     from backend.models.db import Job
-    from backend.scraper._shared.dedup import make_external_id
+    from backend.scraper.ingest.dedup import make_external_id
 
     url = "https://acme.com/jobs/8"
     test_db.add(

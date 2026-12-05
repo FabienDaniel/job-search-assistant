@@ -162,10 +162,10 @@ def list_apify_boards():
     `price_per_1k` (USD, Free plan) and `test_max_usd` (the spend cap a Test run of that board is
     started with) let the Test button name the cost before a paid preview; `max_results` is the
     per-board cap on Results wanted."""
-    from backend.scraper.sources.apify import (
+    from backend.scraper.ingest.preview import PREVIEW_LIMIT
+    from backend.scraper.sources.apify.presets import (
         MAX_RESULTS,
         PRESETS,
-        PREVIEW_LIMIT,
         charge_cap_usd,
     )
 
@@ -223,7 +223,7 @@ def _apify_sources(sources) -> list:
 
     The JobSpy default list (SearchCreate.sources) or a keyword search patched to
     `apify` would otherwise reach the paid source with boards nobody picked."""
-    from backend.scraper.sources.apify import PRESETS
+    from backend.scraper.sources.apify.presets import PRESETS
 
     sources = sources if isinstance(sources, list) else []
     unknown = [s for s in sources if s not in PRESETS]
@@ -283,7 +283,7 @@ def create_search(data: SearchCreate, db: Session = Depends(get_db)):
         )
     payload["sources"] = _sources_for(mode.key, payload.get("sources"))
     if mode.boards == "apify":
-        from backend.scraper.sources.apify import clamp_results
+        from backend.scraper.sources.apify.presets import clamp_results
 
         payload["sources"] = _apify_sources(payload.get("sources"))
         if payload.get("results_wanted") is not None:
@@ -387,7 +387,7 @@ def update_search(search_id: str, updates: dict, db: Session = Depends(get_db)):
             updates.get("country", search.country) or DEFAULT_COUNTRY,
         )
     if mode is not None and mode.boards == "apify":
-        from backend.scraper.sources.apify import clamp_results
+        from backend.scraper.sources.apify.presets import clamp_results
 
         switching = search.search_mode != mode.key
         if switching or "sources" in updates:

@@ -32,13 +32,13 @@ async def test_scrape_single_career_page_reports_url_errors(monkeypatch):
         return []
 
     monkeypatch.setattr(
-        "backend.scraper.sources.company_pages._dispatch_ats",
+        "backend.scraper.sources.company_pages.fetch._dispatch_ats",
         fake_dispatch,
     )
 
     # Stub SessionLocal so the function can construct its own session cheaply
     monkeypatch.setattr(
-        "backend.scraper.sources.company_pages.SessionLocal",
+        "backend.scraper.sources.company_pages.company.SessionLocal",
         lambda: MagicMock(),
     )
 
@@ -68,11 +68,11 @@ async def test_scrape_single_career_page_no_error_when_all_succeed(monkeypatch):
         return []
 
     monkeypatch.setattr(
-        "backend.scraper.sources.company_pages._dispatch_ats",
+        "backend.scraper.sources.company_pages.fetch._dispatch_ats",
         fake_dispatch,
     )
     monkeypatch.setattr(
-        "backend.scraper.sources.company_pages.SessionLocal",
+        "backend.scraper.sources.company_pages.company.SessionLocal",
         lambda: MagicMock(),
     )
 

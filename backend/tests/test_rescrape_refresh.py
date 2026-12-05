@@ -3,7 +3,7 @@
 import uuid
 
 from backend.models.db import Job
-from backend.scraper.sources.company_pages import _refresh_known_jobs
+from backend.scraper.sources.company_pages.company import _refresh_known_jobs
 
 
 def _job(db, ext, **kw):

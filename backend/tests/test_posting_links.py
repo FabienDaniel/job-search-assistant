@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 
 from backend.models.db import Account, Job
-from backend.scraper._shared.dedup import make_content_hash, make_external_id
+from backend.scraper.ingest.dedup import make_content_hash, make_external_id
 from backend.tests.test_same_role import BODY
 
 
@@ -480,7 +480,7 @@ def test_saving_another_spelling_from_the_extension_finds_the_posting(
 
 
 def test_counts_as_new():
-    from backend.scraper._shared.posting_links import counts_as_new
+    from backend.scraper.postings.posting_links import counts_as_new
 
     assert counts_as_new(Job(status="new"))
     assert not counts_as_new(Job(status="ignored"))
@@ -489,7 +489,7 @@ def test_counts_as_new():
 def test_backfill_keys_and_links_untouched_copies(test_db):
     from backend.accounts.context import unscoped
     from backend.accounts.settings import install_row
-    from backend.scraper._shared import posting_links
+    from backend.scraper.postings import posting_links
     from backend.seed import POSTING_KEYS_MIGRATED_KEY, migrate_posting_keys
 
     # rows stored before 3.1: no keys, no linking (the listener is bypassed)
@@ -521,7 +521,7 @@ def test_backfill_keys_and_links_untouched_copies(test_db):
 
     with unscoped():
         out = migrate_posting_keys(test_db)
-        from backend.scraper._shared.postings import READER_VERSION
+        from backend.scraper.postings.postings import READER_VERSION
 
         assert install_row(test_db, POSTING_KEYS_MIGRATED_KEY).value == str(
             READER_VERSION
@@ -539,7 +539,7 @@ def test_backfill_keys_and_links_untouched_copies(test_db):
 
 def _stored(db, *jobs):
     """Store rows as an older version did: the listener's linking is bypassed."""
-    from backend.scraper._shared import posting_links
+    from backend.scraper.postings import posting_links
 
     saved = posting_links.find_original, posting_links.listing_copies
     posting_links.find_original = lambda *a, **k: (None, None)
@@ -1039,7 +1039,7 @@ def test_a_copy_left_in_the_feed_is_never_an_original(test_db):
 
 
 def test_a_copy_counts_as_new_only_when_it_stays_in_the_feed():
-    from backend.scraper._shared.posting_links import counts_as_new
+    from backend.scraper.postings.posting_links import counts_as_new
 
     assert counts_as_new(Job(status="new")) and not counts_as_new(Job(status="ignored"))
 
