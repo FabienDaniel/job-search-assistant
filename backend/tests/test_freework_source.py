@@ -8,8 +8,10 @@ import pytest
 
 from backend.models.db import Job, Search
 from backend.scraper import search_modes as M
-from backend.scraper._shared import job_boards
+from backend.scraper.ingest import pipeline, preview
 from backend.scraper.sources import freework
+from backend.scraper.sources.freework import fetch as fw_fetch
+from backend.scraper.sources.freework import parse as fw_parse
 
 
 def _search(**kw):
@@ -46,13 +48,11 @@ class FakeSite:
 @pytest.fixture
 def sites(monkeypatch):
     fake = FakeSite()
-    monkeypatch.setattr(
-        job_boards,
-        "http_client",
-        lambda mounts=None: httpx.AsyncClient(
-            transport=httpx.MockTransport(fake), follow_redirects=True
-        ),
+    fake_client = lambda mounts=None: httpx.AsyncClient(
+        transport=httpx.MockTransport(fake), follow_redirects=True
     )
+    monkeypatch.setattr(pipeline, "http_client", fake_client)
+    monkeypatch.setattr(preview, "http_client", fake_client)
     return fake
 
 
@@ -92,8 +92,8 @@ def _fw(i, days_old=1, remote="partial", **kw):
 @pytest.mark.asyncio
 async def test_freework_maps_job_type_to_contracts(sites, job_type, contracts):
     sites.pages = {1: [_fw(1)]}
-    async with job_boards.http_client() as c:
-        await freework._list(c, _search(job_type=job_type), 10)
+    async with pipeline.http_client() as c:
+        await fw_fetch._list(c, _search(job_type=job_type), 10)
     params = sites.requests[0].url.params
     assert params.get("contracts") == contracts
     assert params["searchKeywords"] == "python" and params["order"] == "date"
@@ -105,22 +105,22 @@ async def test_freework_maps_job_type_to_contracts(sites, job_type, contracts):
 @pytest.mark.asyncio
 async def test_freework_remote_asks_for_full_remote(sites):
     sites.pages = {1: [_fw(1, remote="full")]}
-    async with job_boards.http_client() as c:
-        rows = await freework._list(c, _search(is_remote=True), 10)
+    async with pipeline.http_client() as c:
+        rows = await fw_fetch._list(c, _search(is_remote=True), 10)
     assert sites.requests[0].url.params["remoteMode"] == "full"
     assert rows[0]["location"] == "Remote (Paris, Île-de-France)"
 
 
 @pytest.mark.asyncio
 async def test_freework_paging_stops_at_old_jobs(sites, monkeypatch):
-    monkeypatch.setattr(freework, "_PAGE", 3)
+    monkeypatch.setattr(fw_fetch, "_PAGE", 3)
     sites.pages = {
         1: [_fw(1), _fw(2), _fw(3)],
         2: [_fw(4), _fw(99, days_old=30), _fw(5)],
         3: [_fw(6)],
     }
-    async with job_boards.http_client() as c:
-        rows = await freework._list(c, _search(hours_old=168), 100)
+    async with pipeline.http_client() as c:
+        rows = await fw_fetch._list(c, _search(hours_old=168), 100)
     assert [r["ref"] for r in rows] == ["1001", "1002", "1003", "1004", "1005"]
     assert len(sites.requests) == 2
 
@@ -128,13 +128,13 @@ async def test_freework_paging_stops_at_old_jobs(sites, monkeypatch):
 @pytest.mark.asyncio
 async def test_freework_paging_stops_at_a_short_page(sites):
     sites.pages = {1: [_fw(1), _fw(2)], 2: [_fw(3)]}
-    async with job_boards.http_client() as c:
-        rows = await freework._list(c, _search(), 100)
+    async with pipeline.http_client() as c:
+        rows = await fw_fetch._list(c, _search(), 100)
     assert len(rows) == 2 and len(sites.requests) == 1
 
 
 def test_freework_row():
-    r = freework._row(_fw(7))
+    r = fw_parse._row(_fw(7))
     assert r["url"] == (
         "https://www.free-work.com/fr/tech-it/job-mission/developpeur-python/developpeur-python-7"
     )
@@ -150,7 +150,7 @@ def test_freework_row():
 
 
 def test_freework_row_without_a_job_slug_has_no_url():
-    assert freework._row(_fw(1, job=None))["url"] == ""
+    assert fw_parse._row(_fw(1, job=None))["url"] == ""
 
 
 @pytest.mark.parametrize(
@@ -165,7 +165,7 @@ async def test_freework_link_kinds(sites, test_db, monkeypatch, apply_link, kind
     async def fake_analyze(job, db=None, arrangement=None):
         job.work_arrangement = arrangement
 
-    monkeypatch.setattr(job_boards, "analyze_inline", fake_analyze)
+    monkeypatch.setattr(pipeline, "analyze_inline", fake_analyze)
     monkeypatch.setattr("backend.activity.log_activity", lambda *a, **k: None)
     sites.pages = {1: [_fw(1, applicationUrl=apply_link)]}
     search = Search(
