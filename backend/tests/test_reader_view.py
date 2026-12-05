@@ -184,7 +184,7 @@ def test_a_rate_limited_fetch_saves_nothing(client, test_db, guest):
     ],
 )
 def test_tighten_breaks(raw, expected):
-    from backend.scraper._shared.reader import tighten_breaks
+    from backend.scraper.web.reader import tighten_breaks
 
     assert tighten_breaks(raw) == expected
 
