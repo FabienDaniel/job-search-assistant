@@ -7937,6 +7937,11 @@ msgstr "Rechercher un intitulé ou une entreprise…"
 msgid "Search titles…"
 msgstr "Rechercher des intitulés…"
 
+#. placeholder {0}: search.name
+#: src/screens/JobFeed.jsx
+msgid "Search: {0}"
+msgstr "Recherche : {0}"
+
 #: src/ui.jsx
 msgid "Search…"
 msgstr "Rechercher…"
