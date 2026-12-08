@@ -18,7 +18,12 @@ from backend.scraper.ingest.filters import (
 from backend.scraper.ingest.http import http_client
 from backend.scraper.ingest.pipeline import _all_failed
 from backend.scraper.ingest.reject import _rejection
-from backend.scraper.ingest.source import BoardError, _error_text, clamp_results
+from backend.scraper.ingest.source import (
+    BoardError,
+    _error_text,
+    clamp_results,
+    pause_text,
+)
 
 PREVIEW_LIMIT = 20  # listing rows per board on Test
 PREVIEW_DETAIL_LIMIT = 20  # detail queries per Test, all boards together
@@ -176,10 +181,15 @@ async def preview(search: Search, db, boards: dict, mounts=None) -> dict:
             "source_breakdown": {
                 k: v.get("returned", 0)
                 for k, v in breakdown.items()
-                if not v.get("error")
+                if not (v.get("error") or v.get("paused"))
             },
             "source_errors": {
-                k: v["error"] for k, v in breakdown.items() if v.get("error")
+                **{k: v["error"] for k, v in breakdown.items() if v.get("error")},
+                **{
+                    k: pause_text(v["paused"])
+                    for k, v in breakdown.items()
+                    if v.get("paused")
+                },
             },
             "company_breakdown": dict(
                 Counter(r["company"] for r in rows if r.get("company")).most_common(20)

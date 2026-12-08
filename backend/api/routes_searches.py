@@ -678,6 +678,18 @@ def _last_source_errors(last_log) -> list:
     ]
 
 
+def _last_source_pauses(last_log) -> list:
+    """Boards the search's most recent run left alone, with when and why (UTC ISO times)."""
+    if last_log is None:
+        return []
+    from backend.scraper.orchestrator import paused_sources, source_label
+
+    return [
+        {"source": key, "label": source_label(key), **paused}
+        for key, paused in paused_sources(getattr(last_log, "source_breakdown", None))
+    ]
+
+
 def _search_to_dict(s: Search, last_log=None) -> dict:
     return {
         "id": str(s.id),
@@ -719,6 +731,7 @@ def _search_to_dict(s: Search, last_log=None) -> dict:
         # Boards that hard-failed on the last run, e.g.
         # [{"source": "zip_recruiter", "label": "ZipRecruiter", "error": "403"}]
         "last_source_errors": _last_source_errors(last_log),
+        "last_source_pauses": _last_source_pauses(last_log),
         "last_jobs_found": (last_log.jobs_found if last_log else None),
         "last_new_jobs": (last_log.new_jobs if last_log else None),
         "last_duration": (last_log.duration_seconds if last_log else None),

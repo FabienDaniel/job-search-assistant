@@ -113,6 +113,17 @@ def source_errors(breakdown) -> list:
     return out
 
 
+def paused_sources(breakdown) -> list:
+    """[(source_key, paused), ...] for every board left alone this run (`BoardPaused`)."""
+    if not isinstance(breakdown, dict):
+        return []
+    return [
+        (str(key), val["paused"])
+        for key, val in breakdown.items()
+        if isinstance(val, dict) and val.get("paused")
+    ]
+
+
 def describe_source_errors(breakdown) -> str:
     """ "zip_recruiter: 403 · indeed: 503" (empty when clean)."""
     return " · ".join(f"{key}: {err}" for key, err in source_errors(breakdown))
@@ -158,7 +169,11 @@ def run_is_warning(result: dict, breakdown) -> bool:
     return bool(
         source_errors(breakdown)
         or empty_sources(breakdown)
-        or (result.get("jobs_found", 0) == 0 and not result.get("error"))
+        or (
+            result.get("jobs_found", 0) == 0
+            and not result.get("error")
+            and not paused_sources(breakdown)
+        )
     )
 
 

@@ -3,6 +3,7 @@ import { t, plural } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { useNavigate } from 'react-router-dom'
 import api from '../api'
+import { intlLocale } from '../i18n'
 import { track } from '../telemetry'
 import { useToasts, ToastStack } from '../Toast'
 import ConfirmDialog from '../ConfirmDialog'
@@ -612,6 +613,18 @@ export default function Searches() {
     if (!errs.length) return null
     return t`${errs.map((e) => t`${e.label || e.source} failed (${e.error})`).join(' · ')} on the last run`
   }
+  // A board left alone after it refused a request (LinkedIn after a 429) sent nothing this
+  // run. Nothing failed, so it reads in the muted summary, not as a warning.
+  const pauseOf = (s) => {
+    const hhmm = (iso) => new Date(iso).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' })
+    return (s.last_source_pauses || []).map((p) => {
+      const board = p.label || p.source
+      const until = hhmm(p.until)
+      const reason = p.reason
+      const since = hhmm(p.since)
+      return t`${board} paused until ${until} after a ${reason} at ${since}`
+    }).join(' · ')
+  }
   // a failed source wins; then an error; then health's 3-run verdict; then a
   // single clean-but-empty run
   const warnTextOf = (s) => sourceWarnOf(s) || s.last_error || downMap[s.id]
@@ -856,7 +869,7 @@ export default function Searches() {
           const testBlocked = !!testingId && testingId !== s.id
           const mutedWarn = mutedWarnOf(s)
           const cfgErr = configError(s)
-          const summary = spin ? t`running now. Results appear in the Job Feed as they are found.` : (cfgErr || warn || mutedWarn || summaryOf(s, apifyBoards) + directRate(s))
+          const summary = spin ? t`running now. Results appear in the Job Feed as they are found.` : (cfgErr || warn || mutedWarn || [pauseOf(s), summaryOf(s, apifyBoards) + directRate(s)].filter(Boolean).join(' · '))
           const summaryFg = spin ? 'var(--accent)' : (cfgErr || warn) ? 'var(--warn)' : 'var(--muted)'
           return (
             /* Same card hover as Résumés/Cover Letters, suppressed while open; a warned

@@ -11,6 +11,7 @@ import httpx
 from backend.models.db import Search
 from backend.scraper.ingest.source import (
     BoardError,
+    BoardPaused,
     DetailHalt,
     PageGone,
     _error_text,
@@ -62,7 +63,7 @@ async def _collect(
     client: httpx.AsyncClient, search: Search, boards: dict, limit: int
 ) -> tuple[list, dict]:
     """Every board concurrently: (unique rows, breakdown). A failed board writes `error` into
-    its breakdown row and the others still count."""
+    its breakdown row, a paused one `paused`, and the others still count."""
     if not boards:
         raise BoardError("no board selected")
     keys = list(boards)
@@ -72,6 +73,10 @@ async def _collect(
     )
     breakdown, rows, seen = {}, [], set()
     for key, outcome in zip(keys, outcomes):
+        if isinstance(outcome, BoardPaused):
+            breakdown[key] = {"seen": 0, "new": 0, "paused": outcome.as_dict()}
+            logger.info(f"{key} for '{search.name}': {outcome}")
+            continue
         if isinstance(outcome, BaseException):
             breakdown[key] = {"seen": 0, "new": 0, "error": _error_text(outcome)}
             logger.warning(

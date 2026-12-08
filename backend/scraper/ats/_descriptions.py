@@ -122,51 +122,57 @@ async def _fetch_job_description(url: str, job: dict = None) -> str | None:
     try:
         resp = await safe_get(url, timeout=15, headers={"User-Agent": _USER_AGENT})
         resp.raise_for_status()
-        if is_bot_wall(resp.text):
-            logger.info(f"Bot protection answered instead of the posting at {url}")
-            return None
-        soup = BeautifulSoup(resp.text, "html.parser")
-        # A LinkedIn job page repeats its sign-in form several times before the
-        # posting, which pushes the requirements past the prompt's JD cap; only
-        # the description block is the JD.
-        if _host_matches(url, "linkedin.com"):
-            if job is not None:
-                # Lazy: reader imports this module's selector.
-                from backend.scraper.web.reader import linkedin_html
-
-                job["description_html"] = linkedin_html(resp.text)
-            soup = soup.select_one(_LINKEDIN_DESCRIPTION_SELECTOR)
-            if soup is None:
-                logger.info(f"No description block on LinkedIn page {url}")
-                return None
-        for tag in soup.find_all(
-            ["script", "style", "nav", "footer", "header", "noscript", "svg", "img"]
-        ):
-            tag.decompose()
-        text = soup.get_text(separator="\n", strip=True)[:30_000]
-        if len(text) < 100:
-            return None
-        # Detect SPA garbage (JSON config blobs from JS-rendered pages): check the
-        # first 500 non-title chars for a JSON object/array start.
-        body = text[text.index("\n") :] if "\n" in text[:200] else text
-        body_start = body.lstrip()[:500]
-        if body_start.startswith("{") or body_start.startswith("["):
-            logger.debug(f"Rejected JSON blob description from {url}")
-            return None
-        # Also reject if text has too many JSON structural chars
-        json_like = len(re.findall(r'[{}"\[\]]', text))
-        if json_like > len(text) * 0.10:
-            logger.debug(
-                f"Rejected config-heavy description from {url} ({json_like}/{len(text)} JSON chars)"
-            )
-            return None
-        return text
+        return _page_text(url, resp.text, job)
     except UnsafeURLError as e:
         logger.warning(f"Rejected unsafe JD redirect {url!r}: {e}")
         return None
     except Exception as e:
         logger.debug(f"Failed to fetch job description from {url}: {e}")
         return None
+
+
+def _page_text(url: str, html: str, job: dict = None) -> str | None:
+    """The posting text of a fetched job page, or None for a bot wall, a LinkedIn page
+    without its description block, or text too short or too JSON-like to be a JD."""
+    if is_bot_wall(html):
+        logger.info(f"Bot protection answered instead of the posting at {url}")
+        return None
+    soup = BeautifulSoup(html, "html.parser")
+    # A LinkedIn job page repeats its sign-in form several times before the
+    # posting, which pushes the requirements past the prompt's JD cap; only
+    # the description block is the JD.
+    if _host_matches(url, "linkedin.com"):
+        if job is not None:
+            # Lazy: reader imports this module's selector.
+            from backend.scraper.web.reader import linkedin_html
+
+            job["description_html"] = linkedin_html(html)
+        soup = soup.select_one(_LINKEDIN_DESCRIPTION_SELECTOR)
+        if soup is None:
+            logger.info(f"No description block on LinkedIn page {url}")
+            return None
+    for tag in soup.find_all(
+        ["script", "style", "nav", "footer", "header", "noscript", "svg", "img"]
+    ):
+        tag.decompose()
+    text = soup.get_text(separator="\n", strip=True)[:30_000]
+    if len(text) < 100:
+        return None
+    # Detect SPA garbage (JSON config blobs from JS-rendered pages): check the
+    # first 500 non-title chars for a JSON object/array start.
+    body = text[text.index("\n") :] if "\n" in text[:200] else text
+    body_start = body.lstrip()[:500]
+    if body_start.startswith("{") or body_start.startswith("["):
+        logger.debug(f"Rejected JSON blob description from {url}")
+        return None
+    # Also reject if text has too many JSON structural chars
+    json_like = len(re.findall(r'[{}"\[\]]', text))
+    if json_like > len(text) * 0.10:
+        logger.debug(
+            f"Rejected config-heavy description from {url} ({json_like}/{len(text)} JSON chars)"
+        )
+        return None
+    return text
 
 
 async def _fetch_description_ats(url: str, job: dict = None) -> str | None:
