@@ -82,6 +82,17 @@ def _no_reused_fetches():
 
 
 @pytest.fixture(autouse=True)
+def _no_linkedin_pause():
+    """A JobSpy LinkedIn 429 pauses LinkedIn for the whole process. A test that fakes one
+    must not leave the next test's LinkedIn listing paused."""
+    from backend.scraper.sources.jobspy import fetch
+
+    fetch._linkedin_paused_until = 0.0
+    yield
+    fetch._linkedin_paused_until = 0.0
+
+
+@pytest.fixture(autouse=True)
 def _mt_unscoped_by_default():
     """Tests that build their own throwaway engine (no accounts table, no owner) run
     unscoped, as before MT-2. The shared `test_db` fixture switches back to scoped and

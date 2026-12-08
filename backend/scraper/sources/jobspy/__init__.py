@@ -61,7 +61,7 @@ def _boards(search: Search, proxy_url: str = None) -> dict:
             read_linkedin_text if linkedin else None,
             check=_within_own_hours,
             detail_concurrency=1,
-            detail_delay=(1.5, 1.5) if linkedin else None,
+            detail_delay=(3, 7) if linkedin else None,
             detail_misses=MAX_MISSES,
             preview_details=False,
             age_filter=False,

@@ -3,14 +3,36 @@ LinkedIn descriptions JobSpy leaves out."""
 
 import asyncio
 import logging
+import time
 
 from backend.countries import DEFAULT_COUNTRY, compose_location
-from backend.scraper.ingest.source import BoardError
+from backend.scraper.ingest.source import BoardError, DetailHalt, PageGone
 from backend.scraper.sources.jobspy.errors import _board_errors, _errors_of
 from backend.scraper.sources.jobspy.parse import listing_row
-from backend.scraper.web.employer_text import missing_descriptions
 
 logger = logging.getLogger("jobnavigator.scraper.sources.jobspy")
+
+# LinkedIn throttles by IP, not by account, and a block seen in practice lifts after a few
+# hours. After a 429 every LinkedIn request waits this long. Kept in memory: a restart of
+# the backend lifts the pause.
+LINKEDIN_PAUSE = 3 * 3600
+_linkedin_paused_until = 0.0
+
+
+def _pause_linkedin() -> None:
+    global _linkedin_paused_until
+    _linkedin_paused_until = time.time() + LINKEDIN_PAUSE
+    logger.warning(
+        f"LinkedIn answered 429; no LinkedIn request for {LINKEDIN_PAUSE // 3600} h"
+    )
+
+
+def _linkedin_pause_error():
+    """The BoardError a paused LinkedIn fails with, or None when it may be asked."""
+    if time.time() >= _linkedin_paused_until:
+        return None
+    until = time.strftime("%H:%M UTC", time.gmtime(_linkedin_paused_until))
+    return BoardError(f"429, paused until {until}")
 
 
 def jobspy_kwargs(search, proxy_url: str = None) -> dict:
@@ -53,6 +75,8 @@ def listing_for(site: str, proxy_url: str = None):
     async def listing(client, search, limit: int) -> list:
         from jobspy import scrape_jobs
 
+        if site == "linkedin" and (paused := _linkedin_pause_error()):
+            raise paused
         kwargs = jobspy_kwargs(search, proxy_url)
         kwargs["site_name"] = [site]
         kwargs["results_wanted"] = limit
@@ -62,6 +86,8 @@ def listing_for(site: str, proxy_url: str = None):
         )
         jobs_df = await asyncio.to_thread(scrape_jobs, **kwargs)
         error = _board_errors(_errors_of(jobs_df), jobs_df, [site]).get(site)
+        if site == "linkedin" and error == "429":
+            _pause_linkedin()
         rows = []
         if jobs_df is not None and not jobs_df.empty:
             for _, row in jobs_df.iterrows():
@@ -79,10 +105,26 @@ def listing_for(site: str, proxy_url: str = None):
 
 async def read_linkedin_text(client, row: dict) -> None:
     """JobSpy's LinkedIn rows carry no description (its per-job fetch is off): a new one gets it
-    from LinkedIn's public job page (no account). A page that gives none raises, so the board
-    stops after MAX_MISSES of them in a row (LinkedIn has stopped answering)."""
+    from LinkedIn's public job page (no account). A 429 halts the board's other pages and
+    pauses LinkedIn. A page that gives no text raises, so the board stops after MAX_MISSES of
+    them in a row."""
+    from backend.scraper.ats._descriptions import _page_text
+    from backend.scraper.web.browser import _USER_AGENT
+    from backend.scraper.web.employer_text import MIN_CHARS
+    from backend.scraper.web.url_safety import safe_get
+
     if row.get("description"):
         return
-    await missing_descriptions([row], pause=0)
-    if not row.get("description"):
+    if paused := _linkedin_pause_error():
+        raise DetailHalt(str(paused))
+    resp = await safe_get(row["url"], timeout=15, headers={"User-Agent": _USER_AGENT})
+    if resp.status_code == 429:
+        _pause_linkedin()
+        raise DetailHalt("429")
+    if resp.status_code in (404, 410):
+        raise PageGone(str(resp.status_code))
+    resp.raise_for_status()
+    text = _page_text(row["url"], resp.text, row)
+    if not text or len(text.strip()) < MIN_CHARS:
         raise BoardError("LinkedIn gave no description")
+    row["description"] = text
