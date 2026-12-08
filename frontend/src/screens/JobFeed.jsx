@@ -86,14 +86,6 @@ const H1B = {
   unlikely: { label: t`H-1B Unlikely`, c: 'var(--warn)' },
   unknown: { label: t`H-1B Unknown`, c: 'var(--muted)' },
 }
-// A posting carries a set, so it may show more than one. Nothing is drawn when
-// no source resolved it — an absent badge means "unknown", never "on-site".
-const ARRANGEMENT = [
-  ['remote', t`Remote`, 'var(--good)'],
-  ['hybrid', t`Hybrid`, 'var(--accent)'],
-  ['onsite', t`On-site`, 'var(--muted)'],
-]
-const arrangementsOf = (j) => ARRANGEMENT.filter(([key]) => j[`arr_${key}`])
 const ARRANGEMENT_LABEL = { remote: t`Remote`, hybrid: t`Hybrid`, onsite: t`On-site`, unknown: t`Not stated` }
 
 const BADGE = {
@@ -1372,7 +1364,6 @@ export default function V2JobFeed() {
                 const run = fa.running
                 const isIgnored = j.status === 'ignored'
                 const on = checked.has(j.id)
-                const visa = H1B[j.h1b_verdict]
                 // the Feed row is a 64px two-column row: the box (radius, divider,
                 // hover, cursor) comes from Row, the layout (auto height, stretch,
                 // no gap, inner padding) is the caller's. `on` is the bulk-select
@@ -1412,7 +1403,9 @@ export default function V2JobFeed() {
                           {/* `v2-rowink` lets a SELECTED row's --row-selected-ink reach the text (theme.css); it marks
                               reading content only — the status badge keeps its own ground/ink, and doesn't match in the default theme. */}
                           {closedTag(j) && <Dot tone="bad" title={closedTag(j).title} />}
-                          <Heading strong size={16} className="v2-rowink" title={j.title} style={{ flex: 1, minWidth: 0, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: isIgnored ? 'line-through' : 'none', textDecorationColor: 'var(--muted)' }}>{j.title}</Heading>
+                          <Heading strong size={16} className="v2-rowink" title={j.title} style={{ flex: '0 1 auto', minWidth: 0, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: isIgnored ? 'line-through' : 'none', textDecorationColor: 'var(--muted)' }}>{j.title}</Heading>
+                          {fmtSalary(j.salary_min, j.salary_max) && <span style={{ flex: '0 0 auto', fontFamily: 'var(--numeral-face)', fontSize: 12.5, fontWeight: 500, color: 'var(--salary-ink)', whiteSpace: 'nowrap' }}>{fmtSalary(j.salary_min, j.salary_max)}</span>}
+                          <span style={{ flex: 1 }} />
                           {/* the ✦ mark: the same 18px box either way, so a tailor starting
                               swaps the glyph for a spinner without moving the title. Busy is
                               inert — there is nothing to open yet on a first copy, and the
@@ -1429,22 +1422,11 @@ export default function V2JobFeed() {
                           {j.location && <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>|</span>}
                           {j.location && <span title={j.location} style={{ flex: '1 1 0%', minWidth: 40, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{j.location}</span>}
                         </div>
-                        {/* one line, never wrapped: salary · arrangement · H-1B · search · source · age. Search and source
-                            shrink away first, then the verdict (all are facets or in the detail pane). Salary and age stay whole. */}
-                        <div className="v2-rowink" style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 11, lineHeight: '13px', fontWeight: 450, minWidth: 0, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden' }}>
-                          {fmtSalary(j.salary_min, j.salary_max) && <><span style={{ flex: '0 0 auto', minWidth: 0, maxWidth: 170, fontFamily: 'var(--numeral-face)', color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fmtSalary(j.salary_min, j.salary_max)}</span><span style={{ color: 'var(--line)' }}>·</span></>}
-                          {arrangementsOf(j).map(([key, label, colour]) => (
-                            <React.Fragment key={key}>
-                              <span style={{ flex: '0 0 auto', letterSpacing: '.04em', color: colour }}>{label}</span>
-                              <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>·</span>
-                            </React.Fragment>
-                          ))}
-                          {/* the verdict is the segment that gives way: it shrinks (flex-shrink 2, ahead of the salary) to an
-                              ellipsis and then to nothing, so the age at the end always stays whole */}
-                          {visa && j.h1b_verdict !== 'unknown' && <><span style={{ flex: '0 2 auto', minWidth: 0, letterSpacing: '.04em', color: visa.c, overflow: 'hidden', textOverflow: 'ellipsis' }} title={visa.label}>{visa.label}</span><span style={{ flex: '0 0 auto', color: 'var(--line)' }}>·</span></>}
-                          {searchesById?.[j.search_id] && <><SearchTag search={searchesById[j.search_id]} style={{ flex: '0 3 auto', color: 'var(--text-2)' }} /><span style={{ flex: '0 0 auto', color: 'var(--line)' }}>·</span></>}
-                          {j.source && <><span style={{ flex: '0 3 auto', minWidth: 0, color: 'var(--text-2)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{srcLabel(j.source, apifyBoards)}</span><span style={{ flex: '0 0 auto', color: 'var(--line)' }}>·</span></>}
-                          <span style={{ flex: '0 0 auto', color: 'var(--muted)' }} title={timeAgo(j.discovered_at)}>{timeAgo(j.discovered_at).replace(/ ago$/, '')}</span>
+                        {/* where the job came from: the search's Mode badge and name, then the source board. One line, never wrapped. */}
+                        <div className="v2-rowink" style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 11, lineHeight: '13px', fontWeight: 450, color: 'var(--text-2)', minWidth: 0, minHeight: 13, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                          {searchesById?.[j.search_id] && <SearchTag search={searchesById[j.search_id]} style={{ flex: '0 1 auto' }} />}
+                          {searchesById?.[j.search_id] && j.source && <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>·</span>}
+                          {j.source && <span style={{ flex: '0 0 auto' }}>{srcLabel(j.source, apifyBoards)}</span>}
                         </div>
                       </div>
                     </div>
