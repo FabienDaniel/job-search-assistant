@@ -194,7 +194,7 @@ def _fake_jobspy(monkeypatch, scrape):
 def test_a_listing_429_pauses_linkedin_for_three_hours(monkeypatch):
     import pytest
 
-    from backend.scraper.ingest.source import BoardError
+    from backend.scraper.ingest.source import BoardError, BoardPaused
     from backend.scraper.sources.jobspy import fetch
 
     calls = []
@@ -207,9 +207,12 @@ def test_a_listing_429_pauses_linkedin_for_three_hours(monkeypatch):
 
     _fake_jobspy(monkeypatch, scrape)
     listing = fetch.listing_for("linkedin")
-    for _ in range(2):
-        with pytest.raises(BoardError, match="^429"):
-            asyncio.run(listing(None, _search(), 10))
+    with pytest.raises(BoardError, match="^429$"):
+        asyncio.run(listing(None, _search(), 10))
+    with pytest.raises(
+        BoardPaused, match=r"^paused until \d\d:\d\d UTC after a 429 at"
+    ):
+        asyncio.run(listing(None, _search(), 10))
     assert len(calls) == 1  # the second run asked LinkedIn nothing
 
     later = fetch.time.time() + fetch.LINKEDIN_PAUSE + 1
@@ -233,3 +236,55 @@ def test_a_closed_job_page_is_gone_without_a_pause(monkeypatch):
     with pytest.raises(PageGone):
         asyncio.run(fetch.read_linkedin_text(None, row))
     assert fetch._linkedin_paused_until == 0.0
+
+
+def test_a_paused_linkedin_is_recorded_as_a_pause_not_a_failure(test_db, monkeypatch):
+    from backend.scraper.orchestrator import run_is_warning, source_errors
+    from backend.scraper.sources.jobspy import fetch
+
+    async def never(url, **kw):
+        raise AssertionError("no LinkedIn request while paused")
+
+    fetch._pause_linkedin()
+    out = _run(test_db, monkeypatch, never)
+    linkedin = out["source_breakdown"]["linkedin"]
+    assert "error" not in linkedin
+    assert linkedin["paused"]["reason"] == "429"
+    assert linkedin["paused"]["until"] > linkedin["paused"]["since"]
+    assert source_errors(out["source_breakdown"]) == []
+    assert not run_is_warning(out, out["source_breakdown"])
+
+
+def test_a_run_with_every_board_paused_is_not_a_warning():
+    from backend.scraper.orchestrator import run_is_warning
+
+    paused = {
+        "reason": "429",
+        "since": "2026-12-08T10:52:00+00:00",
+        "until": "2026-12-08T13:52:00+00:00",
+    }
+    breakdown = {"linkedin": {"seen": 0, "new": 0, "paused": paused}}
+    assert not run_is_warning({"jobs_found": 0, "error": None}, breakdown)
+
+
+def test_the_search_dict_lists_the_last_run_pauses():
+    from types import SimpleNamespace
+
+    from backend.api.routes_searches import _last_source_pauses
+    from backend.scraper.ingest.source import pause_text
+
+    paused = {
+        "reason": "429",
+        "since": "2026-12-08T10:52:00+00:00",
+        "until": "2026-12-08T13:52:00+00:00",
+    }
+    log = SimpleNamespace(
+        source_breakdown={
+            "linkedin": {"seen": 0, "new": 0, "paused": paused},
+            "indeed": {"seen": 9, "new": 1, "returned": 35},
+        }
+    )
+    assert _last_source_pauses(log) == [
+        {"source": "linkedin", "label": "LinkedIn", **paused}
+    ]
+    assert pause_text(paused) == "paused until 13:52 UTC after a 429 at 10:52 UTC"

@@ -4,9 +4,15 @@ LinkedIn descriptions JobSpy leaves out."""
 import asyncio
 import logging
 import time
+from datetime import datetime, timezone
 
 from backend.countries import DEFAULT_COUNTRY, compose_location
-from backend.scraper.ingest.source import BoardError, DetailHalt, PageGone
+from backend.scraper.ingest.source import (
+    BoardError,
+    BoardPaused,
+    DetailHalt,
+    PageGone,
+)
 from backend.scraper.sources.jobspy.errors import _board_errors, _errors_of
 from backend.scraper.sources.jobspy.parse import listing_row
 
@@ -16,23 +22,27 @@ logger = logging.getLogger("jobnavigator.scraper.sources.jobspy")
 # hours. After a 429 every LinkedIn request waits this long. Kept in memory: a restart of
 # the backend lifts the pause.
 LINKEDIN_PAUSE = 3 * 3600
-_linkedin_paused_until = 0.0
+_linkedin_paused_since = _linkedin_paused_until = 0.0
 
 
 def _pause_linkedin() -> None:
-    global _linkedin_paused_until
-    _linkedin_paused_until = time.time() + LINKEDIN_PAUSE
+    global _linkedin_paused_since, _linkedin_paused_until
+    _linkedin_paused_since = time.time()
+    _linkedin_paused_until = _linkedin_paused_since + LINKEDIN_PAUSE
     logger.warning(
         f"LinkedIn answered 429; no LinkedIn request for {LINKEDIN_PAUSE // 3600} h"
     )
 
 
 def _linkedin_pause_error():
-    """The BoardError a paused LinkedIn fails with, or None when it may be asked."""
+    """The BoardPaused a paused LinkedIn raises, or None when it may be asked."""
     if time.time() >= _linkedin_paused_until:
         return None
-    until = time.strftime("%H:%M UTC", time.gmtime(_linkedin_paused_until))
-    return BoardError(f"429, paused until {until}")
+
+    def utc(ts):
+        return datetime.fromtimestamp(ts, timezone.utc)
+
+    return BoardPaused("429", utc(_linkedin_paused_since), utc(_linkedin_paused_until))
 
 
 def jobspy_kwargs(search, proxy_url: str = None) -> dict:

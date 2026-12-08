@@ -28,6 +28,35 @@ class DetailHalt(BoardError):
     under a shared fetch the later subscribers request none either."""
 
 
+class BoardPaused(BoardError):
+    """Raised by a listing that sends no request because the board refused an earlier one
+    (`reason`, at `since`) and is left alone until `until` (UTC datetimes). Not a failure:
+    the run records the pause in the board's breakdown row instead of an error."""
+
+    def __init__(self, reason: str, since: datetime, until: datetime):
+        self.reason, self.since, self.until = reason, since, until
+        super().__init__(pause_text(self.as_dict()))
+
+    def as_dict(self) -> dict:
+        return {
+            "reason": self.reason,
+            "since": self.since.isoformat(),
+            "until": self.until.isoformat(),
+        }
+
+
+def pause_text(pause: dict) -> str:
+    """ "paused until 13:52 UTC after a 429 at 10:52 UTC" from a breakdown row's `paused`."""
+
+    def hhmm(iso):
+        return datetime.fromisoformat(iso).strftime("%H:%M UTC")
+
+    return (
+        f"paused until {hhmm(pause['until'])} "
+        f"after a {pause['reason']} at {hhmm(pause['since'])}"
+    )
+
+
 class PageGone(BoardError):
     """Raised by a detail query when the job page is gone (404, 410): the posting closed.
     The row waits for the next run like any failed page, but the log stays quiet."""
