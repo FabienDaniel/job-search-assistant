@@ -760,6 +760,10 @@ msgstr "{base} à :{minute}"
 msgid "{baseCopyCount, plural, one {# tailored copy} other {# tailored copies}}"
 msgstr "{baseCopyCount, plural, one {# copie adaptée} other {# copies adaptées}}"
 
+#: src/screens/Searches.jsx
+msgid "{board} paused until {until} after a {reason} at {since}"
+msgstr "{board} en pause jusqu’à {until} après un {reason} à {since}"
+
 #: src/screens/Settings.jsx
 msgid "{curResTpl} — not on this install"
 msgstr "{curResTpl} : absent de cette installation"
