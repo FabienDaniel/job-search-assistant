@@ -6276,6 +6276,10 @@ msgstr "Other accounts: {0}. Adding or removing people is {1} job — ask them."
 msgid "Out"
 msgstr "Out"
 
+#: src/screens/JobFeed.jsx
+msgid "Outside your filters"
+msgstr "Outside your filters"
+
 #: src/screens/Settings.jsx
 msgid "Override"
 msgstr "Override"
@@ -9050,6 +9054,10 @@ msgstr "This install already has 5 accounts — remove one first."
 #: src/screens/ResumeEditor.jsx
 msgid "this job"
 msgstr "this job"
+
+#: src/screens/JobFeed.jsx
+msgid "This job was opened from a link. Your filters hide it from the list."
+msgstr "This job was opened from a link. Your filters hide it from the list."
 
 #: src/screens/CoverLetterEditor.jsx
 msgid "This letter no longer exists."

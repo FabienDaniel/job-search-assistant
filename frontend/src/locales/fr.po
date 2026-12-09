@@ -6276,6 +6276,10 @@ msgstr "Autres comptes : {0}. Ajouter ou retirer des personnes relève de {1} 
 msgid "Out"
 msgstr "Rejetée"
 
+#: src/screens/JobFeed.jsx
+msgid "Outside your filters"
+msgstr "Hors de vos filtres"
+
 #: src/screens/Settings.jsx
 msgid "Override"
 msgstr "Remplacer"
@@ -9050,6 +9054,10 @@ msgstr "Cette installation a déjà 5 comptes : retirez-en un d’abord."
 #: src/screens/ResumeEditor.jsx
 msgid "this job"
 msgstr "cette offre"
+
+#: src/screens/JobFeed.jsx
+msgid "This job was opened from a link. Your filters hide it from the list."
+msgstr "Cette offre a été ouverte depuis un lien. Vos filtres la masquent dans la liste."
 
 #: src/screens/CoverLetterEditor.jsx
 msgid "This letter no longer exists."
