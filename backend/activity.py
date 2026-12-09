@@ -33,3 +33,28 @@ def log_activity(
     finally:
         if own_session:
             db.close()
+
+
+def job_refs(db, by_outcome: dict) -> list:
+    """Job ids for a scrape's activity entry, from external_ids grouped by outcome
+    ("new", "known", "filtered"). Ids that match no stored job are dropped. A job listed
+    under two outcomes keeps the first one."""
+    from backend.models.db import Job
+
+    wanted = {e for ids in by_outcome.values() for e in ids if e}
+    if not wanted:
+        return []
+    found = {
+        ext: str(jid)
+        for jid, ext in db.query(Job.id, Job.external_id).filter(
+            Job.external_id.in_(wanted)
+        )
+    }
+    refs, seen = [], set()
+    for outcome, ids in by_outcome.items():
+        for e in ids:
+            jid = found.get(e)
+            if jid and jid not in seen:
+                seen.add(jid)
+                refs.append({"id": jid, "outcome": outcome})
+    return refs

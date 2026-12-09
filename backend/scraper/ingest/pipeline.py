@@ -5,10 +5,12 @@ import time
 from datetime import datetime, timezone
 from typing import Optional
 
+from backend.activity import job_refs
 from backend.models.db import Job, Search, SessionLocal, get_existing_external_ids
 from backend.scraper.ingest.analysis import analyze_inline, prefetch_h1b
 from backend.scraper.ingest.dedup import (
     make_content_hash,
+    make_external_id,
     mark_ignored,
 )
 from backend.scraper.ingest.details import (
@@ -118,6 +120,8 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
     try:
         db = SessionLocal()
         new_jobs = kept = ignored_jobs = 0
+        outcomes = {"new": [], "known": [], "filtered": []}
+        refs = []
         try:
             include_kw, exclude_kw = search_title_filters(search, db)
             global_ex, search_ex = build_search_exclude_sets(db, search)
@@ -151,6 +155,12 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
                     bump(r, "seen")
                     if not is_known(r, existing_ids):
                         fresh.append(r)
+                    else:
+                        outcomes["known"].append(external_id(r))
+                        if r.get("alt_url"):
+                            outcomes["known"].append(
+                                make_external_id(r["company"], r["title"], r["alt_url"])
+                            )
                 fresh = _cap_new(fresh, boards, clamp_results(search.results_wanted))
                 fresh = _defer_over_budget(fresh, breakdown, boards)
                 await _fill_details(
@@ -196,7 +206,9 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
                     # Dropped after its job page was read (Behance dates arrive there): kept as
                     # "ignored", so the next run's dedup skips it before reading the page again.
                     mark_ignored(job)
-                    ignored_jobs += _store(db, job, ext_id, existing_ids, r)
+                    if _store(db, job, ext_id, existing_ids, r):
+                        ignored_jobs += 1
+                        outcomes["filtered"].append(ext_id)
                     continue
                 if r.get("salary_min"):
                     job.salary_min = r["salary_min"]
@@ -219,6 +231,9 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
                     mark_ignored(job)
                 if not _store(db, job, ext_id, existing_ids, r):
                     continue
+                outcomes["filtered" if job.status == "ignored" else "new"].append(
+                    ext_id
+                )
                 if job.status == "ignored":
                     ignored_jobs += 1
                 elif counts_as_new(job):
@@ -243,6 +258,7 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
                 mark_ignored(job)
                 if _store(db, job, ext_id, existing_ids, r):
                     ignored_jobs += 1
+                    outcomes["filtered"].append(ext_id)
                     breakdown[r["source"]]["filtered"] = (
                         breakdown[r["source"]].get("filtered", 0) + 1
                     )
@@ -251,6 +267,7 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
             if search_obj:
                 search_obj.last_run_at = datetime.now(timezone.utc)
             db.commit()
+            refs = job_refs(db, outcomes)
         finally:
             db.close()
 
@@ -265,6 +282,7 @@ async def run(search: Search, boards: dict, mounts=None, shared=None) -> dict:
                 if ignored_jobs
                 else ""
             ),
+            details={"jobs": refs} if refs else None,
         )
         return {
             "jobs_found": kept,
