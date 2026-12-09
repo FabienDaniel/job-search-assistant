@@ -13,6 +13,7 @@ import { ANALYZE, NO_BASES_HINT, SCORE_RESUME, TAILOR, activityText, noScoreSour
 import { PICK_KEY, clickMods, clickSelection } from './rowSelect'
 import { useApifyBoards } from '../apifyBoards'
 import { srcLabel } from '../sourceLabels'
+import { modeBadge } from '../searchModes'
 import { DEFAULT_READER_SOURCES, defaultPostingView, parseReaderSources } from '../postingView'
 
 const FILTERS_KEY = 'v2_feed_filters'
@@ -66,20 +67,25 @@ const fmtSalary = (min, max) => {
   const f = (v) => `$${Math.round(v / 1000)}K`
   return min && max && min !== max ? `${f(min)} - ${f(max)}` : f(min || max)
 }
+// The saved search that found a job: its Mode badge, then its name. Nothing for a job no
+// search found (a company career page) or whose search was deleted (search_id is SET NULL).
+function SearchTag({ search, style }) {
+  if (!search) return null
+  const [badge, cls] = modeBadge(search.search_mode)
+  return (
+    <span title={t`Search: ${search.name}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0, overflow: 'hidden', ...style }}>
+      <span className={cls} style={{ flex: '0 0 auto', fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '.05em', padding: '1px 6px', borderRadius: 'var(--radius-control)', whiteSpace: 'nowrap' }}>{badge}</span>
+      <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{search.name}</span>
+    </span>
+  )
+}
+
 const H1B = {
   likely: { label: t`H-1B Likely`, c: 'var(--good)' },
   possible: { label: t`H-1B Possible`, c: 'var(--muted)' },
   unlikely: { label: t`H-1B Unlikely`, c: 'var(--warn)' },
   unknown: { label: t`H-1B Unknown`, c: 'var(--muted)' },
 }
-// A posting carries a set, so it may show more than one. Nothing is drawn when
-// no source resolved it — an absent badge means "unknown", never "on-site".
-const ARRANGEMENT = [
-  ['remote', t`Remote`, 'var(--good)'],
-  ['hybrid', t`Hybrid`, 'var(--accent)'],
-  ['onsite', t`On-site`, 'var(--muted)'],
-]
-const arrangementsOf = (j) => ARRANGEMENT.filter(([key]) => j[`arr_${key}`])
 const ARRANGEMENT_LABEL = { remote: t`Remote`, hybrid: t`Hybrid`, onsite: t`On-site`, unknown: t`Not stated` }
 
 const BADGE = {
@@ -303,11 +309,12 @@ export default function V2JobFeed() {
   const [searchParams, setSearchParams] = useSearchParams()
   // ?search=<id> scopes the feed to one saved search (from Searches → View results in feed)
   const [searchId, setSearchId] = useState(() => { try { return new URLSearchParams(window.location.search).get('search') || '' } catch { return '' } })
-  const [searchName, setSearchName] = useState('')
+  // {search id: search}: names the ?search= pill and tags each job with the search that found it
+  const [searchesById, setSearchesById] = useState(null)
   useEffect(() => {
-    if (!searchId) { setSearchName(''); return }
-    api.get('/searches').then(({ data }) => setSearchName((data || []).find((s) => String(s.id) === String(searchId))?.name || 'search')).catch(() => setSearchName('search'))
-  }, [searchId])
+    api.get('/searches').then(({ data }) => setSearchesById(Object.fromEntries((data || []).map((s) => [String(s.id), s])))).catch(() => setSearchesById({}))
+  }, [])
+  const searchName = !searchId || !searchesById ? '' : searchesById[String(searchId)]?.name || 'search'
   const PAGE = 40
 
   const { toasts, push: pushToast, dismiss: dismissToast } = useToasts()
@@ -1357,7 +1364,6 @@ export default function V2JobFeed() {
                 const run = fa.running
                 const isIgnored = j.status === 'ignored'
                 const on = checked.has(j.id)
-                const visa = H1B[j.h1b_verdict]
                 // the Feed row is a 64px two-column row: the box (radius, divider,
                 // hover, cursor) comes from Row, the layout (auto height, stretch,
                 // no gap, inner padding) is the caller's. `on` is the bulk-select
@@ -1397,7 +1403,9 @@ export default function V2JobFeed() {
                           {/* `v2-rowink` lets a SELECTED row's --row-selected-ink reach the text (theme.css); it marks
                               reading content only — the status badge keeps its own ground/ink, and doesn't match in the default theme. */}
                           {closedTag(j) && <Dot tone="bad" title={closedTag(j).title} />}
-                          <Heading strong size={16} className="v2-rowink" title={j.title} style={{ flex: 1, minWidth: 0, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: isIgnored ? 'line-through' : 'none', textDecorationColor: 'var(--muted)' }}>{j.title}</Heading>
+                          <Heading strong size={16} className="v2-rowink" title={j.title} style={{ flex: '0 1 auto', minWidth: 0, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: isIgnored ? 'line-through' : 'none', textDecorationColor: 'var(--muted)' }}>{j.title}</Heading>
+                          {fmtSalary(j.salary_min, j.salary_max) && <span style={{ flex: '0 0 auto', fontFamily: 'var(--numeral-face)', fontSize: 12.5, fontWeight: 500, color: 'var(--salary-ink)', whiteSpace: 'nowrap' }}>{fmtSalary(j.salary_min, j.salary_max)}</span>}
+                          <span style={{ flex: 1 }} />
                           {/* the ✦ mark: the same 18px box either way, so a tailor starting
                               swaps the glyph for a spinner without moving the title. Busy is
                               inert — there is nothing to open yet on a first copy, and the
@@ -1414,20 +1422,11 @@ export default function V2JobFeed() {
                           {j.location && <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>|</span>}
                           {j.location && <span title={j.location} style={{ flex: '1 1 0%', minWidth: 40, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{j.location}</span>}
                         </div>
-                        {/* one line, never wrapped: salary · arrangement · H-1B · age; the verdict shrinks away first
-                            (it is a facet and in the detail pane), the age at the end is always whole */}
-                        <div className="v2-rowink" style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 11, lineHeight: '13px', fontWeight: 450, minWidth: 0, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden' }}>
-                          {fmtSalary(j.salary_min, j.salary_max) && <><span style={{ flex: '0 1 auto', minWidth: 0, maxWidth: 170, fontFamily: 'var(--numeral-face)', color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fmtSalary(j.salary_min, j.salary_max)}</span><span style={{ color: 'var(--line)' }}>·</span></>}
-                          {arrangementsOf(j).map(([key, label, colour]) => (
-                            <React.Fragment key={key}>
-                              <span style={{ flex: '0 0 auto', letterSpacing: '.04em', color: colour }}>{label}</span>
-                              <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>·</span>
-                            </React.Fragment>
-                          ))}
-                          {/* the verdict is the segment that gives way: it shrinks (flex-shrink 2, ahead of the salary) to an
-                              ellipsis and then to nothing, so the age at the end always stays whole */}
-                          {visa && j.h1b_verdict !== 'unknown' && <><span style={{ flex: '0 2 auto', minWidth: 0, letterSpacing: '.04em', color: visa.c, overflow: 'hidden', textOverflow: 'ellipsis' }} title={visa.label}>{visa.label}</span><span style={{ flex: '0 0 auto', color: 'var(--line)' }}>·</span></>}
-                          <span style={{ flex: '0 0 auto', color: 'var(--muted)' }} title={timeAgo(j.discovered_at)}>{timeAgo(j.discovered_at).replace(/ ago$/, '')}</span>
+                        {/* where the job came from: the search's Mode badge and name, then the source board. One line, never wrapped. */}
+                        <div className="v2-rowink" style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 11, lineHeight: '13px', fontWeight: 450, color: 'var(--text-2)', minWidth: 0, minHeight: 13, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                          {searchesById?.[j.search_id] && <SearchTag search={searchesById[j.search_id]} style={{ flex: '0 1 auto' }} />}
+                          {searchesById?.[j.search_id] && j.source && <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>·</span>}
+                          {j.source && <span style={{ flex: '0 0 auto' }}>{srcLabel(j.source, apifyBoards)}</span>}
                         </div>
                       </div>
                     </div>
@@ -1506,6 +1505,7 @@ export default function V2JobFeed() {
                         {[fmtSalary(d.salary_min, d.salary_max) && <span key="sal" style={{ maxWidth: 230, fontFamily: 'var(--numeral-face)', fontSize: 12.5, color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fmtSalary(d.salary_min, d.salary_max)}</span>,
                           d.location && <span key="loc" style={{ maxWidth: 270, color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.location}</span>,
                           visaText && <span key="visa" title={visaTitle} style={{ color: visaCol }}>{visaText}</span>,
+                          searchesById?.[d.search_id] && <SearchTag key="search" search={searchesById[d.search_id]} style={{ maxWidth: 300 }} />,
                           // where else this posting was found; each copy opens its own listing
                           // a copy from this job's own source is the same posting or role under another
                           // link: named by its city when that differs, else "another link"
@@ -1519,7 +1519,7 @@ export default function V2JobFeed() {
                           d.copy_of && <span key="copy" style={{ whiteSpace: 'nowrap' }}><Link onClick={() => setSearchParams((p) => { p.set('job', d.copy_of.id); return p })} title={t`Open the original posting`} style={{ fontSize: 'inherit', lineHeight: 'inherit' }}>{d.copy_kind === 'city' ? t`Same role in ${d.copy_of.location || t`another city`}` : d.copy_kind === 'repost' ? t`Reposted: see the earlier posting` : t`Copy of a posting in your feed`} ↗</Link></span>,
                         ].filter(Boolean).flatMap((el, i) => i ? [<span key={`sep${i}`} style={{ color: 'var(--line)' }}>|</span>, el] : [el])}
                       </div>
-                    ) : <Helper style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[d.company, fmtSalary(d.salary_min, d.salary_max), d.location, visaText, srcLabel(d.source, apifyBoards), timeAgo(d.discovered_at)].filter(Boolean).join(' · ')}</Helper>}
+                    ) : <Helper style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[d.company, fmtSalary(d.salary_min, d.salary_max), d.location, visaText, srcLabel(d.source, apifyBoards), searchesById?.[d.search_id]?.name, timeAgo(d.discovered_at)].filter(Boolean).join(' · ')}</Helper>}
                   </div>
                   {/* actions */}
                   <div style={{ flex: '0 0 auto', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>

@@ -19,6 +19,8 @@
   /* One stage, one colour everywhere: Applications dots/stepper, Stats funnel
      bars, Sankey nodes. --stage-new covers pre-application nodes, not a real status. */
   --stage-applied:#3a5a86; --stage-interview:#9a5b28; --stage-offer:#3f6b52;
+  /* the feed row's salary. Only the base and base-dark blocks set it, so every theme shows it blue */
+  --salary-ink:#2f5fa8;
   --stage-rejected:#9c3b30; --stage-new:#c9c3b4;
   /* tuned per theme to keep >=2:1 luminance gap from --stage-applied (else the
      30-day timeline's two series read as one line) and >=3:1 on --bg. */
@@ -446,6 +448,7 @@
   --change-edge:none;
   --warn-line:#6b5638; --line-strong:#4a4638; --bad-faint:#241a18;
   --stage-applied:#a3bedd; --stage-interview:#d4a06a; --stage-offer:#8dbb9f;
+  --salary-ink:#8fb4ea;
   --stage-rejected:#d98a7e; --stage-new:#4a4638;
   /* darker than --stage-applied here: in dark the applied blue is a pale tint,
      so the luminance gap has to come from below it, not above. */
