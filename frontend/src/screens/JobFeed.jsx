@@ -10,7 +10,7 @@ import { LINK_KINDS, closedTag, linkKindParam, openLink } from '../linkKinds'
 import { isShortcut, track } from '../telemetry'
 import { Button, Card, Check as UICheck, CheckGlyph, CopyGlyph, CrossGlyph, Dot, FooterRow, GlyphBadge, HeaderRow, Heading, Helper, IconButton, Input, kb, Label, Link, Menu, MenuItem, Meter, ModalPanel, NavLink, PageTitle, Pill, Row, Rule, ScoreRing, SearchInput, SectionHead, Segmented, Spinner, TableHead, TableRow, ZOOM_MAX, ZOOM_MIN, ZoomFloater } from '../ui'
 import { ANALYZE, NO_BASES_HINT, SCORE_RESUME, TAILOR, activityText, noScoreSource,feedActivity, flightDetail, flightTypes, ghostTabs, tabBusy, tabBusyHint, tailorMarkTitle } from './feedActivity'
-import { PICK_KEY, clickMods, clickSelection } from './rowSelect'
+import { PICK_KEY, clickMods, clickSelection, pinnedOutside } from './rowSelect'
 import { useApifyBoards } from '../apifyBoards'
 import { srcLabel } from '../sourceLabels'
 import { modeBadge } from '../searchModes'
@@ -506,7 +506,11 @@ export default function V2JobFeed() {
   }, [focusJob])
   useEffect(() => {
     if (loading) return
-    if (jobs.length === 0) { setDetail(null); return }
+    if (jobs.length === 0) {
+      if (pinnedRef.current) setSel(-1)   // a ?job= link keeps its panel when the filters match nothing
+      else setDetail(null)
+      return
+    }
     // keep the current/deep-linked detail if it's still in the list (align focus);
     // otherwise focus the top of the (re)loaded list
     const curId = detailRef.current?.id
@@ -1332,6 +1336,29 @@ export default function V2JobFeed() {
           )}
 
           <div ref={listRef} onScroll={onListScroll} className="v2-scroll" style={{ flex: 1, overflow: 'auto', padding: '0 8px 12px', display: 'flex', flexDirection: 'column', userSelect: 'none', WebkitUserSelect: 'none' }}>
+            {(() => {
+              // A ?job= link whose job the filters hide sits above the list, so the panel's job has a row.
+              const p = pinnedOutside(detail, jobs, sel)
+              if (!p) return null
+              return (
+                <Row divider selected style={{ flex: '0 0 auto', height: 'auto', alignItems: 'stretch', padding: '10px 12px', backgroundColor: 'var(--row-selected)' }}>
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <Label title={t`This job was opened from a link. Your filters hide it from the list.`}><Trans>Outside your filters</Trans></Label>
+                    <Heading strong size={16} className="v2-rowink" title={p.title} style={{ lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title}</Heading>
+                    <div className="v2-rowink" style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, lineHeight: 1.2, fontWeight: 450, color: 'var(--text-2)', minWidth: 0 }}>
+                      <span title={p.company} style={{ flex: '0 0 auto', minWidth: 0, maxWidth: 230, fontWeight: 500, color: 'var(--ink-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.company}</span>
+                      {p.location && <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>|</span>}
+                      {p.location && <span title={p.location} style={{ flex: '1 1 0%', minWidth: 40, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.location}</span>}
+                    </div>
+                    <div className="v2-rowink" style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 11, lineHeight: '13px', fontWeight: 450, color: 'var(--text-2)', minWidth: 0, minHeight: 13, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                      {searchesById?.[p.search_id] && <SearchTag search={searchesById[p.search_id]} style={{ flex: '0 1 auto' }} />}
+                      {searchesById?.[p.search_id] && p.source && <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>·</span>}
+                      {p.source && <span style={{ flex: '0 0 auto' }}>{srcLabel(p.source, apifyBoards)}</span>}
+                    </div>
+                  </div>
+                </Row>
+              )
+            })()}
             {/* no "Loading…" on the FIRST paint — the list keeps its box and fills in once; a later reload
                 (a filter change) is an explicit action and keeps its line. */}
             {loading ? (firstLoaded ? <div style={{ padding: 40, textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}><Trans>Loading…</Trans></div> : null)

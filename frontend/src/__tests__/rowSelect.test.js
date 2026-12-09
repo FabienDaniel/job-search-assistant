@@ -4,7 +4,7 @@
 // not in it), and a refresh may drop ids that are gone but must never widen the
 // selection or churn the Set identity for nothing.
 import { describe, it, expect } from 'vitest'
-import { PICK_KEY, clickMods, clickSelection, pruneSelection } from '../screens/rowSelect'
+import { PICK_KEY, clickMods, clickSelection, pinnedOutside, pruneSelection } from '../screens/rowSelect'
 
 const ids = ['a', 'b', 'c', 'd', 'e']
 const click = (over = {}) => clickSelection({ checked: new Set(), ids, anchor: null, pick: false, range: false, ...over })
@@ -115,5 +115,23 @@ describe('the open row joins a first modified click', () => {
   it('an existing selection is left alone', () => {
     const r = clickSelection({ checked: new Set(['d']), ids, index: 2, anchor: 3, pick: true, range: false, focused: 0 })
     expect([...r.checked].sort()).toEqual(['c', 'd'])
+  })
+})
+
+describe('pinnedOutside', () => {
+  const rows = [{ id: 'a' }, { id: 'b' }]
+  const linked = { id: 'z', title: 'Linked' }
+
+  it('returns the linked job when the filters hide it', () => {
+    expect(pinnedOutside(linked, rows, -1)).toBe(linked)
+  })
+  it('is null once the job is in the list', () => {
+    expect(pinnedOutside({ id: 'b' }, rows, -1)).toBeNull()
+  })
+  it('is null after a row was picked', () => {
+    expect(pinnedOutside(linked, rows, 0)).toBeNull()
+  })
+  it('is null with no job open', () => {
+    expect(pinnedOutside(null, rows, -1)).toBeNull()
   })
 })

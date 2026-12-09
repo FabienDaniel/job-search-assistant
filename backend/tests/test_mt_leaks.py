@@ -90,6 +90,7 @@ PARAM_MODELS = {
     "link_id": "tracer_link",
     "tracer_link_id": "tracer_link",
     "persona_id": "persona",
+    "log_id": "activity",
 }
 PLURAL_PARAMS = {
     "job_ids": "job",
@@ -353,7 +354,10 @@ def _seed(db, account_id, ids, text, token, persona_id):
                     type="scrape",
                     message=text,
                     company=co_name,
-                    details={"note": text},
+                    details={
+                        "note": text,
+                        "jobs": [{"id": str(ids["job"]), "outcome": "new"}],
+                    },
                 ),
                 m.LlmCallLog(
                     id=ids["llm"],

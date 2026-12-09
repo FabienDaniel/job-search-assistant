@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from sqlalchemy.exc import IntegrityError
 
 from backend.accounts.settings import get_setting
+from backend.activity import job_refs
 from backend.models.db import Job, Search, SessionLocal, get_existing_external_ids
 from backend.scraper.ingest.dedup import make_content_hash, make_external_id
 from backend.scraper.postings.posting_links import counts_as_new
@@ -128,6 +129,8 @@ async def run(search: Search) -> dict:
         # Save to DB
         db = SessionLocal()
         new_jobs = 0
+        outcomes = {"new": [], "known": []}
+        refs = []
         try:
             existing_ids = get_existing_external_ids(db)
             # Load existing LinkedIn job IDs to skip jobs already imported via extension
@@ -167,11 +170,13 @@ async def run(search: Search) -> dict:
 
                 ext_id = make_external_id(j["company"], j["title"], job_url)
                 if ext_id in existing_ids:
+                    outcomes["known"].append(ext_id)
                     continue
                 # Also check LinkedIn URL to avoid duplicates across URL formats
                 if job_url != linkedin_url:
                     alt_id = make_external_id(j["company"], j["title"], linkedin_url)
                     if alt_id in existing_ids:
+                        outcomes["known"].append(alt_id)
                         continue
 
                 content_hash = make_content_hash(j["company"], j["title"])
@@ -234,6 +239,7 @@ async def run(search: Search) -> dict:
                         db.flush()
                     new_jobs += counts_as_new(job)
                     existing_ids.add(ext_id)
+                    outcomes["new"].append(ext_id)
                 except IntegrityError:
                     logger.debug(
                         f"Duplicate external_id for '{j['title']}' at {j.get('company')}, skipping"
@@ -251,6 +257,7 @@ async def run(search: Search) -> dict:
                 search_obj.last_run_at = datetime.now(timezone.utc)
 
             db.commit()
+            refs = job_refs(db, outcomes)
         finally:
             db.close()
 
@@ -263,6 +270,7 @@ async def run(search: Search) -> dict:
         log_activity(
             "scrape",
             f"LinkedIn personal '{search.name}': {new_jobs} new / {jobs_found} found in {duration:.1f}s",
+            details={"jobs": refs} if refs else None,
         )
 
         return {

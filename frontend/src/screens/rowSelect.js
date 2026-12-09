@@ -78,3 +78,13 @@ export function pruneSelection(checked, ids) {
   const next = new Set([...cur].filter((id) => live.has(id)))
   return next.size === cur.size ? cur : next
 }
+
+/**
+ * The job a `?job=` link opened when the list's filters hide it, else null. The Feed
+ * then shows it as a pinned row above the list. `sel` is -1 only while such a link
+ * owns the panel: picking any row gives it an index and releases the pin.
+ */
+export function pinnedOutside(detail, jobs, sel) {
+  if (sel !== -1 || !detail) return null
+  return jobs.some((j) => j.id === detail.id) ? null : detail
+}

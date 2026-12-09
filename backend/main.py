@@ -2109,10 +2109,55 @@ def get_activity_log(
                 "type": log.type,
                 "message": log.message,
                 "company": log.company,
-                "details": log.details,
+                # A company scrape can list hundreds of jobs. The ids load on demand.
+                "details": {k: v for k, v in log.details.items() if k != "jobs"}
+                if isinstance(log.details, dict)
+                else log.details,
+                "job_count": len(log.details.get("jobs") or [])
+                if isinstance(log.details, dict)
+                else 0,
                 "created_at": log.created_at.isoformat() if log.created_at else None,
             }
             for log in logs
+        ]
+    finally:
+        db.close()
+
+
+@app.get(
+    "/api/activity-log/{log_id}/jobs",
+    tags=["scheduler"],
+    summary="Jobs a scrape found",
+)
+def get_activity_log_jobs(log_id: str):
+    """The jobs an activity entry lists, in run order, each with its outcome: `new`, `known` (already stored) or `filtered` (stored as ignored). Jobs deleted since the run are left out."""
+    from backend.accounts.owned import get_owned_or_404, parse_uuid
+    from backend.models.db import ActivityLog, Job
+
+    db = SessionLocal()
+    try:
+        log = get_owned_or_404(db, ActivityLog, log_id, "Activity entry not found")
+        refs = (log.details or {}).get("jobs") or []
+        ids = [u for u in (parse_uuid(r["id"]) for r in refs) if u]
+        rows = (
+            {
+                str(j.id): j
+                for j in db.query(Job.id, Job.title, Job.company).filter(
+                    Job.id.in_(ids)
+                )
+            }
+            if ids
+            else {}
+        )
+        return [
+            {
+                "id": r["id"],
+                "title": rows[r["id"]].title,
+                "company": rows[r["id"]].company,
+                "outcome": r["outcome"],
+            }
+            for r in refs
+            if r["id"] in rows
         ]
     finally:
         db.close()

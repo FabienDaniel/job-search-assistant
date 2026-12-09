@@ -288,6 +288,11 @@ msgstr "{0, plural, one {# résultat : CV de base, copies et archives} other {#
 msgid "{0, plural, one {# paragraph} other {# paragraphs}}"
 msgstr "{0, plural, one {# paragraphe} other {# paragraphes}}"
 
+#. placeholder {0}: a.job_count
+#: src/screens/Stats.jsx
+msgid "{0, plural, one {# posting} other {# postings}}"
+msgstr "{0, plural, one {# offre} other {# offres}}"
+
 #. placeholder {0}: b.copy_count
 #. placeholder {0}: persona.copy_count
 #: src/screens/Resumes.jsx
@@ -1587,6 +1592,10 @@ msgstr "Déjà dans le document et dans le PDF"
 msgid "Already in the Job Feed — opened it."
 msgstr "Déjà dans le fil d’offres : ouverte."
 
+#: src/screens/Stats.jsx
+msgid "Already known"
+msgstr "Déjà connue"
+
 #: src/screens/Applications.jsx
 msgid "Already logged — opened the existing application."
 msgstr "Déjà enregistrée : candidature existante ouverte."
@@ -2777,6 +2786,10 @@ msgstr "Impossible de charger le journal d’activité"
 #: src/screens/Settings.jsx
 msgid "Could not load the cover-letter templates — the default-template picker is empty"
 msgstr "Impossible de charger les modèles de lettre : le sélecteur de modèle par défaut est vide"
+
+#: src/screens/Stats.jsx
+msgid "Could not load the jobs of this run"
+msgstr "Impossible de charger les offres de cette exécution"
 
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/ResumeEditor.jsx
@@ -3996,6 +4009,10 @@ msgstr "Filtrer le journal d’activité par type"
 msgid "Filtered ({0})"
 msgstr "Filtrés ({0})"
 
+#: src/screens/Stats.jsx
+msgid "Filtered out"
+msgstr "Filtrée"
+
 #: src/Shell.jsx
 msgid "Find"
 msgstr "Trouver"
@@ -4341,6 +4358,10 @@ msgstr "Masquer les correspondances"
 #: src/screens/Settings.jsx
 msgid "Hide the dashboard API key"
 msgstr "Masquer la clé API du tableau de bord"
+
+#: src/screens/Stats.jsx
+msgid "Hide the jobs this run found"
+msgstr "Masquer les offres trouvées par cette exécution"
 
 #: src/TelemetryChoice.jsx
 msgid "Hide what is sent"
@@ -5059,6 +5080,10 @@ msgstr "Chargement de {0}…"
 msgid "Loading dashboard…"
 msgstr "Chargement du tableau de bord…"
 
+#: src/screens/Stats.jsx
+msgid "Loading jobs…"
+msgstr "Chargement des offres…"
+
 #: src/screens/Settings.jsx
 msgid "Loading live models…"
 msgstr "Chargement des modèles disponibles…"
@@ -5434,6 +5459,7 @@ msgstr "Jamais envoyé"
 
 #: src/screens/Applications.jsx
 #: src/screens/JobFeed.jsx
+#: src/screens/Stats.jsx
 msgid "New"
 msgstr "Nouvelle"
 
@@ -6188,6 +6214,10 @@ msgid "Open the tailored résumé"
 msgstr "Ouvrir le CV adapté"
 
 #: src/screens/Stats.jsx
+msgid "Open this job in the Job Feed"
+msgstr "Ouvrir cette offre dans le fil d’offres"
+
+#: src/screens/Stats.jsx
 msgid "OpenAI and Claude pricing info comes from a fixed table, OpenRouter from its catalog (updated every 12 h), Claude Code, Codex CLI, and Ollama counted as $0. Each call is priced when it is logged."
 msgstr "Les tarifs d’OpenAI et Claude proviennent d’une table fixe, ceux d’OpenRouter de son catalogue (mis à jour toutes les 12 h) ; Claude Code, Codex CLI et Ollama comptent pour 0 $. Chaque appel est tarifé au moment de son enregistrement."
 
@@ -6245,6 +6275,10 @@ msgstr "Autres comptes : {0}. Ajouter ou retirer des personnes relève de {1} 
 #: src/screens/Searches.jsx
 msgid "Out"
 msgstr "Rejetée"
+
+#: src/screens/JobFeed.jsx
+msgid "Outside your filters"
+msgstr "Hors de vos filtres"
 
 #: src/screens/Settings.jsx
 msgid "Override"
@@ -8161,6 +8195,10 @@ msgstr "Afficher les correspondances"
 msgid "Show the dashboard API key"
 msgstr "Afficher la clé API du tableau de bord"
 
+#: src/screens/Stats.jsx
+msgid "Show the jobs this run found"
+msgstr "Afficher les offres trouvées par cette exécution"
+
 #: src/screens/JobFeed.jsx
 msgid "Showing only jobs from this saved search — click to clear"
 msgstr "Affichage des offres de cette recherche enregistrée uniquement : cliquez pour effacer"
@@ -8965,6 +9003,10 @@ msgstr "Thème"
 msgid "These changes were applied automatically. Decline any you don't want to restore the base text."
 msgstr "Ces modifications ont été appliquées automatiquement. Refusez celles dont vous ne voulez pas pour restaurer le texte de base."
 
+#: src/screens/Stats.jsx
+msgid "These jobs have been deleted since."
+msgstr "Ces offres ont été supprimées depuis."
+
 #: src/serverText.js
 msgid "These settings are managed by the account owner: {rest}"
 msgstr "Ces paramètres sont gérés par le propriétaire du compte : {rest}"
@@ -9012,6 +9054,10 @@ msgstr "Cette installation a déjà 5 comptes : retirez-en un d’abord."
 #: src/screens/ResumeEditor.jsx
 msgid "this job"
 msgstr "cette offre"
+
+#: src/screens/JobFeed.jsx
+msgid "This job was opened from a link. Your filters hide it from the list."
+msgstr "Cette offre a été ouverte depuis un lien. Vos filtres la masquent dans la liste."
 
 #: src/screens/CoverLetterEditor.jsx
 msgid "This letter no longer exists."

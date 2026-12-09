@@ -3,7 +3,7 @@ import { t, plural } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { intlLocale } from '../i18n'
 import { serverText } from '../serverText'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ResponsiveContainer, Sankey, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
 import api from '../api'
 import { useToasts, ToastStack } from '../Toast'
@@ -32,6 +32,12 @@ const BUCKET_COLOR = {
 const TYPE_CLASS = {
   scrape: 'sm-keyword', h1b: 'sm-lipersonal', cv_score: 'sm-levels',
   email: 'sm-freehire', telegram: 'sm-jobright',
+}
+// What a scrape did with each job it found, shown on the unrolled activity entry.
+const OUTCOME = {
+  new: [t`New`, 'var(--accent-soft)', 'var(--accent)'],
+  known: [t`Already known`, 'var(--hover-soft)', 'var(--text-2)'],
+  filtered: [t`Filtered out`, 'var(--hover-soft)', 'var(--muted)'],
 }
 const TYPE_OPTS = [['', t`All types`], ['scrape', t`Scrape`], ['h1b', 'H-1B'], ['cv_score', t`Résumé score`], ['email', t`Email`], ['telegram', 'Telegram']]
 
@@ -155,6 +161,10 @@ export default function Stats() {
   const runsPaged = useRef(false)   // Load more was used, so the poll must not shrink the list back
   const runsCardRef = useRef(null)  // the rail links here as /stats#runs
   const { hash } = useLocation()
+  const navigate = useNavigate()
+  // activity entry id -> its jobs once fetched, 'loading' while in flight
+  const [actJobs, setActJobs] = useState({})
+  const [actOpen, setActOpen] = useState({})
   // Schedules columns are fixed-width with no scroller, so below ~1100px Run now spilled
   // past the border. Measure the card and drop columns right-to-left as it narrows.
   const schedRef = useRef(null)
@@ -288,6 +298,19 @@ export default function Stats() {
       console.error('more runs', e)
       pushToast({ kind: 'error', msg: t`Could not load more runs` + errSuffix(e) })
     } finally { setMoreBusy(false) }
+  }
+  const toggleActJobs = (id) => {
+    setActOpen((o) => ({ ...o, [id]: !o[id] }))
+    if (actJobs[id]) return
+    setActJobs((m) => ({ ...m, [id]: 'loading' }))
+    api.get(`/activity-log/${id}/jobs`)
+      .then(({ data }) => setActJobs((m) => ({ ...m, [id]: data || [] })))
+      .catch((e) => {
+        console.error('activity jobs', e)
+        setActJobs((m) => { const n = { ...m }; delete n[id]; return n })
+        setActOpen((o) => ({ ...o, [id]: false }))
+        pushToast({ kind: 'error', msg: t`Could not load the jobs of this run` + errSuffix(e) })
+      })
   }
   const moreActivity = async () => {
     if (moreBusy) return
@@ -749,16 +772,46 @@ export default function Stats() {
                 <span style={{ flex: '0 0 118px' }}><Trans>Time</Trans></span><span style={{ flex: '0 0 110px' }}><Trans>Type</Trans></span>
                 <span style={{ flex: 1 }}><Trans>Message</Trans></span><span style={{ flex: '0 0 130px' }}><Trans>Company</Trans></span>
               </TableHead>
-              {activity.map((a) => (
-                <TableRow key={a.id} size="sm">
-                  <Mono line={16} tone="muted" style={{ flex: '0 0 118px' }}>{when(a.created_at)}</Mono>
-                  <span style={{ flex: '0 0 110px', display: 'flex' }}>
-                    <span className={TYPE_CLASS[a.type] || 'sm-extension'} style={BADGE}>{String(a.type || '').replace('_', ' ')}</span>
-                  </span>
-                  <span title={a.message} style={{ flex: 1, minWidth: 0, color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingRight: 10 }}>{a.message}</span>
-                  <Helper style={{ flex: '0 0 130px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.company || '—'}</Helper>
-                </TableRow>
-              ))}
+              {activity.map((a) => {
+                const open = !!actOpen[a.id]
+                const list = actJobs[a.id]
+                return (
+                  <React.Fragment key={a.id}>
+                    <TableRow size="sm" onClick={a.job_count ? () => toggleActJobs(a.id) : undefined} aria-expanded={a.job_count ? open : undefined}
+                      title={a.job_count ? (open ? t`Hide the jobs this run found` : t`Show the jobs this run found`) : undefined}>
+                      <Mono line={16} tone="muted" style={{ flex: '0 0 118px' }}>{when(a.created_at)}</Mono>
+                      <span style={{ flex: '0 0 110px', display: 'flex' }}>
+                        <span className={TYPE_CLASS[a.type] || 'sm-extension'} style={BADGE}>{String(a.type || '').replace('_', ' ')}</span>
+                      </span>
+                      <span title={a.message} style={{ flex: 1, minWidth: 0, color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingRight: 10 }}>
+                        {/* ui: keep — a 9px disclosure glyph, the same size as the Type pill's ▾ */}
+                        {!!a.job_count && <span style={{ display: 'inline-block', width: 14, fontSize: 9, color: 'var(--muted)' }}>{open ? '▾' : '▸'}</span>}
+                        {a.message}
+                      </span>
+                      <Helper style={{ flex: '0 0 130px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.company || (a.job_count ? plural(a.job_count, { one: '# posting', other: '# postings' }) : '—')}</Helper>
+                    </TableRow>
+                    {open && list === 'loading' && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 20px 6px 248px' }}><Spinner size={9} color="currentColor" /><Helper><Trans>Loading jobs…</Trans></Helper></div>
+                    )}
+                    {open && Array.isArray(list) && !list.length && (
+                      <Helper style={{ display: 'block', padding: '6px 20px 6px 248px' }}><Trans>These jobs have been deleted since.</Trans></Helper>
+                    )}
+                    {open && Array.isArray(list) && list.map((j) => {
+                      const [label, bg, fg] = OUTCOME[j.outcome] || OUTCOME.known
+                      return (
+                        <TableRow key={j.id} size="sm" height={28} pad="0 20px 0 248px" onClick={() => navigate(`/feed?job=${j.id}`)}
+                          title={t`Open this job in the Job Feed`} style={{ gap: 10, background: 'var(--hover-soft)' }}>
+                          <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <span style={{ color: 'var(--text)', fontWeight: 'var(--weight-medium)' }}>{j.title}</span>
+                            <span style={{ color: 'var(--muted)' }}>{j.company ? ` · ${j.company}` : ''}</span>
+                          </span>
+                          <span style={{ flex: '0 0 auto', display: 'flex' }}><Pill bg={bg} fg={fg}>{label}</Pill></span>
+                        </TableRow>
+                      )
+                    })}
+                  </React.Fragment>
+                )
+              })}
               {/* An empty log and an over-tight filter are different problems */}
               {!activity.length && <Helper style={{ padding: '16px 20px' }}>{actType || actQuery.trim() ? t`No activity matches these filters.` : t`No activity recorded yet.`}</Helper>}
               {actMore && <LoadMore onClick={moreActivity} busy={moreBusy} />}

@@ -5,6 +5,7 @@ import logging
 import time
 from datetime import datetime, timezone
 
+from backend.activity import job_refs
 from backend.models.db import (
     Company,
     Job,
@@ -215,6 +216,8 @@ async def scrape_single_career_page(
 
         db = SessionLocal()
         new_jobs = 0
+        outcomes = {"new": [], "known": [], "filtered": []}
+        refs = []
         try:
             existing_ids = (
                 known_external_ids
@@ -235,6 +238,7 @@ async def scrape_single_career_page(
                 content_hash = make_content_hash(company.name, j["title"])
                 if ext_id in existing_ids:
                     known_here[ext_id] = j
+                    outcomes["known"].append(ext_id)
                     continue
                 j["_ext_id"] = ext_id
                 j["_content_hash"] = content_hash
@@ -327,6 +331,9 @@ async def scrape_single_career_page(
                 if _store(
                     db, job, ext_id, existing_ids, {**j, "company": company.name}
                 ):
+                    outcomes["new" if job.status == "new" else "filtered"].append(
+                        ext_id
+                    )
                     if job.status == "new":
                         new_jobs += counts_as_new(job)
 
@@ -347,7 +354,10 @@ async def scrape_single_career_page(
                     saved=False,
                     location=j.get("location") or None,
                 )
-                _store(db, job, ext_id, existing_ids, {**j, "company": company.name})
+                if _store(
+                    db, job, ext_id, existing_ids, {**j, "company": company.name}
+                ):
+                    outcomes["filtered"].append(ext_id)
 
             refreshed = _refresh_known_jobs(db, known_here) if known_here else 0
 
@@ -385,6 +395,7 @@ async def scrape_single_career_page(
                 )
 
             db.commit()
+            refs = job_refs(db, outcomes)
             if refreshed:
                 logger.info(
                     f"{company_name}: location/arrangement filled on {refreshed} existing job(s)"
@@ -401,6 +412,7 @@ async def scrape_single_career_page(
             "scrape",
             f"{company_name} ({ats_label}): {new_jobs} new / {len(unique_jobs)} found in {duration:.1f}s",
             company=company_name,
+            details={"jobs": refs} if refs else None,
         )
 
         return {
