@@ -288,6 +288,11 @@ msgstr "{0, plural, one {# match — bases, copies, and archived} other {# match
 msgid "{0, plural, one {# paragraph} other {# paragraphs}}"
 msgstr "{0, plural, one {# paragraph} other {# paragraphs}}"
 
+#. placeholder {0}: a.job_count
+#: src/screens/Stats.jsx
+msgid "{0, plural, one {# posting} other {# postings}}"
+msgstr "{0, plural, one {# posting} other {# postings}}"
+
 #. placeholder {0}: b.copy_count
 #. placeholder {0}: persona.copy_count
 #: src/screens/Resumes.jsx
@@ -1587,6 +1592,10 @@ msgstr "Already in the document and in the PDF"
 msgid "Already in the Job Feed — opened it."
 msgstr "Already in the Job Feed — opened it."
 
+#: src/screens/Stats.jsx
+msgid "Already known"
+msgstr "Already known"
+
 #: src/screens/Applications.jsx
 msgid "Already logged — opened the existing application."
 msgstr "Already logged — opened the existing application."
@@ -2777,6 +2786,10 @@ msgstr "Could not load the activity log"
 #: src/screens/Settings.jsx
 msgid "Could not load the cover-letter templates — the default-template picker is empty"
 msgstr "Could not load the cover-letter templates — the default-template picker is empty"
+
+#: src/screens/Stats.jsx
+msgid "Could not load the jobs of this run"
+msgstr "Could not load the jobs of this run"
 
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/ResumeEditor.jsx
@@ -3996,6 +4009,10 @@ msgstr "Filter the activity log by type"
 msgid "Filtered ({0})"
 msgstr "Filtered ({0})"
 
+#: src/screens/Stats.jsx
+msgid "Filtered out"
+msgstr "Filtered out"
+
 #: src/Shell.jsx
 msgid "Find"
 msgstr "Find"
@@ -4341,6 +4358,10 @@ msgstr "Hide matched"
 #: src/screens/Settings.jsx
 msgid "Hide the dashboard API key"
 msgstr "Hide the dashboard API key"
+
+#: src/screens/Stats.jsx
+msgid "Hide the jobs this run found"
+msgstr "Hide the jobs this run found"
 
 #: src/TelemetryChoice.jsx
 msgid "Hide what is sent"
@@ -5059,6 +5080,10 @@ msgstr "Loading {0} …"
 msgid "Loading dashboard…"
 msgstr "Loading dashboard…"
 
+#: src/screens/Stats.jsx
+msgid "Loading jobs…"
+msgstr "Loading jobs…"
+
 #: src/screens/Settings.jsx
 msgid "Loading live models…"
 msgstr "Loading live models…"
@@ -5434,6 +5459,7 @@ msgstr "Never sent"
 
 #: src/screens/Applications.jsx
 #: src/screens/JobFeed.jsx
+#: src/screens/Stats.jsx
 msgid "New"
 msgstr "New"
 
@@ -6186,6 +6212,10 @@ msgstr "Open the source résumé"
 #: src/screens/Applications.jsx
 msgid "Open the tailored résumé"
 msgstr "Open the tailored résumé"
+
+#: src/screens/Stats.jsx
+msgid "Open this job in the Job Feed"
+msgstr "Open this job in the Job Feed"
 
 #: src/screens/Stats.jsx
 msgid "OpenAI and Claude pricing info comes from a fixed table, OpenRouter from its catalog (updated every 12 h), Claude Code, Codex CLI, and Ollama counted as $0. Each call is priced when it is logged."
@@ -8161,6 +8191,10 @@ msgstr "Show matched"
 msgid "Show the dashboard API key"
 msgstr "Show the dashboard API key"
 
+#: src/screens/Stats.jsx
+msgid "Show the jobs this run found"
+msgstr "Show the jobs this run found"
+
 #: src/screens/JobFeed.jsx
 msgid "Showing only jobs from this saved search — click to clear"
 msgstr "Showing only jobs from this saved search — click to clear"
@@ -8964,6 +8998,10 @@ msgstr "Theme"
 #: src/screens/ResumeEditor.jsx
 msgid "These changes were applied automatically. Decline any you don't want to restore the base text."
 msgstr "These changes were applied automatically. Decline any you don't want to restore the base text."
+
+#: src/screens/Stats.jsx
+msgid "These jobs have been deleted since."
+msgstr "These jobs have been deleted since."
 
 #: src/serverText.js
 msgid "These settings are managed by the account owner: {rest}"
