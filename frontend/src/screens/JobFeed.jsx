@@ -13,6 +13,7 @@ import { ANALYZE, NO_BASES_HINT, SCORE_RESUME, TAILOR, activityText, noScoreSour
 import { PICK_KEY, clickMods, clickSelection, pinnedOutside } from './rowSelect'
 import { useApifyBoards } from '../apifyBoards'
 import { srcLabel } from '../sourceLabels'
+import { dayMonth } from '../time'
 import { modeBadge } from '../searchModes'
 import { DEFAULT_READER_SOURCES, defaultPostingView, parseReaderSources } from '../postingView'
 
@@ -1449,11 +1450,13 @@ export default function V2JobFeed() {
                           {j.location && <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>|</span>}
                           {j.location && <span title={j.location} style={{ flex: '1 1 0%', minWidth: 40, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{j.location}</span>}
                         </div>
-                        {/* where the job came from: the search's Mode badge and name, then the source board. One line, never wrapped. */}
+                        {/* where the job came from: the search's Mode badge and name, the source board, then the date it was found. One line, never wrapped. The date stays whole. */}
                         <div className="v2-rowink" style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 11, lineHeight: '13px', fontWeight: 450, color: 'var(--text-2)', minWidth: 0, minHeight: 13, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden' }}>
                           {searchesById?.[j.search_id] && <SearchTag search={searchesById[j.search_id]} style={{ flex: '0 1 auto' }} />}
                           {searchesById?.[j.search_id] && j.source && <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>·</span>}
                           {j.source && <span style={{ flex: '0 0 auto' }}>{srcLabel(j.source, apifyBoards)}</span>}
+                          {(searchesById?.[j.search_id] || j.source) && j.discovered_at && <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>·</span>}
+                          {j.discovered_at && <span title={timeAgo(j.discovered_at)} style={{ flex: '0 0 auto', color: 'var(--date-ink)' }}>{dayMonth(j.discovered_at)}</span>}
                         </div>
                       </div>
                     </div>

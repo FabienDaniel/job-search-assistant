@@ -10,7 +10,7 @@
 // viewer's zone), so its expectations are only stable with the process pinned to
 // UTC. vitest.config.js sets process.env.TZ and fe-test.sh passes -e TZ=UTC.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { ago, agoShort, whenShort, describeCron, CRON_PRESETS } from '../time'
+import { ago, agoShort, dayMonth, whenShort, describeCron, CRON_PRESETS } from '../time'
 
 const FROM = new Date('2026-09-05T12:00:00Z')   // Fri 12:00 UTC, pinned
 
@@ -261,5 +261,21 @@ describe('CRON_PRESETS', () => {
     expect(say('0 9 * * mon-fri')).toBe('weekdays at 09:00')        // Weekdays 09:00
     expect(say('0 8 * * mon')).toBe('every Monday at 08:00')        // Weekly Monday 08:00
     expect(say('0 8 1 * *')).toBe('monthly on the 1st at 08:00')    // Monthly 1st 08:00
+  })
+})
+
+describe('dayMonth', () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(FROM) })
+  afterEach(() => { vi.useRealTimers() })
+  it('shows day and month in the current year', () => {
+    expect(dayMonth('2026-12-08T10:00:00Z')).toBe('8 Dec')
+  })
+  it('adds the year outside the current year', () => {
+    expect(dayMonth('2025-09-05T10:00:00Z')).toBe('5 Sep 2025')
+  })
+  it('is empty for a missing or invalid date', () => {
+    expect(dayMonth(null)).toBe('')
+    expect(dayMonth('')).toBe('')
+    expect(dayMonth('nope')).toBe('')
   })
 })
