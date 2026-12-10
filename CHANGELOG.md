@@ -34,6 +34,7 @@ Releases are named major.minor ("3.2"), with a patch number when needed ("3.2.1"
 
 ### Changed
 
+- **Click the job title to fold the detail header:** in the Job Feed detail, clicking the job title now folds the header and the score band away, as the bar above them does, leaving more room for the posting. The bar brings them back. The small arrow beside the title still switches between the full and compact header. Clicking a link next to the title or selecting the title's text no longer changes the header.
 - **Sort control above the job list:** in the Job Feed, Sort moved from the far right of the filter bar to the top of the job list, next to the select-all box. The "shown · matching" count and the Shift/Ctrl selection hint are gone from there. The header still gives the filtered total, and the ? popover still lists the shortcuts.
 - **Job Feed counts stay current:** after every finished scrape, the Jobs badge in the side bar and the Job Feed header update on their own within about 30 seconds, without a reload. The jobs already listed stay in place. The header's first count now reads "filtered offers" ("postes filtrés"), since it counts the jobs matching the active filters, not open postings.
 - **Date on each Job Feed row:** the third line of a job row ends with the date the job was found, in orange, after the source board ("8 Dec", with the year when it is not the current one). Hover it to see its age.
