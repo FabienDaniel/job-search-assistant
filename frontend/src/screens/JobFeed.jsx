@@ -451,6 +451,23 @@ export default function V2JobFeed() {
   // append next page (infinite scroll + refill after triage drains the list)
   const offsetRef = useRef(offset); useEffect(() => { offsetRef.current = offset }, [offset])
   const hasMoreRef = useRef(hasMore); useEffect(() => { hasMoreRef.current = hasMore }, [hasMore])
+  // After a scrape (Shell's watcher), restate the counters and the filtered total but leave
+  // the rows alone, so nothing moves under the reader. New rows arrive with the next scroll.
+  useEffect(() => {
+    const onScrape = () => {
+      const gen = loadGenRef.current
+      reloadFacets()
+      api.get('/jobs/feed-stats').then(({ data }) => setStats(data)).catch(() => { /* silent: the header counters; the next scrape or action re-fetches them */ })
+      api.get('/jobs', { params: { ...buildParams(0), limit: 0 } }).then(({ data }) => {
+        if (gen !== loadGenRef.current) return
+        const grand = data.total || 0
+        setTotal(grand)
+        setHasMore(offsetRef.current < grand)
+      }).catch(() => { /* silent: the list keeps its last total */ })
+    }
+    window.addEventListener('jn:scrape-finished', onScrape)
+    return () => window.removeEventListener('jn:scrape-finished', onScrape)
+  }, [buildParams, reloadFacets])
   const loadMore = useCallback(async () => {
     if (loadingMoreRef.current || !hasMoreRef.current) return
     const gen = loadGenRef.current
