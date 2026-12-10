@@ -1536,7 +1536,9 @@ export default function V2JobFeed() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 3, marginLeft: -26 }}>
                   {/* ui: keep — bare 19x26 caret cell in the header gutter, no label, so no head row for SectionHead to draw */}
                   <div onClick={() => setHeadOpen((v) => !v)} className="v2-hover-accent" style={{ flex: '0 0 auto', width: 19, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: 'var(--muted)', cursor: 'pointer' }}>{headOpen ? '⌄' : '›'}</div>
-                  <div onClick={() => setHeadOpen((v) => !v)} style={{ flex: 1, minWidth: 190, display: 'flex', flexDirection: 'column', gap: 6, cursor: 'pointer' }}>
+                  {/* a click on the title block folds the whole top, like the grab-line. Links inside it, and a
+                      click that ends a text selection, are left alone. The caret beside it switches full/compact. */}
+                  <div title={anaHint} onClick={(e) => { if (e.target.closest('a, button, [role="link"], [role="button"]') || window.getSelection()?.toString()) return; toggleAna() }} style={{ flex: 1, minWidth: 190, display: 'flex', flexDirection: 'column', gap: 6, cursor: 'pointer' }}>
                     {headOpen && <Label style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                       {d.company && <><span style={{ maxWidth: 300, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.company}</span><span>·</span></>}<span>{srcLabel(d.source, apifyBoards)}</span><span>·</span><span>{timeAgo(d.discovered_at)}</span>
                     </Label>}
