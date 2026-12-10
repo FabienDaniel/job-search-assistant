@@ -491,6 +491,13 @@ msgstr "{0} does not allow its page to be shown inside another site. {1}"
 msgid "{0} failed ({1})"
 msgstr "{0} failed ({1})"
 
+#. placeholder {0}: head.total
+#. placeholder {1}: head.arrived
+#. placeholder {2}: head.unscored
+#: src/screens/JobFeed.jsx
+msgid "{0} filtered offers · {1} arrived today · {2} not yet scored"
+msgstr "{0} filtered offers · {1} arrived today · {2} not yet scored"
+
 #. placeholder {0}: found + rejected
 #. placeholder {1}: Math.max(0, found - kept - bodyExcluded)
 #: src/screens/Companies.jsx
@@ -545,13 +552,6 @@ msgstr "{0} of {1} shown"
 #: src/screens/Searches.jsx
 msgid "{0} on the last run"
 msgstr "{0} on the last run"
-
-#. placeholder {0}: head.total
-#. placeholder {1}: head.arrived
-#. placeholder {2}: head.unscored
-#: src/screens/JobFeed.jsx
-msgid "{0} open roles · {1} arrived today · {2} not yet scored"
-msgstr "{0} open roles · {1} arrived today · {2} not yet scored"
 
 #. placeholder {0}: c.open_jobs || 0
 #. placeholder {1}: c.name
