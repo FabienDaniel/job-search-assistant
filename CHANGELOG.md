@@ -34,6 +34,7 @@ Releases are named major.minor ("3.2"), with a patch number when needed ("3.2.1"
 
 ### Changed
 
+- **Sort control above the job list:** in the Job Feed, Sort moved from the far right of the filter bar to the top of the job list, next to the select-all box. The "shown · matching" count and the Shift/Ctrl selection hint are gone from there. The header still gives the filtered total, and the ? popover still lists the shortcuts.
 - **Job Feed counts stay current:** after every finished scrape, the Jobs badge in the side bar and the Job Feed header update on their own within about 30 seconds, without a reload. The jobs already listed stay in place. The header's first count now reads "filtered offers" ("postes filtrés"), since it counts the jobs matching the active filters, not open postings.
 - **Date on each Job Feed row:** the third line of a job row ends with the date the job was found, in orange, after the source board ("8 Dec", with the year when it is not the current one). Hover it to see its age.
 - **Test marks jobs whose text was not checked on more boards:** on Creative boards and Eluta searches, Test now flags a kept job whose job page it did not read ("body not checked"), as TrulyRemoteWork already did. Its body-exclusion check saw only the listing's short text.
