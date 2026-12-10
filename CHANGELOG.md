@@ -34,6 +34,7 @@ Releases are named major.minor ("3.2"), with a patch number when needed ("3.2.1"
 
 ### Changed
 
+- **Date on each Job Feed row:** the third line of a job row ends with the date the job was found, in orange, after the source board ("8 Dec", with the year when it is not the current one). Hover it to see its age.
 - **Test marks jobs whose text was not checked on more boards:** on Creative boards and Eluta searches, Test now flags a kept job whose job page it did not read ("body not checked"), as TrulyRemoteWork already did. Its body-exclusion check saw only the listing's short text.
 - **Run history counts for freehire, TrulyRemoteWork and CaribbeanJobs:** all three now show a per-board breakdown like the other boards. A TrulyRemoteWork or CaribbeanJobs job dropped after its page is read counts as filtered rather than found, and a freehire job without a link is no longer counted as found. A CaribbeanJobs error now starts with the board's name.
 - **Keyword (JobSpy) searches read each board on its own:** each board of a keyword search is now its own JobSpy call, and keeps at most Results wanted jobs. Test lists a board that answered with no jobs as 0 instead of leaving it out, and a body-excluded job shows the posting text the phrase was found in, as on the other boards.
