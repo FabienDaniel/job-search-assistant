@@ -1282,15 +1282,6 @@ export default function V2JobFeed() {
             {[['open', t`Open`], ['closed', t`Closed`]].map(([v, label]) => <Check key={v} on={filters.open_state.includes(v)} label={label} count={openCounts[v] ?? 0} onClick={() => togF('open_state', v)} />)}
           </Drop>
         )}
-        <div style={{ marginLeft: 'auto', flex: '0 0 auto' }}>
-          <Drop width={172} open={menu === 'sort'} onToggle={() => setMenu(menu === 'sort' ? null : 'sort')}
-            trigger={(toggle) => /* ui: keep — the Sort control is a text trigger (muted 12.5 + bold value + caret), not a Pill or a Link */ <div onClick={toggle} className="v2-hover-accent-text" style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, color: 'var(--muted)', cursor: 'pointer' }}><Trans>Sort</Trans><span style={{ color: 'var(--text-2)', fontWeight: 500 }}>{SORT_OPTS.find((o) => o[0] === sortBy)?.[1]}</span><span style={{ fontSize: 10 }}>▾</span></div>}>
-            {SORT_OPTS.map(([v, label]) => (
-              <MenuItem key={v} selected={sortBy === v} hint={sortBy === v ? '✓' : null}
-                onClick={() => { setSortBy(v); setMenu(null); setSel(0) }}>{label}</MenuItem>
-            ))}
-          </Drop>
-        </div>
       </HeaderRow>
 
       {/* body */}
@@ -1310,10 +1301,14 @@ export default function V2JobFeed() {
           <div style={{ position: 'relative', padding: '12px 14px 8px 24px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--muted)' }}>
             <UICheck checked={allChecked} indeterminate={someChecked && !allChecked} ariaLabel={t`Select all shown`} title={t`Select all shown`} style={{ flex: '0 0 auto' }}
               onChange={() => setChecked(allChecked ? new Set() : new Set(jobs.map((j) => j.id)))} />
-            {/* the count line keeps its box until the first page answers */}
-            <span style={{ flex: '0 0 auto', whiteSpace: 'nowrap' }}>{!firstLoaded ? NBSP : loadError ? DASH : t`${jobs.length} shown · ${total} matching`}</span>
+            <Drop width={172} open={menu === 'sort'} onToggle={() => setMenu(menu === 'sort' ? null : 'sort')}
+              trigger={(toggle) => /* ui: keep — the Sort control is a text trigger (muted 12.5 + bold value + caret), not a Pill or a Link */ <div onClick={toggle} className="v2-hover-accent-text" style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, color: 'var(--muted)', cursor: 'pointer' }}><Trans>Sort</Trans><span style={{ color: 'var(--text-2)', fontWeight: 500 }}>{SORT_OPTS.find((o) => o[0] === sortBy)?.[1]}</span><span style={{ fontSize: 10 }}>▾</span></div>}>
+              {SORT_OPTS.map(([v, label]) => (
+                <MenuItem key={v} selected={sortBy === v} hint={sortBy === v ? '✓' : null}
+                  onClick={() => { setSortBy(v); setMenu(null); setSel(0) }}>{label}</MenuItem>
+              ))}
+            </Drop>
             <div style={{ marginLeft: 'auto', flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '.02em' }}><Trans>⇧ range · {PICK_KEY} pick</Trans></span>
               {/* ui: keep — 10px glyph vs the box's 9.5; the paint is the primitive's outline tone (D-14) */}
               <GlyphBadge tone="outline" onClick={() => setShortcutsOpen((v) => !v)} title={t`Keyboard shortcuts`}
                 style={{ fontSize: 'var(--t-10)' }}>?</GlyphBadge>

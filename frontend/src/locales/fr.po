@@ -594,11 +594,6 @@ msgstr "{0} sélectionnés"
 msgid "{0} selected roles"
 msgstr "{0} postes sélectionnés"
 
-#. placeholder {0}: jobs.length
-#: src/screens/JobFeed.jsx
-msgid "{0} shown · {total} matching"
-msgstr "{0} affichées · {total} correspondantes"
-
 #. placeholder {0}: job.name
 #: src/screens/Stats.jsx
 msgid "{0} started."
@@ -1060,7 +1055,6 @@ msgid "↵ to add"
 msgstr "↵ pour ajouter"
 
 #: src/screens/Applications.jsx
-#: src/screens/JobFeed.jsx
 msgid "⇧ range · {PICK_KEY} pick"
 msgstr "⇧ plage · {PICK_KEY} sélection"
 
