@@ -1631,7 +1631,8 @@ export default function V2JobFeed() {
                       )}
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                  {/* ends under Adapter le CV: the margin skips the ⋯ button (36/30) and its 8px gap */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginRight: headOpen ? 44 : 38 }}>
                     {/* live activity on this job: a scoring run or a tailor */}
                     {(dAct.active || dAct.tailoring) && (
                       <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 7, color: dActInk }}>
@@ -1653,7 +1654,7 @@ export default function V2JobFeed() {
                       <ScoreRing busy size="sm" />
                     ) : (
                       <>
-                        <ScoreRing value={null} size="sm" label={t`No fit`} />
+                        <ScoreRing value={null} size="sm" label={<span style={{ fontSize: 'var(--t-14)', letterSpacing: 0 }}>?</span>} title={t`Not scored yet`} />
                         <Button variant="ai" size="xs" disabled={cannotScore} title={cannotScore ? NO_BASES_HINT : undefined} onClick={cannotScore ? undefined : () => openRescore(d)}><Trans>Score this role</Trans></Button>
                       </>
                     )}

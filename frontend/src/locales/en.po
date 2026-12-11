@@ -5595,7 +5595,6 @@ msgstr "no data yet"
 msgid "No description captured for this job"
 msgstr "No description captured for this job"
 
-#: src/screens/JobFeed.jsx
 #: src/ui.jsx
 msgid "No fit"
 msgstr "No fit"
@@ -5821,6 +5820,10 @@ msgstr "Not linked"
 #: src/screens/ResumeEditor.jsx
 msgid "not scored yet"
 msgstr "not scored yet"
+
+#: src/screens/JobFeed.jsx
+msgid "Not scored yet"
+msgstr "Not scored yet"
 
 #: src/screens/Companies.jsx
 msgid "not scraped yet"

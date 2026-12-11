@@ -5595,7 +5595,6 @@ msgstr "pas encore de données"
 msgid "No description captured for this job"
 msgstr "Aucune description enregistrée pour cette offre"
 
-#: src/screens/JobFeed.jsx
 #: src/ui.jsx
 msgid "No fit"
 msgstr "Pas d’adéquation"
@@ -5821,6 +5820,10 @@ msgstr "Non associé"
 #: src/screens/ResumeEditor.jsx
 msgid "not scored yet"
 msgstr "pas encore noté"
+
+#: src/screens/JobFeed.jsx
+msgid "Not scored yet"
+msgstr "Pas encore notée"
 
 #: src/screens/Companies.jsx
 msgid "not scraped yet"
