@@ -34,6 +34,7 @@ Releases are named major.minor ("3.2"), with a patch number when needed ("3.2.1"
 
 ### Changed
 
+- **Score moved into the Job Feed detail header:** the score band under the job title is gone. The score ring and the Score this role button now sit under the header's buttons, which leaves more room for the posting. On a scored job, click the ring to open or close the report. The keyword and requirement summary is shown inside the report.
 - **Open job stands out in the Job Feed:** the job shown in the detail pane is highlighted in pale green with a green bar on its left, instead of the faint grey used on hover. In the default theme, the selected row on the other lists (Applications, Résumés…) takes the same look.
 - **Click the job title to fold the detail header:** in the Job Feed detail, clicking the job title now folds the header and the score band away, as the bar above them does, leaving more room for the posting. The bar brings them back. The small arrow beside the title still switches between the full and compact header. Clicking a link next to the title or selecting the title's text no longer changes the header.
 - **Sort control above the job list:** in the Job Feed, Sort moved from the far right of the filter bar to the top of the job list, next to the select-all box. The "shown · matching" count and the Shift/Ctrl selection hint are gone from there. The header still gives the filtered total, and the ? popover still lists the shortcuts.
