@@ -952,9 +952,20 @@ export default function V2JobFeed() {
     }).catch(() => { /* silent: the light default already applies */ })
   }, [])
 
+  const detailId = detail?.id
+  // The first time a job shows in the detail pane, by click, j/k or a ?job= link, the server
+  // records it and the row greys out. A failed call is retried at the next opening.
+  const detailViewed = !!detail?.viewed_at
+  useEffect(() => {
+    if (!detailId || detailViewed || __DEMO__) return
+    api.post(`/jobs/${detailId}/viewed`).then(({ data }) => {
+      const mark = (j) => (j.id === detailId ? { ...j, viewed_at: data.viewed_at } : j)
+      setJobs((prev) => prev.map(mark))
+      setDetail((d) => (d && d.id === detailId ? mark(d) : d))
+    }).catch(() => { /* silent: the row stays bold and the next opening tries again */ })
+  }, [detailId, detailViewed])
   // Is the posting still open: checked when a job is opened, the answer kept a day (still_open.py).
   // Paging through jobs quickly asks nothing: the check waits 400 ms on a job.
-  const detailId = detail?.id
   const [recheck, setRecheck] = useState(0)   // a click on Closed checks again, ignoring the day-old answer
   useEffect(() => {
     if (!detailId || __DEMO__) return undefined
@@ -1403,6 +1414,8 @@ export default function V2JobFeed() {
                 const fa = feedActivity(j)
                 const run = fa.running
                 const isIgnored = j.status === 'ignored'
+                // a job already opened in the detail pane reads like a read email: its title and company go grey
+                const faded = !!j.viewed_at && i !== sel
                 const on = checked.has(j.id)
                 // the Feed row is a 64px two-column row: the box (radius, divider,
                 // hover, cursor) comes from Row, the layout (auto height, stretch,
@@ -1443,7 +1456,7 @@ export default function V2JobFeed() {
                           {/* `v2-rowink` lets a SELECTED row's --row-selected-ink reach the text (theme.css); it marks
                               reading content only — the status badge keeps its own ground/ink, and doesn't match in the default theme. */}
                           {closedTag(j) && <Dot tone="bad" title={closedTag(j).title} />}
-                          <Heading strong size={16} className="v2-rowink" title={j.title} style={{ flex: '0 1 auto', minWidth: 0, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: isIgnored ? 'line-through' : 'none', textDecorationColor: 'var(--muted)' }}>{j.title}</Heading>
+                          <Heading strong size={16} className="v2-rowink" title={j.title} style={{ flex: '0 1 auto', minWidth: 0, ...(faded ? { color: 'var(--muted)' } : null), lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: isIgnored ? 'line-through' : 'none', textDecorationColor: 'var(--muted)' }}>{j.title}</Heading>
                           {fmtSalary(j.salary_min, j.salary_max) && <span style={{ flex: '0 0 auto', fontFamily: 'var(--numeral-face)', fontSize: 12.5, fontWeight: 500, color: 'var(--salary-ink)', whiteSpace: 'nowrap' }}>{fmtSalary(j.salary_min, j.salary_max)}</span>}
                           <span style={{ flex: 1 }} />
                           {/* the ✦ mark: the same 18px box either way, so a tailor starting
@@ -1458,7 +1471,7 @@ export default function V2JobFeed() {
                         </div>
                         <div className="v2-rowink" style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, lineHeight: 1.2, fontWeight: 450, color: 'var(--text-2)', minWidth: 0, marginTop: -2 }}>
                           {/* company keeps its width (up to 230px); the location line is what shrinks */}
-                          <span title={j.company} style={{ flex: '0 0 auto', minWidth: 0, maxWidth: 230, fontWeight: 500, color: 'var(--ink-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{j.company}</span>
+                          <span title={j.company} style={{ flex: '0 0 auto', minWidth: 0, maxWidth: 230, fontWeight: 500, color: faded ? 'var(--muted)' : 'var(--ink-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{j.company}</span>
                           {j.location && <span style={{ flex: '0 0 auto', color: 'var(--line)' }}>|</span>}
                           {j.location && <span title={j.location} style={{ flex: '1 1 0%', minWidth: 40, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{j.location}</span>}
                         </div>
