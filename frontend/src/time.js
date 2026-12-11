@@ -45,6 +45,13 @@ export const whenShort = (d) => {
   // local getters on purpose: the Date is a UTC instant, read in the viewer's zone
   return `${DOW_SHORT[(d.getDay() + 6) % 7]} ${pad2(d.getDate())} ${MON_SHORT[d.getMonth()]} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
+// "8 Dec", or "8 Dec 2025" outside the current year. Local getters, like whenShort.
+export const dayMonth = (iso) => {
+  const d = iso ? new Date(iso) : null
+  if (!d || Number.isNaN(d.getTime())) return ''
+  const day = `${d.getDate()} ${MON_SHORT[d.getMonth()]}`
+  return d.getFullYear() === new Date().getFullYear() ? day : `${day} ${d.getFullYear()}`
+}
 const ord = (n) => selectOrdinal(n, { one: '#st', two: '#nd', few: '#rd', other: '#th' })
 
 // one token → its number, by digits or by three-letter name. Out of range is a

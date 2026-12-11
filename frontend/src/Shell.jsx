@@ -13,6 +13,7 @@ import { Avatar, CheckGlyph, Helper, Menu, MenuHead, MenuItem, kb } from './ui'
 import { useToasts, ToastStack } from './Toast'
 import { useVersionWarning } from './versionCheck'
 import { loadDemo } from './demoHooks'
+import { SCRAPE_TYPES, finishedKeys, scrapeFinished } from './scrapeWatch'
 import {
   useAccounts, switchAccount, finishSwitch, openPicker, takeSwitchedNote,
   switchShortcutIndex, roleLabel, SWITCH_MOD, MAX_SHORTCUTS, MAX_ACCOUNTS,
@@ -305,6 +306,26 @@ export default function Shell() {
   }, [flash])
   // screens dispatch jn:counts-changed after a create/delete so badges follow
   useEffect(() => { loadCounts(); window.addEventListener('jn:counts-changed', loadCounts); return () => window.removeEventListener('jn:counts-changed', loadCounts) }, [loadCounts])
+  // The backend has no push channel, so watch the latest run of each scrape type. A scrape
+  // takes seconds, so the active-run list would miss most of them. History keeps them.
+  const scrapeSeenRef = useRef(null)
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === 'hidden') return
+      Promise.allSettled(SCRAPE_TYPES.map((job_type) => api.get('/monitor/history', { params: { limit: 1, job_type } })))
+        .then((r) => {
+          if (r.some((x) => x.status === 'rejected')) return   // a partial read would look like a new run next time
+          const next = finishedKeys(r.map((x) => (x.value?.data || [])[0]))
+          const fired = scrapeFinished(scrapeSeenRef.current, next)
+          scrapeSeenRef.current = next
+          if (fired) { loadCounts(); window.dispatchEvent(new CustomEvent('jn:scrape-finished')) }
+        })
+    }
+    check()
+    const h = setInterval(check, 30000)
+    document.addEventListener('visibilitychange', check)
+    return () => { clearInterval(h); document.removeEventListener('visibilitychange', check) }
+  }, [loadCounts])
   // keep the warm-start snapshot current — best effort, never a blocker
   useEffect(() => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ counts, warn, health })) } catch {} }, [counts, warn, health])
 

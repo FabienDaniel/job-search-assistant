@@ -471,6 +471,9 @@ class Job(AccountScoped, Base):
     open_state = Column(String(10), nullable=True)
     open_reason = Column(String, nullable=True)
     open_checked_at = Column(DateTime(timezone=True), nullable=True)
+    # When the user first opened the job in the feed's detail pane. Not `seen`, which is
+    # alert bookkeeping and set on every existing job at an account's first run.
+    viewed_at = Column(DateTime(timezone=True), nullable=True)
     # 3.2: full company scrapes in a row this posting was missing from (missing_postings.py)
     missed_scrapes = Column(Integer, nullable=True)
     # 3.2: the same role, which the user skipped in another place; this copy stays in the feed.
