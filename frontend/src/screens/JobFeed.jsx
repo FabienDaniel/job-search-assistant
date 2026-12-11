@@ -1121,10 +1121,6 @@ export default function V2JobFeed() {
   const reqRows = rpt?.requirement_mapping || []
   const reqMet = reqRows.filter((r) => r.matched).length
   const coverage = rpt?.keyword_coverage_pct
-  // the collapsed band header is one résumé's story — the best one
-  const bandReq = best?.rpt?.requirement_mapping || []
-  const bandMet = bandReq.filter((r) => r.matched).length
-  const bandCov = best?.rpt?.keyword_coverage_pct
   // What is in flight for the open job, and what it is working on (feedActivity.js).
   // The rule: a report that EXISTS is never hidden by a run — a scored job keeps
   // its band, its tabs and its ring while it is scored again, and the run shows
@@ -1139,6 +1135,8 @@ export default function V2JobFeed() {
   // a Light score has a number but no report; `reportOpen` is a persisted preference, so the panel
   // can only be open where there is a report to read (never an empty report over the posting).
   const hasReport = reports.some((r) => !!r.rpt)
+  // opening the report starts on the best résumé's tab
+  const toggleReport = () => { setReportOpen((v) => !v); if (!reportOpen && best) setReportTab(Math.max(0, reports.indexOf(best))) }
   const reportShown = reportOpen && hasReport
   // The report only *covers* the posting while the top is standing. Collapsed, the whole band is
   // display:none, so a still-set `reportOpen` must not keep hiding the posting too.
@@ -1578,8 +1576,9 @@ export default function V2JobFeed() {
                       </div>
                     ) : <Helper style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[d.company, fmtSalary(d.salary_min, d.salary_max), d.location, visaText, srcLabel(d.source, apifyBoards), searchesById?.[d.search_id]?.name, timeAgo(d.discovered_at)].filter(Boolean).join(' · ')}</Helper>}
                   </div>
-                  {/* actions */}
-                  <div style={{ flex: '0 0 auto', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {/* actions: the buttons, and under them the score ring with its score button */}
+                  <div style={{ flex: '0 0 auto', marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     {/* Round 9: `Button href` renders the real anchor this needed
                         (⌘/middle-click still opens the posting) with the secondary
                         button's own paint; the override is the height, which tracks
@@ -1632,222 +1631,178 @@ export default function V2JobFeed() {
                       )}
                     </div>
                   </div>
-                </div>
-              </HeaderRow>
-
-              {/* report band — inside the fold with the header: the band line AND the expanded report share the header's display flag */}
-              {dScored && (
-                <div style={{ position: 'relative', zIndex: 18, flex: reportShown ? '1 1 0%' : '0 0 auto', minHeight: 0, borderBottom: '1px solid var(--line)', background: 'var(--surface-2)', display: 'flex', flexDirection: 'column' }}>
-                  {/* ui: keep — report *band* header, not a section head: 19px caret gutter, 34px score ring, résumé tabs, inherited body text size */}
-                  <div onClick={hasReport ? () => { setReportOpen((v) => !v); if (!reportOpen && best) setReportTab(Math.max(0, reports.indexOf(best))) } : undefined}
-                    className={hasReport ? 'v2-hover-accent' : undefined}
-                    style={{ flex: '0 0 auto', padding: '8px 30px 8px 4px', display: 'flex', alignItems: 'center', gap: 9, cursor: hasReport ? 'pointer' : 'default' }}>
-                    {/* ui: keep — the band's caret glyph in a fixed 19px gutter, not helper text */}
-                    <span style={{ flex: '0 0 auto', width: 19, textAlign: 'center', color: 'var(--muted)', fontSize: 11 }}>{hasReport ? (reportShown ? '⌄' : '›') : ''}</span>
-                    <ScoreRing value={best?.score} size="sm" style={{ marginLeft: -4 }} />
-                    <span title={best?.name} style={{ flex: '0 1 auto', minWidth: 0, maxWidth: 220, fontSize: 12.5, color: 'var(--text-2)', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{best?.tailored ? '✦ ' : ''}{best?.name}</span>
-                    {bandCov != null && <><Rule vertical tone="line" /><span style={{ fontSize: 12.5, color: 'var(--muted)' }}><Trans>{bandCov}% keywords</Trans></span></>}
-                    {bandReq.length > 0 && <><Rule vertical tone="line" /><span style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><Trans>{bandMet} of {bandReq.length} requirements met</Trans></span></>}
-                    <Rule vertical tone="line" style={{ marginLeft: 'auto' }} />
-                    {hasReport
-                      ? <span style={{ flex: '0 0 auto', fontSize: 12.5, color: 'var(--muted)' }}>{plural(reports.length, { one: '# report', other: '# reports' })}</span>
-                      // a Light score has no report to open — say so on the band line, leave the posting below it
-                      : <>
-                          <span style={{ flex: '0 0 auto', fontSize: 12.5, color: 'var(--muted)' }}><Trans>Score at full depth to see the report</Trans></span>
-                          <Button variant="ai" size="xs" onClick={(e) => { e.stopPropagation(); openRescore(d, 'full') }} style={{ flex: '0 0 auto' }}><Trans>Full report</Trans></Button>
-                        </>}
-                    {/* activity: the run rides at the END of the band the report already owns,
-                        behind its own hairline. Accent while scoring (or both), --ai when only
-                        a tailor is out. */}
-                    {dAct.active && <Rule vertical tone="line" />}
-                    {dAct.active && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                    {/* live activity on this job: a scoring run or a tailor */}
+                    {(dAct.active || dAct.tailoring) && (
                       <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 7, color: dActInk }}>
                         <Spinner size={12} color="currentColor" />
                         <span style={{ fontSize: 12.5, fontWeight: 500 }}>{dActText}</span>
                       </div>
                     )}
+                    {dScored ? (
+                      <>
+                        {/* the ring opens the best résumé's report, which then fills the pane */}
+                        <span {...(hasReport ? kb(toggleReport) : {})} onClick={hasReport ? toggleReport : undefined} title={best?.name}
+                          style={{ flex: '0 0 auto', display: 'flex', cursor: hasReport ? 'pointer' : 'default' }}>
+                          <ScoreRing value={best?.score} size="sm" />
+                        </span>
+                        {/* a Light score has no report: offer the full one */}
+                        {!hasReport && <Button variant="ai" size="xs" onClick={() => openRescore(d, 'full')}><Trans>Full report</Trans></Button>}
+                      </>
+                    ) : running ? (
+                      <ScoreRing busy size="sm" />
+                    ) : (
+                      <>
+                        <ScoreRing value={null} size="sm" label={t`No fit`} />
+                        <Button variant="ai" size="xs" disabled={cannotScore} title={cannotScore ? NO_BASES_HINT : undefined} onClick={cannotScore ? undefined : () => openRescore(d)}><Trans>Score this role</Trans></Button>
+                      </>
+                    )}
                   </div>
-                  {reportShown && (
-                    <div style={{ borderTop: '2px solid var(--accent)', background: 'var(--surface)', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                      {/* tabs */}
-                      <HeaderRow pad="0 30px" align="center" style={{ gap: 0 }}>
-                        {reports.map((r, k) => {
-                          const onTab = k === Math.min(reportTab, reports.length - 1)
-                          // this tab's résumé is itself in the run: it KEEPS its score and gains a spinner
-                          const bz = tabBusy(dAct, r)
-                          return (
-                            <div key={r.name} className="v2-tab" onClick={() => { setReportTab(k); setReqFilter('all') }} title={`${r.name}${tabBusyHint(bz)}`} style={{ padding: '7px 0', marginRight: 22, maxWidth: 230, fontSize: 12.5, color: onTab ? 'var(--text)' : 'var(--muted)', borderBottom: `2px solid ${onTab ? 'var(--accent)' : 'transparent'}`, marginBottom: -1, cursor: 'pointer', display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                              {r.tailored && <span style={{ fontSize: 10, color: 'var(--ai)' }}>✦</span>}
-                              <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
-                              <span style={{ fontFamily: 'var(--mono)', fontSize: 11.5, opacity: 0.7 }}>({r.score})</span>
-                              {bz && <Spinner size={10} color={bz === 'ai' ? 'var(--ai)' : 'var(--accent)'} />}
-                            </div>
-                          )
-                        })}
-                        {/* ghosts: a résumé in the run with no report yet. Dashed and muted so the
-                            strip already shows what is coming; the real tab replaces it on landing. */}
-                        {dGhosts.map((g) => (
-                          <div key={g.key} title={g.tailored ? t`Tailoring · ${g.label}` : t`${g.label} · scoring`} style={{ padding: '7px 0', marginRight: 22, maxWidth: 230, fontSize: 12.5, color: 'var(--muted)', borderBottom: '2px dashed var(--line)', marginBottom: -1, cursor: 'default', display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                            {g.tailored && <span style={{ fontSize: 10, color: 'var(--ai)' }}>✦</span>}
-                            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.label}</span>
-                            <Spinner size={10} color={g.tailored ? 'var(--ai)' : 'var(--accent)'} />
-                          </div>
-                        ))}
-                        <NavLink pad="7px 0" onClick={() => openRescore(d)} style={{ marginLeft: 'auto', color: 'var(--muted)' }}><Trans>+ Rescore</Trans></NavLink>
-                      </HeaderRow>
-                      {/* body */}
-                      <div className="v2-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '14px 30px 18px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        {rpt?.summary && <span style={{ fontSize: 13.5, lineHeight: '22px', color: 'var(--text-2)' }}>{rpt.summary}</span>}
-                        {(d.fit_strengths || []).length > 0 && !rpt?.summary && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{(d.fit_strengths || []).map((s, k) => <div key={k} style={{ display: 'flex', gap: 8, fontSize: 12.5, color: 'var(--text-2)' }}><span style={{ flex: '0 0 auto', color: 'var(--good)', display: 'flex', alignItems: 'center' }}><CheckGlyph /></span><span>{s}</span></div>)}</div>}
+                  </div>
+                </div>
+              </HeaderRow>
 
-                        {rpt?.breakdown && Object.keys(rpt.breakdown).length > 0 && (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: breakdownOpen ? 11 : 0 }}>
-                            <SectionHead boxed caret="end" open={breakdownOpen} onToggle={() => setBreakdownOpen((v) => !v)}
-                              style={{ gap: 8, margin: '-2px -4px' }}>
-                              <Label><Trans>Score breakdown</Trans></Label>
-                              <Rule style={{ flex: 1, minWidth: 0 }} />
-                            </SectionHead>
-                            {breakdownOpen && (
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '11px 30px' }}>
-                                {Object.entries(rpt.breakdown).filter(([, v]) => typeof v === 'number').map(([label, val]) => {
-                                  const pct = Math.max(0, Math.min(100, Math.round((val / 20) * 100)))
-                                  return (
-                                    <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                                      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                                        <span style={{ fontSize: 12.5, color: 'var(--text-2)', textTransform: 'capitalize' }}>{label}</span>
-                                        {/* ui: keep — serif 15 breakdown numeral and its inline 11px "/20" unit: data display, not a heading or helper */}
-                                        <span style={{ fontFamily: 'var(--serif)', fontSize: 15 }}>{val}<span style={{ fontSize: 11, color: 'var(--muted)' }}>/20</span></span>
-                                      </div>
-                                      <Meter value={pct / 100} height={1} radius="0" />
+              {/* the report, opened from the header's score ring. It sits inside the fold with the header and fills the pane. */}
+              {reportShown && (
+                <div style={{ position: 'relative', zIndex: 18, flex: '1 1 0%', minHeight: 0, borderBottom: '1px solid var(--line)', background: 'var(--surface-2)', display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ borderTop: '2px solid var(--accent)', background: 'var(--surface)', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                    {/* tabs */}
+                    <HeaderRow pad="0 30px" align="center" style={{ gap: 0 }}>
+                      {reports.map((r, k) => {
+                        const onTab = k === Math.min(reportTab, reports.length - 1)
+                        // this tab's résumé is itself in the run: it KEEPS its score and gains a spinner
+                        const bz = tabBusy(dAct, r)
+                        return (
+                          <div key={r.name} className="v2-tab" onClick={() => { setReportTab(k); setReqFilter('all') }} title={`${r.name}${tabBusyHint(bz)}`} style={{ padding: '7px 0', marginRight: 22, maxWidth: 230, fontSize: 12.5, color: onTab ? 'var(--text)' : 'var(--muted)', borderBottom: `2px solid ${onTab ? 'var(--accent)' : 'transparent'}`, marginBottom: -1, cursor: 'pointer', display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                            {r.tailored && <span style={{ fontSize: 10, color: 'var(--ai)' }}>✦</span>}
+                            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
+                            <span style={{ fontFamily: 'var(--mono)', fontSize: 11.5, opacity: 0.7 }}>({r.score})</span>
+                            {bz && <Spinner size={10} color={bz === 'ai' ? 'var(--ai)' : 'var(--accent)'} />}
+                          </div>
+                        )
+                      })}
+                      {/* ghosts: a résumé in the run with no report yet. Dashed and muted so the
+                          strip already shows what is coming; the real tab replaces it on landing. */}
+                      {dGhosts.map((g) => (
+                        <div key={g.key} title={g.tailored ? t`Tailoring · ${g.label}` : t`${g.label} · scoring`} style={{ padding: '7px 0', marginRight: 22, maxWidth: 230, fontSize: 12.5, color: 'var(--muted)', borderBottom: '2px dashed var(--line)', marginBottom: -1, cursor: 'default', display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                          {g.tailored && <span style={{ fontSize: 10, color: 'var(--ai)' }}>✦</span>}
+                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.label}</span>
+                          <Spinner size={10} color={g.tailored ? 'var(--ai)' : 'var(--accent)'} />
+                        </div>
+                      ))}
+                      <NavLink pad="7px 0" onClick={() => openRescore(d)} style={{ marginLeft: 'auto', color: 'var(--muted)' }}><Trans>+ Rescore</Trans></NavLink>
+                    </HeaderRow>
+                    {/* body */}
+                    <div className="v2-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '14px 30px 18px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                      {rpt?.summary && <span style={{ fontSize: 13.5, lineHeight: '22px', color: 'var(--text-2)' }}>{rpt.summary}</span>}
+                      {(d.fit_strengths || []).length > 0 && !rpt?.summary && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{(d.fit_strengths || []).map((s, k) => <div key={k} style={{ display: 'flex', gap: 8, fontSize: 12.5, color: 'var(--text-2)' }}><span style={{ flex: '0 0 auto', color: 'var(--good)', display: 'flex', alignItems: 'center' }}><CheckGlyph /></span><span>{s}</span></div>)}</div>}
+
+                      {rpt?.breakdown && Object.keys(rpt.breakdown).length > 0 && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: breakdownOpen ? 11 : 0 }}>
+                          <SectionHead boxed caret="end" open={breakdownOpen} onToggle={() => setBreakdownOpen((v) => !v)}
+                            style={{ gap: 8, margin: '-2px -4px' }}>
+                            <Label><Trans>Score breakdown</Trans></Label>
+                            <Rule style={{ flex: 1, minWidth: 0 }} />
+                          </SectionHead>
+                          {breakdownOpen && (
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '11px 30px' }}>
+                              {Object.entries(rpt.breakdown).filter(([, v]) => typeof v === 'number').map(([label, val]) => {
+                                const pct = Math.max(0, Math.min(100, Math.round((val / 20) * 100)))
+                                return (
+                                  <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                                      <span style={{ fontSize: 12.5, color: 'var(--text-2)', textTransform: 'capitalize' }}>{label}</span>
+                                      {/* ui: keep — serif 15 breakdown numeral and its inline 11px "/20" unit: data display, not a heading or helper */}
+                                      <span style={{ fontFamily: 'var(--serif)', fontSize: 15 }}>{val}<span style={{ fontSize: 11, color: 'var(--muted)' }}>/20</span></span>
                                     </div>
-                                  )
-                                })}
+                                    <Meter value={pct / 100} height={1} radius="0" />
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {coverage != null && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: keywordOpen ? 6 : 0 }}>
+                          <SectionHead boxed caret="end" open={keywordOpen} onToggle={() => setKeywordOpen((v) => !v)}
+                            style={{ gap: 8, margin: '-2px -4px' }}>
+                            <Label><Trans>Keyword coverage</Trans></Label>
+                            <Rule style={{ flex: 1, minWidth: 8 }} />
+                            <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: coverage >= 75 ? 'var(--good)' : coverage >= 50 ? 'var(--warn)' : 'var(--bad)' }}>{coverage}%</span>
+                          </SectionHead>
+                          {keywordOpen && (
+                            <>
+                              <Meter value={coverage / 100} height={4} tone={coverage >= 75 ? 'good' : coverage >= 50 ? 'warn' : 'bad'} />
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 3 }}>
+                                <Helper><Trans>{(rpt.matched_keywords || []).length} matched · {(rpt.missing_keywords || []).length} missing</Trans></Helper>
+                                {(rpt.matched_keywords || []).length > 0 && <Link onClick={() => setShowMatched((v) => !v)}>{showMatched ? t`Hide matched` : t`Show matched`}</Link>}
+                              </div>
+                              {/* ui: keep — mono keyword tags (Tag role), not controls */}
+                              {showMatched && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, paddingTop: 2 }}>{(rpt.matched_keywords || []).map((w, k) => <span key={k} style={{ fontFamily: 'var(--mono)', fontSize: 10.5, padding: '3px 7px', borderRadius: 'var(--radius-control)', background: 'var(--accent-soft)', color: 'var(--good)' }}>{w}</span>)}</div>}
+                              {/* ui: keep — mono keyword tags (Tag role), not controls */}
+                              {(rpt.missing_keywords || []).length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, paddingTop: 2 }}>{(rpt.missing_keywords || []).map((w, k) => <span key={k} style={{ fontFamily: 'var(--mono)', fontSize: 10.5, padding: '3px 7px', borderRadius: 'var(--radius-control)', background: 'var(--bad-soft)', color: 'var(--bad)' }}>{w}</span>)}</div>}
+                            </>
+                          )}
+                        </div>
+                      )}
+
+                      {reqRows.length > 0 && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: reqOpen ? 9 : 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                            <SectionHead boxed caret="end" open={reqOpen} onToggle={() => setReqOpen((v) => !v)}
+                              style={{ gap: 11, flex: '1 1 auto', minWidth: 0, margin: '-2px -4px' }}>
+                              <Label><Trans>Requirement mapping</Trans></Label>
+                              <Helper><Trans>{reqMet} of {reqRows.length} met</Trans></Helper>
+                            </SectionHead>
+                            {reqOpen && (
+                              // ui: keep — two-cell segmented filter track: one shared border run, overflow hidden, toggle cells not Pills
+                              <div style={{ marginLeft: 'auto', display: 'flex', border: '1px solid var(--edge)', borderRadius: 'var(--radius-control)', overflow: 'hidden' }}>
+                                {[['all', t`All ${reqRows.length}`], ['gaps', t`Gaps ${reqRows.length - reqMet}`]].map(([id, label]) => <div key={id} onClick={() => setReqFilter(id)} style={{ height: 24, padding: '0 11px', display: 'flex', alignItems: 'center', fontSize: 11.5, cursor: 'pointer', background: reqFilter === id ? 'var(--accent)' : 'transparent', color: reqFilter === id ? 'var(--accent-ink)' : 'var(--text-2)' }}>{label}</div>)}
                               </div>
                             )}
                           </div>
-                        )}
-
-                        {coverage != null && (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: keywordOpen ? 6 : 0 }}>
-                            <SectionHead boxed caret="end" open={keywordOpen} onToggle={() => setKeywordOpen((v) => !v)}
-                              style={{ gap: 8, margin: '-2px -4px' }}>
-                              <Label><Trans>Keyword coverage</Trans></Label>
-                              <Rule style={{ flex: 1, minWidth: 8 }} />
-                              <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: coverage >= 75 ? 'var(--good)' : coverage >= 50 ? 'var(--warn)' : 'var(--bad)' }}>{coverage}%</span>
-                            </SectionHead>
-                            {keywordOpen && (
-                              <>
-                                <Meter value={coverage / 100} height={4} tone={coverage >= 75 ? 'good' : coverage >= 50 ? 'warn' : 'bad'} />
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 3 }}>
-                                  <Helper><Trans>{(rpt.matched_keywords || []).length} matched · {(rpt.missing_keywords || []).length} missing</Trans></Helper>
-                                  {(rpt.matched_keywords || []).length > 0 && <Link onClick={() => setShowMatched((v) => !v)}>{showMatched ? t`Hide matched` : t`Show matched`}</Link>}
-                                </div>
-                                {/* ui: keep — mono keyword tags (Tag role), not controls */}
-                                {showMatched && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, paddingTop: 2 }}>{(rpt.matched_keywords || []).map((w, k) => <span key={k} style={{ fontFamily: 'var(--mono)', fontSize: 10.5, padding: '3px 7px', borderRadius: 'var(--radius-control)', background: 'var(--accent-soft)', color: 'var(--good)' }}>{w}</span>)}</div>}
-                                {/* ui: keep — mono keyword tags (Tag role), not controls */}
-                                {(rpt.missing_keywords || []).length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, paddingTop: 2 }}>{(rpt.missing_keywords || []).map((w, k) => <span key={k} style={{ fontFamily: 'var(--mono)', fontSize: 10.5, padding: '3px 7px', borderRadius: 'var(--radius-control)', background: 'var(--bad-soft)', color: 'var(--bad)' }}>{w}</span>)}</div>}
-                              </>
-                            )}
+                          {reqOpen && (
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <TableHead height="auto" pad="0 0 6px" style={{ gap: 14, alignItems: 'flex-start', background: 'transparent' }}>
+                            <span style={{ flex: 1.05 }}><Trans>Requirement</Trans></span><span style={{ flex: 1.1 }}><Trans>Résumé match</Trans></span><span style={{ flex: '0 0 34px', textAlign: 'center' }}><Trans>Status</Trans></span>
+                          </TableHead>
+                          {reqRows.filter((r) => reqFilter === 'all' || !r.matched).map((r, k) => (
+                            // `align="normal"`: a wrapped requirement must not centre against its one-line verdict.
+                            // `height="auto"`: this row is padded, not fixed.
+                            <TableRow key={k} height="auto" pad="8px 0" size="md" align="normal" style={{ gap: 14 }}>
+                              <span style={{ flex: 1.05, minWidth: 0 }}>{r.requirement}</span>
+                              <span style={{ flex: 1.1, minWidth: 0, color: 'var(--muted)' }}>{r.cv_evidence || r.cv_match || '—'}</span>
+                              <span style={{ flex: '0 0 34px', display: 'flex', justifyContent: 'center', color: r.matched ? 'var(--good)' : 'var(--bad)' }}>{r.matched ? <CheckGlyph /> : <CrossGlyph />}</span>
+                            </TableRow>
+                          ))}
                           </div>
-                        )}
+                          )}
+                        </div>
+                      )}
 
-                        {reqRows.length > 0 && (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: reqOpen ? 9 : 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-                              <SectionHead boxed caret="end" open={reqOpen} onToggle={() => setReqOpen((v) => !v)}
-                                style={{ gap: 11, flex: '1 1 auto', minWidth: 0, margin: '-2px -4px' }}>
-                                <Label><Trans>Requirement mapping</Trans></Label>
-                                <Helper><Trans>{reqMet} of {reqRows.length} met</Trans></Helper>
-                              </SectionHead>
-                              {reqOpen && (
-                                // ui: keep — two-cell segmented filter track: one shared border run, overflow hidden, toggle cells not Pills
-                                <div style={{ marginLeft: 'auto', display: 'flex', border: '1px solid var(--edge)', borderRadius: 'var(--radius-control)', overflow: 'hidden' }}>
-                                  {[['all', t`All ${reqRows.length}`], ['gaps', t`Gaps ${reqRows.length - reqMet}`]].map(([id, label]) => <div key={id} onClick={() => setReqFilter(id)} style={{ height: 24, padding: '0 11px', display: 'flex', alignItems: 'center', fontSize: 11.5, cursor: 'pointer', background: reqFilter === id ? 'var(--accent)' : 'transparent', color: reqFilter === id ? 'var(--accent-ink)' : 'var(--text-2)' }}>{label}</div>)}
-                                </div>
-                              )}
-                            </div>
-                            {reqOpen && (
-                            <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <TableHead height="auto" pad="0 0 6px" style={{ gap: 14, alignItems: 'flex-start', background: 'transparent' }}>
-                              <span style={{ flex: 1.05 }}><Trans>Requirement</Trans></span><span style={{ flex: 1.1 }}><Trans>Résumé match</Trans></span><span style={{ flex: '0 0 34px', textAlign: 'center' }}><Trans>Status</Trans></span>
-                            </TableHead>
-                            {reqRows.filter((r) => reqFilter === 'all' || !r.matched).map((r, k) => (
-                              // `align="normal"`: a wrapped requirement must not centre against its one-line verdict.
-                              // `height="auto"`: this row is padded, not fixed.
-                              <TableRow key={k} height="auto" pad="8px 0" size="md" align="normal" style={{ gap: 14 }}>
-                                <span style={{ flex: 1.05, minWidth: 0 }}>{r.requirement}</span>
-                                <span style={{ flex: 1.1, minWidth: 0, color: 'var(--muted)' }}>{r.cv_evidence || r.cv_match || '—'}</span>
-                                <span style={{ flex: '0 0 34px', display: 'flex', justifyContent: 'center', color: r.matched ? 'var(--good)' : 'var(--bad)' }}>{r.matched ? <CheckGlyph /> : <CrossGlyph />}</span>
-                              </TableRow>
-                            ))}
-                            </div>
-                            )}
-                          </div>
-                        )}
-
-                        {(rpt?.hard_blockers || []).length > 0 && (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '11px 13px', border: '1px solid var(--bad)', borderRadius: 'var(--radius-cell)' }}>
-                            {/* ui: keep — --bad 10/600 uppercase: neither the ink nor the weight Label carries */}
-                            <span style={{ fontSize: 10, letterSpacing: '.15em', textTransform: 'uppercase', color: 'var(--bad)', fontWeight: 600 }}><Trans>Hard blockers</Trans></span>
-                            {(rpt.hard_blockers || []).map((b, k) => <div key={k} style={{ display: 'flex', gap: 9, fontSize: 12.5, lineHeight: '18px', color: 'var(--text-2)' }}><span style={{ color: 'var(--bad)' }}>!</span><span>{b}</span></div>)}
-                          </div>
-                        )}
-                        {rpt?.ats_tip && (
-                          <Card style={{ display: 'flex', gap: 11, padding: '12px 14px', background: 'var(--surface-2)' }}>
-                            <Label style={{ flex: '0 0 auto', paddingTop: 2 }}><Trans>ATS tip</Trans></Label>
-                            <span style={{ flex: 1, fontSize: 12.5, lineHeight: '18px', color: 'var(--text-2)' }}>{rpt.ats_tip}</span>
-                          </Card>
-                        )}
-                        {(d.fit_gaps || []).length > 0 && !reqRows.length && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{(d.fit_gaps || []).map((g, k) => <div key={k} style={{ display: 'flex', gap: 8, fontSize: 12.5, color: 'var(--text-2)' }}><span style={{ flex: '0 0 auto', color: 'var(--bad)', display: 'flex', alignItems: 'center' }}><CrossGlyph /></span><span>{g}</span></div>)}</div>}
-                        {!rpt && !(d.fit_gaps || []).length && !(d.fit_strengths || []).length && <span style={{ fontSize: 12.5, color: 'var(--muted)' }}><Trans>This report was scored at Light depth — rescore at Full depth for the keyword and requirement breakdown.</Trans></span>}
-                      </div>
+                      {(rpt?.hard_blockers || []).length > 0 && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '11px 13px', border: '1px solid var(--bad)', borderRadius: 'var(--radius-cell)' }}>
+                          {/* ui: keep — --bad 10/600 uppercase: neither the ink nor the weight Label carries */}
+                          <span style={{ fontSize: 10, letterSpacing: '.15em', textTransform: 'uppercase', color: 'var(--bad)', fontWeight: 600 }}><Trans>Hard blockers</Trans></span>
+                          {(rpt.hard_blockers || []).map((b, k) => <div key={k} style={{ display: 'flex', gap: 9, fontSize: 12.5, lineHeight: '18px', color: 'var(--text-2)' }}><span style={{ color: 'var(--bad)' }}>!</span><span>{b}</span></div>)}
+                        </div>
+                      )}
+                      {rpt?.ats_tip && (
+                        <Card style={{ display: 'flex', gap: 11, padding: '12px 14px', background: 'var(--surface-2)' }}>
+                          <Label style={{ flex: '0 0 auto', paddingTop: 2 }}><Trans>ATS tip</Trans></Label>
+                          <span style={{ flex: 1, fontSize: 12.5, lineHeight: '18px', color: 'var(--text-2)' }}>{rpt.ats_tip}</span>
+                        </Card>
+                      )}
+                      {(d.fit_gaps || []).length > 0 && !reqRows.length && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{(d.fit_gaps || []).map((g, k) => <div key={k} style={{ display: 'flex', gap: 8, fontSize: 12.5, color: 'var(--text-2)' }}><span style={{ flex: '0 0 auto', color: 'var(--bad)', display: 'flex', alignItems: 'center' }}><CrossGlyph /></span><span>{g}</span></div>)}</div>}
+                      {!rpt && !(d.fit_gaps || []).length && !(d.fit_strengths || []).length && <span style={{ fontSize: 12.5, color: 'var(--muted)' }}><Trans>This report was scored at Light depth — rescore at Full depth for the keyword and requirement breakdown.</Trans></span>}
                     </div>
-                  )}
+                  </div>
                 </div>
               )}
               </div>
               </div>
-
-              {/* unscored band — mirrors the report band's placement + height */}
-              {!dScored && !running && !anaCollapsed && (
-                <div style={{ flex: '0 0 auto', borderBottom: '1px solid var(--line)', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', gap: 9, padding: '8px 30px 8px 4px' }}>
-                  <span style={{ flex: '0 0 auto', width: 19 }} />
-                  <ScoreRing value={null} size="sm" label={t`No fit`} style={{ marginLeft: -4 }} />
-                  <div style={{ flex: 1, minWidth: 0, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--text-2)' }}><Trans>Not scored yet</Trans></span>
-                    {cannotScore && <span style={{ color: 'var(--muted)' }}>{' · '}{NO_BASES_HINT}</span>}
-                    {!cannotScore && <>
-                    <span style={{ color: 'var(--muted)' }}><Trans>{' '}Score against your résumés for the</Trans> </span>
-                    <span style={{ color: 'var(--accent)' }}><Trans>fit breakdown, requirements and keywords</Trans></span>
-                    </>}
-                  </div>
-                  {/* nothing scored yet, but a tailor is out: the same trailing item the
-                      report band gets, so activity is never invisible */}
-                  {dAct.tailoring && (
-                    <>
-                      <Rule vertical tone="line" />
-                      <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 7, color: dActInk }}>
-                        <Spinner size={12} color="currentColor" />
-                        <span style={{ fontSize: 12.5, fontWeight: 500 }}>{dActText}</span>
-                      </div>
-                    </>
-                  )}
-                  <Button variant="ai" size="xs" disabled={cannotScore} title={cannotScore ? NO_BASES_HINT : undefined} onClick={cannotScore ? undefined : () => openRescore(d)}><Trans>Score this role</Trans></Button>
-                </div>
-              )}
-              {/* the takeover, and ONLY here: no score at all and a scoring run in flight.
-                  A job that already has a report keeps it — the run rides on the band. */}
-              {!dScored && running && !anaCollapsed && (
-                <div style={{ flex: '0 0 auto', borderBottom: '1px solid var(--line)', background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', gap: 9, padding: '8px 30px 8px 4px' }}>
-                  <span style={{ flex: '0 0 auto', width: 19 }} />
-                  {/* the band's busy ring is the same primitive as the row's, so the two loading states can't drift apart */}
-                  <ScoreRing busy size="sm" style={{ marginLeft: -4 }} />
-                  <div style={{ flex: 1, minWidth: 0, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--text-2)' }}><Trans>Scoring in progress</Trans></span>
-                    <span style={{ color: 'var(--muted)' }}><Trans>{' '}This continues in the background if you navigate away.</Trans></span>
-                  </div>
-                </div>
-              )}
 
               {/* posting area — always mounted (display toggled, not unmounted) so the
                   iframe isn't reloaded each time the report is opened/closed */}

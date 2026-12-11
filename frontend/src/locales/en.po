@@ -108,14 +108,6 @@ msgstr " Empty uses {0} from .env."
 msgid " Model settings using {0}: {1}."
 msgstr " Model settings using {0}: {1}."
 
-#: src/screens/JobFeed.jsx
-msgid " Score against your résumés for the"
-msgstr " Score against your résumés for the"
-
-#: src/screens/JobFeed.jsx
-msgid " This continues in the background if you navigate away."
-msgstr " This continues in the background if you navigate away."
-
 #: src/screens/SettingsAccounts.jsx
 msgid " Your account has no PIN, so the shared settings are only a privacy latch."
 msgstr " Your account has no PIN, so the shared settings are only a privacy latch."
@@ -298,11 +290,6 @@ msgstr "{0, plural, one {# posting} other {# postings}}"
 #: src/screens/Resumes.jsx
 msgid "{0, plural, one {# recent copy} other {# recent copies}}"
 msgstr "{0, plural, one {# recent copy} other {# recent copies}}"
-
-#. placeholder {0}: reports.length
-#: src/screens/JobFeed.jsx
-msgid "{0, plural, one {# report} other {# reports}}"
-msgstr "{0, plural, one {# report} other {# reports}}"
 
 #. placeholder {0}: changes.length
 #: src/screens/ResumeEditor.jsx
@@ -742,15 +729,6 @@ msgstr "{ariaLabel} — pick a common schedule"
 #: src/ui.jsx
 msgid "{ariaLabel} digit {0}"
 msgstr "{ariaLabel} digit {0}"
-
-#: src/screens/JobFeed.jsx
-msgid "{bandCov}% keywords"
-msgstr "{bandCov}% keywords"
-
-#. placeholder {0}: bandReq.length
-#: src/screens/JobFeed.jsx
-msgid "{bandMet} of {0} requirements met"
-msgstr "{bandMet} of {0} requirements met"
 
 #: src/time.js
 msgid "{base} at :{minute}"
@@ -4025,10 +4003,6 @@ msgstr "fit"
 msgid "fit {0}{1}"
 msgstr "fit {0}{1}"
 
-#: src/screens/JobFeed.jsx
-msgid "fit breakdown, requirements and keywords"
-msgstr "fit breakdown, requirements and keywords"
-
 #: src/screens/Stats.jsx
 msgid "Flow"
 msgstr "Flow"
@@ -5847,10 +5821,6 @@ msgstr "Not linked"
 #: src/screens/ResumeEditor.jsx
 msgid "not scored yet"
 msgstr "not scored yet"
-
-#: src/screens/JobFeed.jsx
-msgid "Not scored yet"
-msgstr "Not scored yet"
 
 #: src/screens/Companies.jsx
 msgid "not scraped yet"
@@ -7683,10 +7653,6 @@ msgid "Score again · light"
 msgstr "Score again · light"
 
 #: src/screens/JobFeed.jsx
-msgid "Score at full depth to see the report"
-msgstr "Score at full depth to see the report"
-
-#: src/screens/JobFeed.jsx
 msgid "Score breakdown"
 msgstr "Score breakdown"
 
@@ -7820,10 +7786,6 @@ msgstr "Scoring fallback"
 #: src/screens/ResumeEditor.jsx
 msgid "Scoring finished without a score — try again."
 msgstr "Scoring finished without a score — try again."
-
-#: src/screens/JobFeed.jsx
-msgid "Scoring in progress"
-msgstr "Scoring in progress"
 
 #: src/screens/Settings.jsx
 msgid "Scoring rubric"

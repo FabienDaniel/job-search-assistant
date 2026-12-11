@@ -108,14 +108,6 @@ msgstr " Vide : utilise {0} depuis .env."
 msgid " Model settings using {0}: {1}."
 msgstr " Paramètres de modèle utilisant {0} : {1}."
 
-#: src/screens/JobFeed.jsx
-msgid " Score against your résumés for the"
-msgstr " Noter par rapport à vos CV pour le"
-
-#: src/screens/JobFeed.jsx
-msgid " This continues in the background if you navigate away."
-msgstr " Ceci continue en arrière-plan si vous quittez la page."
-
 #: src/screens/SettingsAccounts.jsx
 msgid " Your account has no PIN, so the shared settings are only a privacy latch."
 msgstr " Votre compte n’a pas de PIN : les paramètres partagés ne sont donc qu’une simple protection de confidentialité."
@@ -298,11 +290,6 @@ msgstr "{0, plural, one {# offre} other {# offres}}"
 #: src/screens/Resumes.jsx
 msgid "{0, plural, one {# recent copy} other {# recent copies}}"
 msgstr "{0, plural, one {# copie récente} other {# copies récentes}}"
-
-#. placeholder {0}: reports.length
-#: src/screens/JobFeed.jsx
-msgid "{0, plural, one {# report} other {# reports}}"
-msgstr "{0, plural, one {# rapport} other {# rapports}}"
 
 #. placeholder {0}: changes.length
 #: src/screens/ResumeEditor.jsx
@@ -742,15 +729,6 @@ msgstr "{ariaLabel} : choisir une planification courante"
 #: src/ui.jsx
 msgid "{ariaLabel} digit {0}"
 msgstr "{ariaLabel} chiffre {0}"
-
-#: src/screens/JobFeed.jsx
-msgid "{bandCov}% keywords"
-msgstr "{bandCov} % des mots-clés"
-
-#. placeholder {0}: bandReq.length
-#: src/screens/JobFeed.jsx
-msgid "{bandMet} of {0} requirements met"
-msgstr "{bandMet} exigences satisfaites sur {0}"
 
 #: src/time.js
 msgid "{base} at :{minute}"
@@ -4025,10 +4003,6 @@ msgstr "adéquation"
 msgid "fit {0}{1}"
 msgstr "adéquation {0}{1}"
 
-#: src/screens/JobFeed.jsx
-msgid "fit breakdown, requirements and keywords"
-msgstr "détail de l’adéquation, exigences et mots-clés"
-
 #: src/screens/Stats.jsx
 msgid "Flow"
 msgstr "Flux"
@@ -5847,10 +5821,6 @@ msgstr "Non associé"
 #: src/screens/ResumeEditor.jsx
 msgid "not scored yet"
 msgstr "pas encore noté"
-
-#: src/screens/JobFeed.jsx
-msgid "Not scored yet"
-msgstr "Pas encore notée"
 
 #: src/screens/Companies.jsx
 msgid "not scraped yet"
@@ -7683,10 +7653,6 @@ msgid "Score again · light"
 msgstr "Noter à nouveau · léger"
 
 #: src/screens/JobFeed.jsx
-msgid "Score at full depth to see the report"
-msgstr "Notez au niveau complet pour voir le rapport"
-
-#: src/screens/JobFeed.jsx
 msgid "Score breakdown"
 msgstr "Détail du score"
 
@@ -7820,10 +7786,6 @@ msgstr "Notation de repli"
 #: src/screens/ResumeEditor.jsx
 msgid "Scoring finished without a score — try again."
 msgstr "La notation s’est terminée sans score. Réessayez."
-
-#: src/screens/JobFeed.jsx
-msgid "Scoring in progress"
-msgstr "Notation en cours"
 
 #: src/screens/Settings.jsx
 msgid "Scoring rubric"
