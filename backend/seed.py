@@ -1201,6 +1201,8 @@ def run_migrations(db):
             "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS open_state VARCHAR(10)",
             "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS open_reason VARCHAR",
             "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS open_checked_at TIMESTAMPTZ",
+            # when the user first opened the job in the feed
+            "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS viewed_at TIMESTAMPTZ",
             # 3.2: whether the job's link reaches the employer's site (link_kinds.py)
             "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS link_kind VARCHAR(12)",
             "CREATE INDEX IF NOT EXISTS ix_jobs_acct_link_kind ON jobs (account_id, link_kind)",

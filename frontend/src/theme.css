@@ -21,6 +21,8 @@
   --stage-applied:#3a5a86; --stage-interview:#9a5b28; --stage-offer:#3f6b52;
   /* the feed row's salary. Only the base and base-dark blocks set it, so every theme shows it blue */
   --salary-ink:#2f5fa8;
+  /* the feed row's date. Set like --salary-ink, so every theme shows it orange */
+  --date-ink:#c2610f;
   --stage-rejected:#9c3b30; --stage-new:#c9c3b4;
   /* tuned per theme to keep >=2:1 luminance gap from --stage-applied (else the
      30-day timeline's two series read as one line) and >=3:1 on --bg. */
@@ -162,7 +164,7 @@
   --input-ink:var(--text); --input-placeholder:var(--muted); --input-underline:var(--line-strong);
   --search-bg:var(--surface); --search-glyph:var(--muted);
   /* rows */
-  --row-hover:var(--surface-2); --row-stripe:var(--line); --row-selected:var(--surface-2);
+  --row-hover:var(--surface-2); --row-stripe:var(--line); --row-selected:var(--accent-soft);
   /* Check / Radio — the tick box and the radio disc */
   --check-bg:transparent; --check-border:var(--edge); --check-label-ink:var(--text-2);
   --check-on-bg:var(--accent); --check-on-ink:var(--accent-ink);
@@ -365,7 +367,7 @@
   --input-border-error:var(--bad); --input-ring-error:0 0 0 2px var(--bad-soft);
   --pill-on-hover-bg:color-mix(in oklab, var(--accent-soft) 94%, black);
   --chip-on-bg:var(--accent-soft); --chip-on-ink:var(--accent); --chip-on-border:var(--accent);
-  --row-selected-ink:inherit; --row-selected-edge:none; --row-line-style:solid;
+  --row-selected-ink:inherit; --row-selected-edge:inset 3px 0 0 var(--accent); --row-line-style:solid;
   --divider:1px solid var(--line);
   --rail-active-bg:var(--rail-active); --rail-active-ink:var(--rail-ink);
   --rail-active-mark:3px solid var(--rail-accent); --rail-item-inset:0;   /* Shell widened the accent mark and compensates in the padding */
@@ -449,6 +451,7 @@
   --warn-line:#6b5638; --line-strong:#4a4638; --bad-faint:#241a18;
   --stage-applied:#a3bedd; --stage-interview:#d4a06a; --stage-offer:#8dbb9f;
   --salary-ink:#8fb4ea;
+  --date-ink:#f0a05a;
   --stage-rejected:#d98a7e; --stage-new:#4a4638;
   /* darker than --stage-applied here: in dark the applied blue is a pale tint,
      so the luminance gap has to come from below it, not above. */
@@ -567,7 +570,7 @@
   --input-ink:var(--text); --input-placeholder:var(--muted); --input-underline:var(--line-strong);
   --search-bg:var(--surface); --search-glyph:var(--muted);
   /* rows */
-  --row-hover:var(--surface-2); --row-stripe:var(--line); --row-selected:var(--surface-2);
+  --row-hover:var(--surface-2); --row-stripe:var(--line); --row-selected:var(--accent-soft);
   /* Check / Radio — the tick box and the radio disc */
   --check-bg:transparent; --check-border:var(--edge); --check-label-ink:var(--text-2);
   --check-on-bg:var(--accent); --check-on-ink:var(--accent-ink);
@@ -770,7 +773,7 @@
   --input-border-error:var(--bad); --input-ring-error:0 0 0 2px var(--bad-soft);
   --pill-on-hover-bg:color-mix(in oklab, var(--accent-soft) 94%, black);
   --chip-on-bg:var(--accent-soft); --chip-on-ink:var(--accent); --chip-on-border:var(--accent);
-  --row-selected-ink:inherit; --row-selected-edge:none; --row-line-style:solid;
+  --row-selected-ink:inherit; --row-selected-edge:inset 3px 0 0 var(--accent); --row-line-style:solid;
   --divider:1px solid var(--line);
   --rail-active-bg:var(--rail-active); --rail-active-ink:var(--rail-ink);
   --rail-active-mark:3px solid var(--rail-accent); --rail-item-inset:0;   /* Shell widened the accent mark and compensates in the padding */
@@ -2091,8 +2094,9 @@
 .jn-v2 .v2-btn-ai:hover { background:var(--btn-ai-hover-bg) !important; }
 .jn-v2 .v2-btn-ai:active { background:var(--btn-ai-pressed-bg) !important; transform:var(--pressed-shift); }
 .jn-v2 [aria-invalid="true"], .jn-v2 .v2-fieldwrap[data-invalid="true"] { border-color:var(--input-border-error) !important; box-shadow:var(--input-ring-error) !important; }
-/* --row-selected is what Row and the Feed row already set inline; -ink and
-   -edge are inert (inherit/none) except cobalt and win98. */
+/* --row-selected is what Row and the Feed row already set inline. -ink is inert
+   (inherit) except in cobalt and win98. -edge is the left bar of the open row, set
+   by the default theme and some others, and none elsewhere. */
 .jn-v2 .v2-row[aria-current="true"] { background:var(--row-selected) !important; color:var(--row-selected-ink); box-shadow:var(--row-selected-edge); }
 
 /* The rules below name a theme because none/inherit can't gate an

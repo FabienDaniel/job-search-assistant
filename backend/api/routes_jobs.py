@@ -8,12 +8,13 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy import asc, desc, func
 from sqlalchemy.orm import Session
 
+from backend.accounts.owned import get_owned_or_404
 from backend.analyzer.location import apply_location_to_job
 from backend.analyzer.salary_extractor import apply_salary_to_job
 from backend.analyzer.work_arrangement import apply_arrangement_to_job
 from backend.api._input import str_field, uuid_filter
 from backend.job_monitor import JobAlreadyRunningError, launch_background
-from backend.models.db import Job, find_company_by_name, get_db
+from backend.models.db import Job, find_company_by_name, get_db, utcnow
 from backend.scraper.ingest.dedup import (
     make_content_hash,
     make_external_id,
@@ -1568,6 +1569,16 @@ async def get_reader(job_id: str, db: Session = Depends(get_db)):
     )
 
 
+@router.post("/{job_id}/viewed")
+def mark_viewed(job_id: str, db: Session = Depends(get_db)):
+    """Record that the job was opened in the feed's detail pane. The first opening is kept."""
+    job = get_owned_or_404(db, Job, job_id, "Job not found")
+    if job.viewed_at is None:
+        job.viewed_at = utcnow()
+        db.commit()
+    return {"viewed_at": job.viewed_at.isoformat()}
+
+
 @router.post("/{job_id}/open-check")
 async def open_check(job_id: str, force: bool = False, db: Session = Depends(get_db)):
     """Is the posting still open (scraper/web/still_open.py)? Answered from the last check
@@ -1822,6 +1833,7 @@ def _job_to_dict(
         "has_cached_page": bool(j.has_cached_page),
         "page_cached_at": j.page_cached_at.isoformat() if j.page_cached_at else None,
         "seen": j.seen,
+        "viewed_at": j.viewed_at.isoformat() if j.viewed_at else None,
         "saved": j.saved,
         "status": j.status,
         "discovered_at": j.discovered_at.isoformat() if j.discovered_at else None,
