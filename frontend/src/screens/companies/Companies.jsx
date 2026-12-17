@@ -12,7 +12,7 @@ import { Button, Card, HeaderRow, Heading, Helper, Link, Menu, MenuItem, Mono, P
 import { ago, warnTextOf, warnMuted, isAlarming, errSuffix, tierKey, tierLabel } from './format'
 import { atsId, detectAts } from './ats'
 import { letterOf, groupByLetter } from './letters'
-import CompanyRow, { TICK_W } from './CompanyRow'
+import CompanyRow, { COL, TICK_W } from './CompanyRow'
 import Drawer from './CompanyDrawer'
 import AddModal from './AddCompanyModal'
 import TestModal from './TestScrapeModal'
@@ -390,16 +390,16 @@ export default function Companies() {
       <div ref={tableRef} className="v2-scroll" style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
         <TableHead height={30} pad="0 30px 0 24px" style={{ position: 'sticky', top: 0, zIndex: 3 }}>
           <span style={{ flex: `0 0 ${TICK_W}px` }} />
-          <span style={{ flex: 1, minWidth: 118 }}><Trans>Company</Trans></span>
-          <span style={{ flex: '0 0 62px' }}><Trans>Tier</Trans></span>
-          <span style={{ flex: 1.9, minWidth: healthMin }}><Trans>Health</Trans></span>
-          {showResumes && <span style={{ flex: '0 0 198px' }} title={t`Which résumés new jobs from this company are scored against`}><Trans>Résumés</Trans></span>}
-          {showAts && <span style={{ flex: '0 0 108px' }} title={t`ATS detected from the career URLs`}>ATS</span>}
-          <span style={{ flex: '0 0 74px', textAlign: 'right', paddingRight: 10 }} title={t`Open roles in the Job Feed · postings found in the last 7 days — the +N counts everything the scraper discovered, including titles the filters rejected`}><Trans>Open · 7d</Trans></span>
-          {showApps && <span style={{ flex: '0 0 46px', textAlign: 'right', paddingRight: 10 }} title={t`Applications recorded for this company`}><Trans>Apps</Trans></span>}
-          {showFit && <span style={{ flex: '0 0 48px', textAlign: 'right', paddingRight: 14 }} title={t`Average fit across this company's scored roles`}><Trans>Ø Fit</Trans></span>}
-          <span style={{ flex: '0 0 88px', textAlign: 'center' }}><Trans>Status</Trans></span>
-          <span style={{ flex: '0 0 190px' }} />
+          <span style={{ flex: COL.company, minWidth: 118 }}><Trans>Company</Trans></span>
+          <span style={{ flex: COL.tier }}><Trans>Tier</Trans></span>
+          <span style={{ flex: COL.health, minWidth: healthMin }}><Trans>Health</Trans></span>
+          {showResumes && <span style={{ flex: COL.resumes }} title={t`Which résumés new jobs from this company are scored against`}><Trans>Résumés</Trans></span>}
+          {showAts && <span style={{ flex: COL.ats }} title={t`ATS detected from the career URLs`}>ATS</span>}
+          <span style={{ flex: COL.open, textAlign: 'right', paddingRight: 10 }} title={t`Open roles in the Job Feed · postings found in the last 7 days — the +N counts everything the scraper discovered, including titles the filters rejected`}><Trans>Open · 7d</Trans></span>
+          {showApps && <span style={{ flex: COL.apps, textAlign: 'right', paddingRight: 10 }} title={t`Applications recorded for this company`}><Trans>Apps</Trans></span>}
+          {showFit && <span style={{ flex: COL.fit, textAlign: 'right', paddingRight: 14 }} title={t`Average fit across this company's scored roles`}><Trans>Ø Fit</Trans></span>}
+          <span style={{ flex: COL.status, textAlign: 'center' }}><Trans>Status</Trans></span>
+          <span style={{ flex: COL.actions }} />
         </TableHead>
         {sections.map(([letter, rows]) => {
           const open = isOpen(letter)
