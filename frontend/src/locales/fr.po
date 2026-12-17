@@ -717,6 +717,10 @@ msgstr "{0}Déverrouillez pour modifier les valeurs partagées en tant que {owne
 msgid "{0}w ago"
 msgstr "il y a {0} sem."
 
+#: src/screens/companies/Companies.jsx
+msgid "{alarms, plural, one {# company needs attention} other {# companies need attention}}"
+msgstr "{alarms, plural, one {# entreprise à vérifier} other {# entreprises à vérifier}}"
+
 #: src/useTitle.js
 msgid "{APP} Dashboard"
 msgstr "Tableau de bord {APP}"

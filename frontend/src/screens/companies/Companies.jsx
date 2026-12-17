@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { t } from '@lingui/core/macro'
+import { t, plural } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import api from '../../api'
 import { track } from '../../telemetry'
@@ -8,9 +8,10 @@ import { useToasts, ToastStack } from '../../Toast'
 import ConfirmDialog from '../../ConfirmDialog'
 import CopyFrom from '../../CopyFrom'
 import { useSettled, useWarm, NBSP, DASH } from '../../hooks'
-import { Button, HeaderRow, Helper, Link, Menu, MenuItem, PageTitle, Pill, Rule, SearchInput, TableHead } from '../../ui'
+import { Button, HeaderRow, Helper, Label, Link, Menu, MenuItem, Mono, PageTitle, Pill, Rule, SearchInput, SectionHead, TableHead } from '../../ui'
 import { ago, warnTextOf, warnMuted, isAlarming, errSuffix, tierKey, tierLabel } from './format'
 import { atsId, detectAts } from './ats'
+import { letterOf, groupByLetter } from './letters'
 import CompanyRow from './CompanyRow'
 import Drawer from './CompanyDrawer'
 import AddModal from './AddCompanyModal'
@@ -36,6 +37,9 @@ export default function Companies() {
   const [query, setQuery] = useState(() => { try { return localStorage.getItem('company_query') || '' } catch { return '' } })
   const [tiers, setTiers] = useState(() => { try { return JSON.parse(localStorage.getItem('company_filter_tiers')) || [] } catch { return [] } })
   const [sortBy, setSortBy] = useState(() => { try { return localStorage.getItem('company_sort') || 'health' } catch { return 'health' } })
+  const [openLetters, setOpenLetters] = useState(() => { try { return JSON.parse(localStorage.getItem('company_open_letters')) || [] } catch { return [] } })
+  // A search opens every section. Folds made meanwhile are kept apart, so clearing it brings the remembered ones back.
+  const [searchShut, setSearchShut] = useState([])
   const [sortOpen, setSortOpen] = useState(false)
   const [menuId, setMenuId] = useState(null)
   const [drawer, setDrawer] = useState(null)          // {company, draft}
@@ -101,6 +105,8 @@ export default function Companies() {
   useEffect(() => { try { localStorage.setItem('company_filter_tiers', JSON.stringify(tiers)) } catch {} }, [tiers])
   useEffect(() => { try { localStorage.setItem('company_query', query) } catch {} }, [query])
   useEffect(() => { try { localStorage.setItem('company_sort', sortBy) } catch {} }, [sortBy])
+  useEffect(() => { try { localStorage.setItem('company_open_letters', JSON.stringify(openLetters)) } catch {} }, [openLetters])
+  useEffect(() => { setSearchShut([]) }, [query])
 
   // close menus on outside click / escape
   useEffect(() => {
@@ -138,6 +144,12 @@ export default function Companies() {
     }[sortBy] || (() => 0)
     return [...list].sort(cmp)
   }, [companies, query, tiers, sortBy, downMap])
+
+  const sections = useMemo(() => groupByLetter(filtered), [filtered])
+  const allOpen = !!query.trim()
+  const isOpen = (letter) => (allOpen ? !searchShut.includes(letter) : openLetters.includes(letter))
+  const toggleLetter = (letter) => (allOpen ? setSearchShut : setOpenLetters)((p) => (p.includes(letter) ? p.filter((x) => x !== letter) : [...p, letter]))
+  const openLetter = (name) => setOpenLetters((p) => [...new Set([...p, letterOf(name)])])
 
   const activeCount = companies.filter((c) => c.active).length
   const downCount = companies.filter((c) => isAlarming(c, downMap[c.id])).length
@@ -298,6 +310,7 @@ export default function Companies() {
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
           <CopyFrom kind="companies" pushToast={pushToast} onCloned={async (row) => {
             await fetchCompanies()
+            openLetter(row.name)
             window.dispatchEvent(new CustomEvent('jn:counts-changed'))
             openDrawer(row)
           }} />
@@ -369,12 +382,25 @@ export default function Companies() {
           <span style={{ flex: '0 0 88px', textAlign: 'center' }}><Trans>Status</Trans></span>
           <span style={{ flex: '0 0 190px' }} />
         </TableHead>
-        {filtered.map((c) => (
-          <CompanyRow key={c.id} c={c} cols={cols} health={healthOf(c)} resumeLine={resumeNames(c)} downReason={downMap[c.id]}
-            scraping={scraping[c.id]} testing={testingId === c.id} testBusy={testBusy}
-            menuOpen={menuId === c.id} onMenu={(open) => setMenuId(open ? c.id : null)}
-            onOpen={openDrawer} onPatch={patchCompany} onRun={runScrape} onTest={runTest} onDelete={deleteCompany} />
-        ))}
+        {sections.map(([letter, rows]) => {
+          const open = isOpen(letter)
+          const alarms = rows.filter((c) => isAlarming(c, downMap[c.id])).length
+          return (
+            <React.Fragment key={letter}>
+              <SectionHead open={open} onToggle={() => toggleLetter(letter)} style={{ gap: 8, padding: '12px 30px 8px 24px' }}>
+                <Label>{letter}</Label>
+                <Mono tone="faint">{rows.length}</Mono>
+                {alarms > 0 && <span title={plural(alarms, { one: '# company needs attention', other: '# companies need attention' })} style={{ fontSize: 11, color: 'var(--warn)' }}>▲</span>}
+              </SectionHead>
+              {open && rows.map((c) => (
+                <CompanyRow key={c.id} c={c} cols={cols} health={healthOf(c)} resumeLine={resumeNames(c)} downReason={downMap[c.id]}
+                  scraping={scraping[c.id]} testing={testingId === c.id} testBusy={testBusy}
+                  menuOpen={menuId === c.id} onMenu={(show) => setMenuId(show ? c.id : null)}
+                  onOpen={openDrawer} onPatch={patchCompany} onRun={runScrape} onTest={runTest} onDelete={deleteCompany} />
+              ))}
+            </React.Fragment>
+          )
+        })}
         {/* no "Loading companies…" row — the table keeps its container and stays empty until the settle, then draws once */}
         {/* loadErr is checked separately so a failed GET never reads as "nothing matches your search", where Clear filters would fix nothing */}
         {ready && loadErr && companies.length === 0 && (
@@ -400,7 +426,7 @@ export default function Companies() {
         return <Drawer state={{ ...drawer, company: live }} setState={setDrawer} onClose={closeDrawer} resumes={resumes} personaPopulated={personaPopulated} onSave={patchCompany} onDelete={deleteCompany} onTest={runTest} testingId={testingId} downReason={downMap[live.id]} onAcknowledge={acknowledgeCompany} />
       })()}
       {confirm && <ConfirmDialog {...confirm} onCancel={() => setConfirm(null)} />}
-      {addOpen && <AddModal onClose={() => setAddOpen(false)} resumes={resumes} personaPopulated={personaPopulated} onCreated={fetchCompanies} pushToast={pushToast} />}
+      {addOpen && <AddModal onClose={() => setAddOpen(false)} resumes={resumes} personaPopulated={personaPopulated} onCreated={(name) => { openLetter(name); fetchCompanies() }} pushToast={pushToast} />}
       {test && <TestModal test={test} onClose={() => setTest(null)} showShots={showShots} setShowShots={setShowShots} />}
       <ToastStack toasts={toasts} onClose={dismissToast} />
     </div>

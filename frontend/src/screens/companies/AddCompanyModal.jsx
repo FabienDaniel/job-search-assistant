@@ -41,7 +41,7 @@ export default function AddModal({ onClose, resumes, personaPopulated, onCreated
         selected_resume_ids: selected, auto_scoring_depth: depth,
       })
       track('company_added', { ats: atsId(ats) })
-      onCreated(); onClose()
+      onCreated(name.trim()); onClose()
     } catch (e) {
       pushToast({ kind: 'error', msg: t`Could not add company` + errSuffix(e) })
       setSaving(false)

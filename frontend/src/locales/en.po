@@ -717,6 +717,10 @@ msgstr "{0}Unlock to change the shared values as {ownerName} for 15 minutes. {NO
 msgid "{0}w ago"
 msgstr "{0}w ago"
 
+#: src/screens/companies/Companies.jsx
+msgid "{alarms, plural, one {# company needs attention} other {# companies need attention}}"
+msgstr "{alarms, plural, one {# company needs attention} other {# companies need attention}}"
+
 #: src/useTitle.js
 msgid "{APP} Dashboard"
 msgstr "{APP} Dashboard"

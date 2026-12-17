@@ -1,0 +1,85 @@
+// Companies screen: sections by first letter.
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import Companies from '../screens/companies/Companies'
+import { groupByLetter, letterOf } from '../screens/companies/letters'
+
+vi.mock('../api', () => ({
+  default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+}))
+const api = (await import('../api')).default
+
+const company = (name, over = {}) => ({
+  id: name.toLowerCase(), name, tier: 2, active: false, hidden: false, aliases: [], scrape_urls: [],
+  detected_scrape_types: {}, selected_resume_ids: [], title_exclude_keywords: [], ...over,
+})
+let rows
+const mount = async (list) => {
+  rows = list
+  render(<MemoryRouter><Companies /></MemoryRouter>)
+  await waitFor(() => expect(screen.getByText(new RegExp(`^${list.length} tracked`))).toBeTruthy())
+}
+const letter = (l) => screen.getByRole('button', { name: new RegExp(`^${l} ?\\d+`) })
+const search = (q) => fireEvent.change(screen.getByLabelText('Search companies'), { target: { value: q } })
+
+beforeEach(() => {
+  localStorage.clear()
+  api.get.mockReset(); api.patch.mockReset(); api.post.mockReset()
+  api.get.mockImplementation(async (path) => ({ data: path === '/companies' ? rows : path === '/resumes' || path === '/monitor/active' ? [] : {} }))
+  // the server's rule: hiding pauses, activating shows
+  api.patch.mockImplementation(async (path, body) => {
+    const id = path.split('/').pop()
+    const extra = body.hidden ? { active: false } : body.active ? { hidden: false } : {}
+    rows = rows.map((c) => (c.id === id ? { ...c, ...body, ...extra } : c))
+    return { data: {} }
+  })
+  api.post.mockResolvedValue({ data: {} })
+})
+
+describe('letterOf', () => {
+  it.each([['Alan', 'A'], ['équativ', 'E'], [' Plaid', 'P'], ['3M', '#'], ['', '#'], [null, '#']])('%s -> %s', (name, want) => {
+    expect(letterOf(name)).toBe(want)
+  })
+  it('orders sections alphabetically with # last and keeps the order inside one', () => {
+    const list = ['3M', 'Beta', 'Azur', 'Alan'].map((name) => ({ name }))
+    expect(groupByLetter(list).map(([l, r]) => [l, r.map((c) => c.name)])).toEqual([['A', ['Azur', 'Alan']], ['B', ['Beta']], ['#', ['3M']]])
+  })
+})
+
+describe('letter sections', () => {
+  it('starts folded and remembers an opened letter', async () => {
+    await mount([company('Alan'), company('Beta')])
+    expect(screen.queryByText('Alan')).toBeNull()
+    fireEvent.click(letter('A'))
+    expect(screen.getByText('Alan')).toBeTruthy()
+    expect(screen.queryByText('Beta')).toBeNull()
+    expect(JSON.parse(localStorage.getItem('company_open_letters'))).toEqual(['A'])
+  })
+
+  it('a search opens the matching letters, which can be folded, and clearing it restores the folds', async () => {
+    await mount([company('Alan'), company('Beta')])
+    search('a')
+    expect(screen.getByText('Alan')).toBeTruthy()
+    expect(screen.getByText('Beta')).toBeTruthy()
+    fireEvent.click(letter('B'))
+    expect(screen.queryByText('Beta')).toBeNull()
+    search('')
+    expect(screen.queryByText('Alan')).toBeNull()
+    expect(JSON.parse(localStorage.getItem('company_open_letters'))).toEqual([])
+  })
+
+  it('flags a folded letter that holds a failing company', async () => {
+    await mount([company('Alan', { active: true, last_error: 'boom' }), company('Beta')])
+    expect(screen.getByTitle('1 company needs attention')).toBeTruthy()
+  })
+
+  it('opens the letter of a company just added', async () => {
+    await mount([company('Alan')])
+    fireEvent.click(screen.getByText('+ Add company'))
+    rows = [...rows, company('Zed')]
+    fireEvent.change(screen.getByLabelText('Company name'), { target: { value: 'Zed' } })
+    fireEvent.click(screen.getByText('Save'))
+    expect(await screen.findByText('Zed')).toBeTruthy()
+  })
+})
