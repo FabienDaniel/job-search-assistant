@@ -404,7 +404,9 @@ export default function Companies() {
           return (
             <React.Fragment key={letter}>
               <Card style={{ padding: 0, margin: '8px 30px 0 24px' }}>
-                <SectionHead card hover="v2-clhead" open={open} onToggle={() => toggleLetter(letter)} style={{ padding: '8px 14px' }}>
+                <SectionHead card caret={false} hover="v2-clhead" open={open} onToggle={() => toggleLetter(letter)} style={{ padding: '8px 14px' }}>
+                  {/* own caret in a fixed box: the two glyphs differ in width, and the letter would shift on toggle */}
+                  <span aria-hidden="true" style={{ flex: '0 0 10px', fontSize: 'var(--t-10)', lineHeight: 1, color: 'var(--label-ink)' }}>{open ? '⌄' : '›'}</span>
                   <Heading strong={600} size={17}>{letter}</Heading>
                   <Mono tone="faint">{rows.length}</Mono>
                   {alarms > 0 && <span title={plural(alarms, { one: '# company needs attention', other: '# companies need attention' })} style={{ fontSize: 11, color: 'var(--warn)' }}>▲</span>}
