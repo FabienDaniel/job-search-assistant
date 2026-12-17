@@ -8187,6 +8187,10 @@ msgstr "Show {n} more"
 msgid "Show all"
 msgstr "Show all"
 
+#: src/screens/companies/Companies.jsx
+msgid "Show all includes every tier. Turn it off to filter by tier."
+msgstr "Show all includes every tier. Turn it off to filter by tier."
+
 #: src/LoginModal.jsx
 msgid "Show API key"
 msgstr "Show API key"

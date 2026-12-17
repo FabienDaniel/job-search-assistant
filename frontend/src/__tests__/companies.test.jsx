@@ -141,6 +141,27 @@ describe('hidden companies', () => {
     expect(JSON.parse(localStorage.getItem('company_open_letters'))).toEqual(['A'])
   })
 
+  it('Show all ignores the tier filter, locks its buttons, and brings the filter back when turned off', async () => {
+    await mount([company('Alan', { tier: 1 }), company('Azur', { tier: 2 }), company('Axa', { tier: null })])
+    fireEvent.click(letter('A'))
+    const tierA = () => screen.getByRole('button', { name: /^Tier A/ })
+    fireEvent.click(tierA())
+    expect(screen.queryByText('Azur')).toBeNull()
+    toggleAll()
+    expect(screen.getByText('Azur')).toBeTruthy()
+    expect(screen.getByText('Axa')).toBeTruthy()
+    for (const name of [/^Tier A/, /^Tier B/, /^Tier C/, /^Untiered/]) {
+      const pill = screen.getByRole('button', { name })
+      expect(pill.getAttribute('aria-disabled')).toBe('true')
+      expect(pill.getAttribute('aria-pressed')).toBe('false')
+    }
+    fireEvent.click(screen.getByRole('button', { name: /^Tier B/ }))
+    toggleAll()
+    expect(tierA().getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('Alan')).toBeTruthy()
+    expect(screen.queryByText('Azur')).toBeNull()
+  })
+
   it('a search that only matches hidden companies offers Show all', async () => {
     await mount([company('Alan'), company('Beta', { hidden: true })])
     search('beta')

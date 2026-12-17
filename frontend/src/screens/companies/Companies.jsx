@@ -124,15 +124,17 @@ export default function Companies() {
     return m
   }, [companies, showAll])
 
+  // Show all ignores the tier filter. The picked tiers are kept for when it is turned off.
+  const tierFilter = useMemo(() => (showAll ? [] : tiers), [showAll, tiers])
   const matching = useMemo(() => {
     const q = query.trim().toLowerCase()
     return companies.filter((c) => {
-      if (tiers.length && !tiers.includes(tierKey(c))) return false
+      if (tierFilter.length && !tierFilter.includes(tierKey(c))) return false
       if (!q) return true
       const hay = [c.name, ...(c.aliases || []), ...(c.scrape_urls || []), ...Object.values(c.detected_scrape_types || {})].join(' ').toLowerCase()
       return hay.includes(q)
     })
-  }, [companies, query, tiers])
+  }, [companies, query, tierFilter])
   const filtered = useMemo(() => {
     // row ▲, health line and drawer banner all treat last_error as "needs attention"; sort and
     // count must agree, including skipping paused/acknowledged rows.
@@ -173,7 +175,7 @@ export default function Companies() {
   const bulkable = filtered.filter((c) => !c.hidden)
   const inactiveInFilter = bulkable.filter((c) => !c.active)
   const activeInFilter = bulkable.filter((c) => c.active)
-  const bulkHint = tiers.length || query.trim() || hiddenCount
+  const bulkHint = tierFilter.length || query.trim() || hiddenCount
     ? t`Applies to the ${bulkable.length} companies shown. Jobs already found are kept.`
     : t`Applies to all ${bulkable.length} companies · jobs already found are kept`
 
@@ -338,10 +340,10 @@ export default function Companies() {
           placeholder={t`Search name, alias, URL or ATS…`} ariaLabel={t`Search companies`} />
         <Rule vertical length={20} tone="line" style={{ margin: '0 3px' }} />
         {['1', '2', '3', 'none'].map((tier) => {
-          const on = tiers.includes(tier)
+          const on = tierFilter.includes(tier)
           return (
-            <Pill key={tier} on={on} onClick={() => setTiers((p) => p.includes(tier) ? p.filter((x) => x !== tier) : [...p, tier])}
-              title={t`Add to or remove from the filter. Multiple allowed. Saved in this browser.`}>
+            <Pill key={tier} on={on} disabled={showAll} onClick={() => setTiers((p) => p.includes(tier) ? p.filter((x) => x !== tier) : [...p, tier])}
+              title={showAll ? t`Show all includes every tier. Turn it off to filter by tier.` : t`Add to or remove from the filter. Multiple allowed. Saved in this browser.`}>
               {/* the count comes from the warm snapshot until the list settles, so
                   the pill is its final width on the first frame */}
               <span>{tier === 'none' ? t`Untiered` : tierLabel(tier, { long: true })}<span style={{ fontFamily: 'var(--mono)', fontSize: 10.5, opacity: 0.7, marginLeft: 6, ...warmStyle }}>{warmTier(tier) != null ? warmTier(tier) : NBSP}</span></span>
