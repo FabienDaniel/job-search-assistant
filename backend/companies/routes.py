@@ -11,6 +11,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.accounts.settings import default_resume_ids as _default_resume_ids
+from backend.companies.inputs import (
+    _checked_resume_ids,
+    _CompanyInputError,
+    _name_taken,
+)
+from backend.companies.serialize import _company_to_dict
 from backend.models.db import (
     Application,
     Company,
@@ -19,7 +25,6 @@ from backend.models.db import (
     get_db,
     is_acknowledged,
 )
-from backend.scraper.ats.registry import scrape_type
 
 logger = logging.getLogger("jobnavigator.companies")
 
@@ -187,83 +192,6 @@ def list_companies(
             )
         )
     return out
-
-
-class _CompanyInputError(Exception):
-    def __init__(self, status: int, code: str, message: str):
-        super().__init__(message)
-        self.status, self.code, self.message = status, code, message
-
-    def response(self):
-        from fastapi.responses import JSONResponse
-
-        return JSONResponse(
-            status_code=self.status,
-            content={"detail": self.code, "message": self.message},
-        )
-
-
-def _checked_resume_ids(db, value, stored=()) -> list:
-    """QA F10 / T4-01: `selected_resume_ids` holds "persona" and ids of the caller's own
-    base résumés only (the Resume query is account-scoped, so another account's id is not
-    found). Anything else is a 422 `invalid_resume_ids`, nothing written. An id the row
-    already holds that is no longer valid (the résumé was deleted since) is dropped
-    silently instead, so editing an older company never gets stuck on it."""
-    import uuid as _uuid
-
-    from backend.analyzer.cv_scorer import _PERSONA_KEY as PERSONA_ID
-    from backend.models.db import Resume
-
-    bad_shape = _CompanyInputError(
-        422,
-        "invalid_resume_ids",
-        "selected_resume_ids must be a list of your base résumé ids",
-    )
-    if value is None:
-        return []
-    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
-        raise bad_shape
-    parsed = {}
-    for v in value:
-        if v == PERSONA_ID:
-            continue
-        try:
-            parsed[v] = _uuid.UUID(v)
-        except ValueError:
-            parsed[v] = None
-    wanted = [u for u in parsed.values() if u is not None]
-    own = (
-        {
-            str(r)
-            for (r,) in db.query(Resume.id)
-            .filter(Resume.id.in_(wanted), Resume.is_base == True)
-            .all()
-        }
-        if wanted
-        else set()
-    )  # noqa: E712 (scoped)
-    stored = {str(s) for s in (stored or [])}
-    out, invalid = [], []
-    for v in value:
-        if v == PERSONA_ID or (parsed.get(v) is not None and str(parsed[v]) in own):
-            out.append(v)
-        elif v in stored:
-            continue  # stale id already on the row: dropped
-        else:
-            invalid.append(v)
-    if invalid:
-        raise _CompanyInputError(
-            422,
-            "invalid_resume_ids",
-            f"Not one of your base résumés: {', '.join(invalid[:5])}",
-        )
-    return out
-
-
-def _name_taken(name: str) -> _CompanyInputError:
-    return _CompanyInputError(
-        409, "name_taken", f"You already have a company named {name}."
-    )
 
 
 @router.post("")
@@ -570,60 +498,3 @@ async def test_scrape_company(company_id: str, db: Session = Depends(get_db)):
         return await preview(company, db)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
-
-def _company_to_dict(
-    c: Company,
-    application_count: int = 0,
-    h1b=None,
-    open_jobs: int = 0,
-    open_jobs_week: int = 0,
-    avg_fit=None,
-    last_error=None,
-    last_run_warning: bool = False,
-    last_run_at=None,
-    warning_acknowledged: bool = False,
-) -> dict:
-    urls = c.scrape_urls or []
-    detected_types = {url: scrape_type(url) for url in urls if url.strip()}
-    # h1b is a VisaCache row (or None) for this company — H-1B metrics live there now.
-    return {
-        "id": str(c.id),
-        "name": c.name,
-        "aliases": c.aliases or [],
-        "auto_scoring_depth": c.auto_scoring_depth,
-        "active": c.active,
-        "scrape_urls": urls,
-        "tier": c.tier,
-        "selected_resume_ids": c.selected_resume_ids or [],
-        "playwright_enabled": c.playwright_enabled,
-        "scrape_interval_minutes": c.scrape_interval_minutes,
-        "title_include_expr": c.title_include_expr,
-        "title_exclude_keywords": c.title_exclude_keywords or [],
-        "wait_for_selector": c.wait_for_selector,
-        "max_pages": c.max_pages or 5,
-        "jobspy_search_term": c.jobspy_search_term,
-        "h1b_slug": c.h1b_slug,
-        "detected_scrape_types": detected_types,
-        "application_count": application_count,
-        "open_jobs": open_jobs,
-        "open_jobs_week": open_jobs_week,
-        "avg_fit": avg_fit,
-        "last_error": last_error,
-        "last_run_warning": last_run_warning,
-        "last_run_at": last_run_at,
-        "warning_acknowledged_at": c.warning_acknowledged_at.isoformat()
-        if c.warning_acknowledged_at
-        else None,
-        # True while the acknowledgement still covers the newest run — the UI
-        # mutes the warning instead of hiding it, so the history stays readable.
-        "warning_acknowledged": warning_acknowledged,
-        "h1b_lca_count": h1b.lca_count if h1b else None,
-        "h1b_approval_rate": h1b.approval_rate if h1b else None,
-        "h1b_median_salary": h1b.median_salary if h1b else None,
-        "h1b_last_checked": h1b.fetched_at.isoformat()
-        if (h1b and h1b.fetched_at)
-        else None,
-        "last_scraped_at": c.last_scraped_at.isoformat() if c.last_scraped_at else None,
-        "notes": c.notes,
-    }

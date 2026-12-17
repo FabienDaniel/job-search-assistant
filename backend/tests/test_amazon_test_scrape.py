@@ -46,7 +46,7 @@ def _fake_amazon(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_amazon_url_is_read_by_the_amazon_handler(test_db, _fake_amazon):
-    from backend.api.routes_companies import test_scrape_company
+    from backend.companies.routes import test_scrape_company
 
     c = Company(
         name="ZZ Amazon",

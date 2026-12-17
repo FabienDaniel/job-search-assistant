@@ -18,7 +18,7 @@ def _stub_h1b_background(monkeypatch):
         return None
 
     # Stub both the private BackgroundTasks target and the underlying fetcher.
-    import backend.api.routes_companies as rc
+    import backend.companies.routes as rc
 
     monkeypatch.setattr(rc, "_fire_h1b_async", _noop, raising=False)
     try:

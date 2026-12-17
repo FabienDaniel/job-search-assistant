@@ -5,8 +5,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi import HTTPException
 
-from backend.api.routes_companies import acknowledge_company_warning
 from backend.api.routes_searches import acknowledge_search_warning
+from backend.companies.routes import acknowledge_company_warning
 from backend.models.db import Company, ScrapeLog, Search, is_acknowledged
 
 MISSING_ID = "d4dddddd-ddd4-4dd4-8ddd-dddddddddddd"

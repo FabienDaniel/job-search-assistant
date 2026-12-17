@@ -536,7 +536,7 @@ def test_duplicate_name_is_409_name_taken(client):
 def test_concurrent_same_name_create_is_409_not_500(client, test_db, monkeypatch):
     """The second request passed the name check before the first one committed: the
     unique constraint catches it, and the answer is 409 `name_taken`."""
-    import backend.api.routes_companies as rc
+    import backend.companies.routes as rc
     import backend.models.db as db_mod
 
     real = rc._checked_resume_ids

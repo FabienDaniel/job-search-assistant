@@ -13,7 +13,7 @@ msgid " · {0} archived"
 msgstr " · {0} archived"
 
 #. placeholder {0}: company.h1b_approval_rate
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid " · {0}% approved"
 msgstr " · {0}% approved"
 
@@ -22,11 +22,11 @@ msgstr " · {0}% approved"
 msgid " · {0}% direct links"
 msgstr " · {0}% direct links"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid " · {bodyExcluded} would be ignored (body phrases)"
 msgstr " · {bodyExcluded} would be ignored (body phrases)"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid " · {bodyUnchecked} with the posting body text check skipped"
 msgstr " · {bodyUnchecked} with the posting body text check skipped"
 
@@ -35,11 +35,11 @@ msgid " · {nStale} with no reply for 7+ days"
 msgstr " · {nStale} with no reply for 7+ days"
 
 #. placeholder {0}: Math.max(0, passCo - kept - bodyExcluded)
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid " · {passCo} pass this company's filters · {0} removed by the global exclude list"
 msgstr " · {passCo} pass this company's filters · {0} removed by the global exclude list"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid " · {rejected} invalid"
 msgstr " · {rejected} invalid"
 
@@ -88,7 +88,7 @@ msgstr " · scoring again"
 msgid " · showing {0}"
 msgstr " · showing {0}"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid " · showing the first {limit}"
 msgstr " · showing the first {limit}"
 
@@ -150,7 +150,7 @@ msgstr "· {nBodyUnchecked} with the posting body text check skipped"
 msgid "· backend v{backendVersion}"
 msgstr "· backend v{backendVersion}"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "· Exclude"
 msgstr "· Exclude"
 
@@ -229,7 +229,7 @@ msgstr "(all bases + Persona)"
 msgid "(locked)"
 msgstr "(locked)"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "(Product OR Project) AND Manager"
 msgstr "(Product OR Project) AND Manager"
 
@@ -375,13 +375,13 @@ msgstr "{0, plural, one {Wrong PIN · # try left} other {Wrong PIN · # tries le
 #. placeholder {0}: c.name
 #. placeholder {1}: c.h1b_lca_count
 #. placeholder {2}: c.h1b_approval_rate
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "{0} · {1} H-1B filings, {2}% approved. Used for each job's H-1B verdict."
 msgstr "{0} · {1} H-1B filings, {2}% approved. Used for each job's H-1B verdict."
 
 #. placeholder {0}: c.name
 #. placeholder {1}: c.h1b_lca_count
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "{0} · {1} H-1B filings. Used for each job's H-1B verdict."
 msgstr "{0} · {1} H-1B filings. Used for each job's H-1B verdict."
 
@@ -399,7 +399,7 @@ msgstr "{0} · adds a new copy"
 #. placeholder {0}: company.last_error ? t`Last scrape run` : t`Detected in recent runs`
 #. placeholder {1}: ago(company.last_run_at || company.last_scraped_at)
 #. placeholder {2}: bannerMuted ? ` · ${company.active ? t`acknowledged ${ago(company.warning_acknowledged_at)}` : t`paused, so it is not counted`}` : null
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "{0} · last ran {1}{2}"
 msgstr "{0} · last ran {1}{2}"
 
@@ -419,13 +419,13 @@ msgid "{0} (owner)"
 msgstr "{0} (owner)"
 
 #. placeholder {0}: c.name
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "{0} acknowledged — it stops counting until a later run fails"
 msgstr "{0} acknowledged — it stops counting until a later run fails"
 
 #. placeholder {0}: c.name
 #. placeholder {0}: s.name
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/Searches.jsx
 msgid "{0} actions"
 msgstr "{0} actions"
@@ -452,17 +452,17 @@ msgid "{0} characters"
 msgstr "{0} characters"
 
 #. placeholder {0}: targets.length
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "{0} companies made active"
 msgstr "{0} companies made active"
 
 #. placeholder {0}: targets.length
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "{0} companies made inactive"
 msgstr "{0} companies made inactive"
 
 #. placeholder {0}: c.name
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "{0} deleted"
 msgstr "{0} deleted"
 
@@ -487,7 +487,7 @@ msgstr "{0} filtered offers · {1} arrived today · {2} not yet scored"
 
 #. placeholder {0}: found + rejected
 #. placeholder {1}: Math.max(0, found - kept - bodyExcluded)
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "{0} found · {kept} kept · {1} removed by title filter"
 msgstr "{0} found · {kept} kept · {1} removed by title filter"
 
@@ -543,7 +543,7 @@ msgstr "{0} on the last run"
 #. placeholder {0}: c.open_jobs || 0
 #. placeholder {1}: c.name
 #. placeholder {2}: c.open_jobs_week || 0
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "{0} open roles from {1} in the Job Feed · {2} found in the last 7 days — everything discovered, including titles the filters rejected"
 msgstr "{0} open roles from {1} in the Job Feed · {2} found in the last 7 days — everything discovered, including titles the filters rejected"
 
@@ -563,7 +563,7 @@ msgid "{0} scored jobs · best résumé per job"
 msgstr "{0} scored jobs · best résumé per job"
 
 #. placeholder {0}: showShots ? t`Hide` : t`Show`
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "{0} screenshots"
 msgstr "{0} screenshots"
 
@@ -571,7 +571,7 @@ msgstr "{0} screenshots"
 #. placeholder {0}: ids.length
 #. placeholder {0}: rescoreSel.length
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/JobFeed.jsx
 msgid "{0} selected"
 msgstr "{0} selected"
@@ -594,7 +594,7 @@ msgstr "{0} to review"
 #. placeholder {0}: warm.n
 #. placeholder {1}: warm.active
 #. placeholder {2}: warm.down
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "{0} tracked · {1} active · {2} need attention"
 msgstr "{0} tracked · {1} active · {2} need attention"
 
@@ -762,7 +762,7 @@ msgstr "{d} d ago"
 msgid "{d}d"
 msgstr "{d}d"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/format.js
 #: src/time.js
 msgid "{d}d ago"
 msgstr "{d}d ago"
@@ -793,7 +793,7 @@ msgid "{h}h {0}m"
 msgstr "{h}h {0}m"
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/format.js
 #: src/screens/JobFeed.jsx
 #: src/screens/ResumeEditor.jsx
 #: src/screens/Resumes.jsx
@@ -809,7 +809,7 @@ msgid "{inPlay} open"
 msgstr "{inPlay} open"
 
 #. placeholder {0}: company.h1b_approval_rate ? t` · ${company.h1b_approval_rate}% approved` : ''
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "{lca} H-1B filings on record{0}. Each job's H-1B verdict is based on these."
 msgstr "{lca} H-1B filings on record{0}. Each job's H-1B verdict is based on these."
 
@@ -831,7 +831,7 @@ msgstr "{m} min ago"
 msgid "{m}m"
 msgstr "{m}m"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/format.js
 #: src/screens/ResumeEditor.jsx
 #: src/screens/Searches.jsx
 #: src/screens/Stats.jsx
@@ -918,7 +918,7 @@ msgstr "{n} of {0} set"
 msgid "{name} — click to rename"
 msgstr "{name} — click to rename"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "{nApp, plural, one {# application} other {# applications}}"
 msgstr "{nApp, plural, one {# application} other {# applications}}"
 
@@ -950,7 +950,7 @@ msgstr "{nsc} résumé reports"
 msgid "{nTitleFiltered} title-filtered"
 msgstr "{nTitleFiltered} title-filtered"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "{nUrl, plural, one {# career URL} other {# career URLs}}"
 msgstr "{nUrl, plural, one {# career URL} other {# career URLs}}"
 
@@ -1046,7 +1046,7 @@ msgstr "+ {0} more ›"
 msgid "+ Add account"
 msgstr "+ Add account"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/fields.jsx
 msgid "+ Add another career page"
 msgstr "+ Add another career page"
 
@@ -1058,7 +1058,7 @@ msgstr "+ Add answer"
 msgid "+ Add bullet"
 msgstr "+ Add bullet"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "+ Add company"
 msgstr "+ Add company"
 
@@ -1280,7 +1280,8 @@ msgstr "A tailored copy already exists — tailoring again adds another"
 msgid "A tailored copy already exists for this job."
 msgstr "A tailored copy already exists for this job."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 #: src/screens/Searches.jsx
 msgid "A test is already running"
 msgstr "A test is already running"
@@ -1290,7 +1291,7 @@ msgstr "A test is already running"
 msgid "A Test of “{0}” is still running"
 msgstr "A Test of “{0}” is still running"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "A to Z"
 msgstr "A to Z"
 
@@ -1328,7 +1329,7 @@ msgstr "Accounts"
 msgid "Accounts: up to five people share one install, each with their own jobs, résumés, applications and settings, behind an optional PIN. Scraping is shared, so a board both of you follow is fetched once. Add someone in Settings › Accounts."
 msgstr "Accounts: up to five people share one install, each with their own jobs, résumés, applications and settings, behind an optional PIN. Scraping is shared, so a board both of you follow is fetched once. Add someone in Settings › Accounts."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 #: src/screens/Searches.jsx
 msgid "Acknowledge"
 msgstr "Acknowledge"
@@ -1336,13 +1337,14 @@ msgstr "Acknowledge"
 #. placeholder {0}: ago(c.warning_acknowledged_at)
 #. placeholder {0}: ago(company.warning_acknowledged_at)
 #. placeholder {0}: ago(s.warning_acknowledged_at)
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 #: src/screens/Searches.jsx
 msgid "acknowledged {0}"
 msgstr "acknowledged {0}"
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "Acme"
 msgstr "Acme"
 
@@ -1354,7 +1356,7 @@ msgstr "Actions such as saving a job, running a search or exporting a résumé (
 msgid "Activate a company"
 msgstr "Activate a company"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/Searches.jsx
 msgid "Active"
 msgstr "Active"
@@ -1395,7 +1397,7 @@ msgstr "Add account — the limit is {max} accounts"
 msgid "Add account…"
 msgstr "Add account…"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "Add company"
 msgstr "Add company"
 
@@ -1415,7 +1417,7 @@ msgstr "Add models that are not in the built-in list. Search uses the provider�
 msgid "Add new or unlisted models and remove your additions."
 msgstr "Add new or unlisted models and remove your additions."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Add one with + Add company — its career page is scraped and the jobs appear in the Feed."
 msgstr "Add one with + Add company — its career page is scraped and the jobs appear in the Feed."
 
@@ -1423,7 +1425,7 @@ msgstr "Add one with + Add company — its career page is scraped and the jobs a
 msgid "Add this model to the catalog"
 msgstr "Add this model to the catalog"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Add to or remove from the filter. Multiple allowed. Saved in this browser."
 msgstr "Add to or remove from the filter. Multiple allowed. Saved in this browser."
 
@@ -1492,7 +1494,7 @@ msgstr "AI"
 msgid "AI recommendations"
 msgstr "AI recommendations"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "Aliases"
 msgstr "Aliases"
 
@@ -1592,7 +1594,7 @@ msgstr "Also hides jobs without a listed salary"
 msgid "Also hides unscored jobs"
 msgstr "Also hides unscored jobs"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Also known as"
 msgstr "Also known as"
 
@@ -1606,7 +1608,7 @@ msgid "Also scores the copy afterwards at {chain} depth · 1 more LLM call · ch
 msgstr "Also scores the copy afterwards at {chain} depth · 1 more LLM call · change under Settings › AI"
 
 #. placeholder {0}: aliases.join(', ')
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Also scraped as {0}"
 msgstr "Also scraped as {0}"
 
@@ -1618,7 +1620,8 @@ msgstr "Also sent with Yes, as the app is used"
 msgid "Alt — cool slate"
 msgstr "Alt — cool slate"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Alt names, comma-separated"
 msgstr "Alt names, comma-separated"
 
@@ -1747,7 +1750,7 @@ msgstr "Application stage"
 msgid "Applications"
 msgstr "Applications"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Applications recorded for this company"
 msgstr "Applications recorded for this company"
 
@@ -1798,12 +1801,12 @@ msgid "Applies the auto-reject threshold."
 msgstr "Applies the auto-reject threshold."
 
 #. placeholder {0}: filtered.length
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Applies to all {0} companies · jobs already found are kept"
 msgstr "Applies to all {0} companies · jobs already found are kept"
 
 #. placeholder {0}: filtered.length
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Applies to the {0} companies shown. Jobs already found are kept."
 msgstr "Applies to the {0} companies shown. Jobs already found are kept."
 
@@ -1811,7 +1814,7 @@ msgstr "Applies to the {0} companies shown. Jobs already found are kept."
 msgid "Apply"
 msgstr "Apply"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Apps"
 msgstr "Apps"
 
@@ -1879,7 +1882,7 @@ msgstr "at minute {minuteTxt} of hour {hourTxt}"
 msgid "At most {max} accounts"
 msgstr "At most {max} accounts"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "ATS detected from the career URLs"
 msgstr "ATS detected from the career URLs"
 
@@ -1895,7 +1898,7 @@ msgstr "Aug"
 msgid "Authorized to work in the US?"
 msgstr "Authorized to work in the US?"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Auto-detect"
 msgstr "Auto-detect"
 
@@ -1919,7 +1922,7 @@ msgstr "Auto-score after tailoring"
 msgid "Auto-scoring"
 msgstr "Auto-scoring"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 #: src/screens/Searches.jsx
 msgid "Auto-scoring depth"
 msgstr "Auto-scoring depth"
@@ -1949,12 +1952,12 @@ msgstr "autosaves"
 msgid "available in every model picker"
 msgstr "available in every model picker"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Average fit"
 msgstr "Average fit"
 
 #. placeholder {0}: c.avg_fit
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Average fit {0} across this company's scored roles"
 msgstr "Average fit {0} across this company's scored roles"
 
@@ -1966,7 +1969,7 @@ msgstr "Average fit across copies tailored from Persona (archived included)"
 msgid "Average fit across this base's scored copies (archived included)"
 msgstr "Average fit across this base's scored copies (archived included)"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Average fit across this company's scored roles"
 msgstr "Average fit across this company's scored roles"
 
@@ -2047,7 +2050,7 @@ msgstr "Behance on Remote searches: jobs open to this country, worldwide jobs in
 msgid "Best open score"
 msgstr "Best open score"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Best-scoring companies first"
 msgstr "Best-scoring companies first"
 
@@ -2059,7 +2062,7 @@ msgstr "Bisexual"
 msgid "Black/African American"
 msgstr "Black/African American"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Blank follows the schedule set in Settings."
 msgstr "Blank follows the schedule set in Settings."
 
@@ -2078,7 +2081,7 @@ msgid "Boards: {0}"
 msgstr "Boards: {0}"
 
 #. placeholder {0}: j.body_excluded_by
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "Body exclusion: {0}"
 msgstr "Body exclusion: {0}"
 
@@ -2145,7 +2148,7 @@ msgstr "Calls"
 #: src/ConfirmDialog.jsx
 #: src/CopyFrom.jsx
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Resumes.jsx
@@ -2159,7 +2162,8 @@ msgstr "Cancel"
 msgid "Career page"
 msgstr "Career page"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
+#: src/screens/companies/fields.jsx
 msgid "Career page URL"
 msgstr "Career page URL"
 
@@ -2183,7 +2187,7 @@ msgstr "Category"
 msgid "Change PIN"
 msgstr "Change PIN"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Change row order"
 msgstr "Change row order"
 
@@ -2267,7 +2271,7 @@ msgstr "Cleanup after"
 msgid "Clear"
 msgstr "Clear"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/JobFeed.jsx
 msgid "Clear filters"
 msgstr "Clear filters"
@@ -2280,23 +2284,24 @@ msgstr "Clear search"
 msgid "Clear the selection"
 msgstr "Clear the selection"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Click to pause scraping"
 msgstr "Click to pause scraping"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Click to resume scraping"
 msgstr "Click to resume scraping"
 
 #. placeholder {0}: p.clicked_via?.selector || ''
 #. placeholder {1}: p.clicked_via?.text || ''
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "Clicked {0} — {1}"
 msgstr "Clicked {0} — {1}"
 
 #: src/NewUiModal.jsx
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 #: src/screens/ResumeEditor.jsx
 #: src/screens/Searches.jsx
 #: src/ui.jsx
@@ -2393,7 +2398,7 @@ msgstr "Coming in the redesign"
 msgid "Comma-separated alternatives are searched separately and merged. The board ANDs bare words, so keep each term short."
 msgstr "Comma-separated alternatives are searched separately and merged. The board ANDs bare words, so keep each term short."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Comma-separated. Applied after the match above."
 msgstr "Comma-separated. Applied after the match above."
 
@@ -2401,7 +2406,7 @@ msgstr "Comma-separated. Applied after the match above."
 msgid "Common schedules"
 msgstr "Common schedules"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/SettingsAccounts.jsx
 #: src/Shell.jsx
 #: src/useTitle.js
@@ -2409,7 +2414,7 @@ msgid "Companies"
 msgstr "Companies"
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/ResumeSections.jsx
 #: src/screens/Searches.jsx
@@ -2438,11 +2443,12 @@ msgid "Company include · exact"
 msgstr "Company include · exact"
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Company name"
 msgstr "Company name"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "Company name is required"
 msgstr "Company name is required"
 
@@ -2632,11 +2638,11 @@ msgid "Could not acknowledge “{0}”"
 msgstr "Could not acknowledge “{0}”"
 
 #. placeholder {0}: c.name
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Could not acknowledge {0}"
 msgstr "Could not acknowledge {0}"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "Could not add company"
 msgstr "Could not add company"
 
@@ -2685,7 +2691,7 @@ msgid "Could not delete “{0}”"
 msgstr "Could not delete “{0}”"
 
 #. placeholder {0}: c.name
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Could not delete {0}"
 msgstr "Could not delete {0}"
 
@@ -2735,7 +2741,7 @@ msgstr "Could not list your résumés"
 msgid "Could not load applications"
 msgstr "Could not load applications"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Could not load companies"
 msgstr "Could not load companies"
 
@@ -2885,7 +2891,7 @@ msgstr "Could not save — try again."
 msgid "Could not save — your last edit is not stored."
 msgstr "Could not save — your last edit is not stored."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Could not save company changes"
 msgstr "Could not save company changes"
 
@@ -2935,7 +2941,7 @@ msgstr "Could not start {0}"
 msgid "Could not start the refresh"
 msgstr "Could not start the refresh"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Could not start the scrape"
 msgstr "Could not start the scrape"
 
@@ -2953,7 +2959,7 @@ msgid "Could not switch to {0}"
 msgstr "Could not switch to {0}"
 
 #. placeholder {0}: targets.length
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Could not update {failed} of {0} companies"
 msgstr "Could not update {failed} of {0} companies"
 
@@ -2969,7 +2975,7 @@ msgstr "Couldn’t check which account this is — settings are read-only until 
 msgid "Couldn't ignore \"{name}\""
 msgstr "Couldn't ignore \"{name}\""
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Couldn’t load companies"
 msgstr "Couldn’t load companies"
 
@@ -3117,11 +3123,11 @@ msgstr "Credentials are in Settings › Accounts"
 msgid "Cron needs 5 fields"
 msgstr "Cron needs 5 fields"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "CSS selector"
 msgstr "CSS selector"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "CSS selector the page must render before reading."
 msgstr "CSS selector the page must render before reading."
 
@@ -3242,7 +3248,7 @@ msgstr "Declined — the base text is restored"
 msgid "Dedup tracking params"
 msgstr "Dedup tracking params"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Default"
 msgstr "Default"
 
@@ -3291,7 +3297,7 @@ msgid "Degree"
 msgstr "Degree"
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/ResumeEditor.jsx
 #: src/screens/Searches.jsx
@@ -3311,7 +3317,7 @@ msgid "Delete “{0}”?"
 msgstr "Delete “{0}”?"
 
 #. placeholder {0}: c.name
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Delete {0}?"
 msgstr "Delete {0}?"
 
@@ -3319,7 +3325,7 @@ msgstr "Delete {0}?"
 msgid "Delete application"
 msgstr "Delete application"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Delete company"
 msgstr "Delete company"
 
@@ -3356,7 +3362,7 @@ msgstr "Delete the application for “{0}”?"
 msgid "Demographics · EEO"
 msgstr "Demographics · EEO"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 #: src/screens/JobFeed.jsx
 msgid "Depth"
 msgstr "Depth"
@@ -3385,7 +3391,7 @@ msgstr "Detailed"
 msgid "Details used to fill application forms: contact, work authorization, EEO answers, salary and reusable screener answers. Not used for résumés or scoring."
 msgstr "Details used to fill application forms: contact, work authorization, EEO answers, salary and reusable screener answers. Not used for résumés or scoring."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Detected in recent runs"
 msgstr "Detected in recent runs"
 
@@ -3411,11 +3417,11 @@ msgid "Disabled — replies only show as raw snippets."
 msgstr "Disabled — replies only show as raw snippets."
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Discard"
 msgstr "Discard"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Discard changes?"
 msgstr "Discard changes?"
 
@@ -3444,7 +3450,7 @@ msgstr "Discovered via {0}"
 msgid "Display"
 msgstr "Display"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Display name"
 msgstr "Display name"
 
@@ -3496,7 +3502,7 @@ msgstr "Download zip"
 msgid "Draft"
 msgstr "Draft"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "Drop"
 msgstr "Drop"
 
@@ -3627,7 +3633,7 @@ msgstr "Edit {0}’s policies"
 msgid "Edit a base résumé and fill Persona (contact, work auth) so jobs score against your profile."
 msgstr "Edit a base résumé and fill Persona (contact, work auth) so jobs score against your profile."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Edit config"
 msgstr "Edit config"
 
@@ -3664,7 +3670,7 @@ msgid "edits here affect new copies only"
 msgstr "edits here affect new copies only"
 
 #. placeholder {0}: cur.company.name
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Edits to {0} have not been saved."
 msgstr "Edits to {0} have not been saved."
 
@@ -3741,7 +3747,7 @@ msgstr "Enter the local model name…"
 msgid "Enter your dashboard API key — you can view or change it later in Settings."
 msgstr "Enter your dashboard API key — you can view or change it later in Settings."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "error · {warn}"
 msgstr "error · {warn}"
 
@@ -4068,7 +4074,7 @@ msgstr "From résumé"
 msgid "From which base"
 msgstr "From which base"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/fields.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Searches.jsx
 msgid "Full"
@@ -4095,7 +4101,7 @@ msgstr "Full output schema"
 msgid "Full report"
 msgstr "Full report"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/fields.jsx
 msgid "Full report with keywords and requirements"
 msgstr "Full report with keywords and requirements"
 
@@ -4163,7 +4169,7 @@ msgstr "Generation finished — check the list for the letter."
 msgid "github.com/vesaias/JobNavigator ↗"
 msgstr "github.com/vesaias/JobNavigator ↗"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 #: src/screens/Searches.jsx
 msgid "Global"
 msgstr "Global"
@@ -4216,7 +4222,7 @@ msgstr "Google Jobs"
 msgid "Google usually returns a JavaScript check page instead of job data, and this scraper cannot read that page."
 msgstr "Google usually returns a JavaScript check page instead of job data, and this scraper cannot read that page."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/ats.js
 msgid "google.com/about/careers"
 msgstr "google.com/about/careers"
 
@@ -4232,11 +4238,11 @@ msgstr "Green Paper"
 msgid "Greeting"
 msgstr "Greeting"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Groups companies for filtering and bulk actions."
 msgstr "Groups companies for filtering and bulk actions."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "H-1B employer name"
 msgstr "H-1B employer name"
 
@@ -4277,12 +4283,12 @@ msgstr "Header"
 msgid "Headline, e.g. Senior Product Manager"
 msgstr "Headline, e.g. Senior Product Manager"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Health"
 msgstr "Health"
 
 #. placeholder {0}: ago(c.last_scraped_at)
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "healthy · scraped {0}"
 msgstr "healthy · scraped {0}"
 
@@ -4302,7 +4308,7 @@ msgstr "Hidden — postings open at last selected zoom level."
 msgid "hide"
 msgstr "hide"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 #: src/screens/Settings.jsx
 msgid "Hide"
 msgstr "Hide"
@@ -4412,7 +4418,7 @@ msgstr "I am a protected veteran"
 msgid "id"
 msgstr "id"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Identity and sources"
 msgstr "Identity and sources"
 
@@ -4438,7 +4444,7 @@ msgstr "Ignore everywhere"
 msgid "Ignore newsletters and job-alert email."
 msgstr "Ignore newsletters and job-alert email."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Searches.jsx
 msgid "Ignored"
@@ -4496,20 +4502,20 @@ msgstr "in {monthList}"
 msgid "In your feed shortlist"
 msgstr "In your feed shortlist"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Inactive"
 msgstr "Inactive"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Inactive — jobs already found are kept"
 msgstr "Inactive — jobs already found are kept"
 
 #. placeholder {0}: ago(c.last_scraped_at)
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "inactive · last run {0}"
 msgstr "inactive · last run {0}"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "Include"
 msgstr "Include"
 
@@ -4550,7 +4556,7 @@ msgstr "Instant · no LLM cost"
 msgid "Integrations"
 msgstr "Integrations"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 #: src/screens/Searches.jsx
 msgid "intern, junior, associate"
 msgstr "intern, junior, associate"
@@ -4667,7 +4673,7 @@ msgstr "Jobright hands out a 60-day cookie. The scraper stores it, reuses it acr
 msgid "Jobs"
 msgstr "Jobs"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Jobs already found are kept."
 msgstr "Jobs already found are kept."
 
@@ -4675,7 +4681,7 @@ msgstr "Jobs already found are kept."
 msgid "Jobs are captured while you browse linkedin.com/jobs/collections pages. The filters below are applied on import."
 msgstr "Jobs are captured while you browse linkedin.com/jobs/collections pages. The filters below are applied on import."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "Jobs are read from the board's API, so no page settings are needed."
 msgstr "Jobs are read from the board's API, so no page settings are needed."
 
@@ -4699,7 +4705,7 @@ msgstr "Jobs open to this country, worldwide jobs included."
 msgid "Jobs this search already found are kept."
 msgstr "Jobs this search already found are kept."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/ats.js
 msgid "jobs.lever.co/"
 msgstr "jobs.lever.co/"
 
@@ -4735,7 +4741,7 @@ msgstr "Jump to {title}"
 msgid "Jun"
 msgstr "Jun"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/format.js
 #: src/screens/JobFeed.jsx
 #: src/screens/ResumeEditor.jsx
 #: src/screens/Resumes.jsx
@@ -4760,7 +4766,7 @@ msgstr "Keep it"
 msgid "keep placeholders like {0} as written; they are filled in when the prompt runs"
 msgstr "keep placeholders like {0} as written; they are filled in when the prompt runs"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 #: src/screens/Searches.jsx
 msgid "Kept"
 msgstr "Kept"
@@ -4839,15 +4845,15 @@ msgid "Last run finished cleanly but returned no jobs"
 msgstr "Last run finished cleanly but returned no jobs"
 
 #. placeholder {0}: ago(c.last_scraped_at)
-#: src/screens/Companies.jsx
+#: src/screens/companies/format.js
 msgid "last run found nothing · {0}"
 msgstr "last run found nothing · {0}"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Last scrape"
 msgstr "Last scrape"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Last scrape run"
 msgstr "Last scrape run"
 
@@ -4870,7 +4876,7 @@ msgid "Last selected: the template you last picked in the résumé editor (yours
 msgstr "Last selected: the template you last picked in the résumé editor (yours only, never another account’s). A template: every new résumé gets it. Applies to a blank or imported résumé and one tailored from Persona; a copy tailored from a résumé keeps that résumé’s template. Before any pick, the first template on the list."
 
 #. placeholder {0}: ago(c.last_scraped_at)
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Last successful run {0}"
 msgstr "Last successful run {0}"
 
@@ -4907,7 +4913,7 @@ msgstr "Letter length"
 msgid "Levels.fyi URL · filters applied"
 msgstr "Levels.fyi URL · filters applied"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/fields.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Searches.jsx
 #: src/theme.js
@@ -4934,7 +4940,7 @@ msgstr "Light: each new job gets a score. Open the job to generate a full report
 msgid "Light: score and one line, low cost. Full: adds keyword coverage, requirement mapping and a written report. Each company and search can override this."
 msgstr "Light: score and one line, low cost. Full: adds keyword coverage, requirement mapping and a written report. Each company and search can override this."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "Link"
 msgstr "Link"
 
@@ -5095,7 +5101,7 @@ msgstr "Log application"
 msgid "Login failed: {reason}"
 msgstr "Login failed: {reason}"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Longest since last run"
 msgstr "Longest since last run"
 
@@ -5118,16 +5124,16 @@ msgid "Main session"
 msgstr "Main session"
 
 #. placeholder {0}: inactiveInFilter.length
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Make {0} active"
 msgstr "Make {0} active"
 
 #. placeholder {0}: activeInFilter.length
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Make {0} inactive"
 msgstr "Make {0} inactive"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Make active"
 msgstr "Make active"
 
@@ -5135,7 +5141,7 @@ msgstr "Make active"
 msgid "Make copy"
 msgstr "Make copy"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Make inactive — jobs already found are kept"
 msgstr "Make inactive — jobs already found are kept"
 
@@ -5197,7 +5203,7 @@ msgstr "Max parallel tailors"
 msgid "Maximize"
 msgstr "Maximize"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Maximum number of result pages to read."
 msgstr "Maximum number of result pages to read."
 
@@ -5322,7 +5328,7 @@ msgid "More"
 msgstr "More"
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Searches.jsx
@@ -5338,7 +5344,7 @@ msgstr "More detail"
 msgid "More detail about {0}"
 msgstr "More detail about {0}"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Most roles in the feed first"
 msgstr "Most roles in the feed first"
 
@@ -5374,7 +5380,7 @@ msgid "Moved to {0}."
 msgstr "Moved to {0}."
 
 #. placeholder {0}: c.h1b_slug || 'auto-detected'
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "MyVisaJobs company id · {0}"
 msgstr "MyVisaJobs company id · {0}"
 
@@ -5393,18 +5399,18 @@ msgstr "Name is required"
 msgid "Native American"
 msgstr "Native American"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 #: src/Shell.jsx
 msgid "needs attention"
 msgstr "needs attention"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/Shell.jsx
 msgid "Needs attention"
 msgstr "Needs attention"
 
 #. placeholder {0}: warnTextOf(c, downMap[c.id])
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Needs attention — {0}"
 msgstr "Needs attention — {0}"
 
@@ -5448,20 +5454,20 @@ msgid "New jobs · last 30 days"
 msgstr "New jobs · last 30 days"
 
 #. placeholder {0}: selNames.length ? selNames.join(', ') : t`your default résumé from Settings`
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "New jobs are scored against {0} as they arrive."
 msgstr "New jobs are scored against {0} as they arrive."
 
 #. placeholder {0}: selNames.join(', ')
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "New jobs are scored against {0}."
 msgstr "New jobs are scored against {0}."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/fields.jsx
 msgid "New jobs are stored unscored"
 msgstr "New jobs are stored unscored"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "New jobs arrive unscored — you can score them by hand from the feed."
 msgstr "New jobs arrive unscored — you can score them by hand from the feed."
 
@@ -5567,15 +5573,15 @@ msgid "No cached page available"
 msgstr "No cached page available"
 
 #. placeholder {0}: tiers.map((t) => (t === null || t === 'none' || t === 'untiered' ? 'Untiered' : tierLabel(t, { long: true }))).join(', ')
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "No companies in {0}."
 msgstr "No companies in {0}."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "No companies match"
 msgstr "No companies match"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "No companies yet"
 msgstr "No companies yet"
 
@@ -5603,7 +5609,7 @@ msgstr "No fit"
 msgid "No H-1B filings on record"
 msgstr "No H-1B filings on record"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "No H-1B filings on record, so jobs show H-1B Unknown. Leave blank to detect the company from its name."
 msgstr "No H-1B filings on record, so jobs show H-1B Unknown. Leave blank to detect the company from its name."
 
@@ -5611,7 +5617,7 @@ msgstr "No H-1B filings on record, so jobs show H-1B Unknown. Leave blank to det
 msgid "No history recorded yet."
 msgstr "No history recorded yet."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "No job links found on this page."
 msgstr "No job links found on this page."
 
@@ -5668,7 +5674,7 @@ msgstr "no models for this provider — add one under Model catalog"
 msgid "No movement for {0} days"
 msgstr "No movement for {0} days"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "No next button found"
 msgstr "No next button found"
 
@@ -5724,7 +5730,7 @@ msgstr "No scheduled jobs."
 msgid "No scored jobs yet."
 msgstr "No scored jobs yet."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "No scored roles yet"
 msgstr "No scored roles yet"
 
@@ -5789,7 +5795,7 @@ msgstr "Non-binary"
 msgid "none"
 msgstr "none"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/fields.jsx
 msgid "None"
 msgstr "None"
 
@@ -5825,7 +5831,7 @@ msgstr "not scored yet"
 msgid "Not scored yet"
 msgstr "Not scored yet"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "not scraped yet"
 msgstr "not scraped yet"
 
@@ -5873,7 +5879,7 @@ msgstr "Nothing archived yet. A copy is archived when its application is rejecte
 msgid "Nothing matches “{q}” — search covers base names, company names, and job titles."
 msgstr "Nothing matches “{q}” — search covers base names, company names, and job titles."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Nothing matches \"{query}\" in names, aliases, URLs or ATS."
 msgstr "Nothing matches \"{query}\" in names, aliases, URLs or ATS."
 
@@ -5893,7 +5899,7 @@ msgstr "Nothing passed the filters."
 msgid "Nothing scraped yet"
 msgstr "Nothing scraped yet"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Nothing selected, so new jobs use your default résumé from Settings."
 msgstr "Nothing selected, so new jobs use your default résumé from Settings."
 
@@ -5924,7 +5930,7 @@ msgstr "Nov"
 msgid "now"
 msgstr "now"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Ø Fit"
 msgstr "Ø Fit"
 
@@ -5936,7 +5942,7 @@ msgstr "Oct"
 msgid "of every month"
 msgstr "of every month"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/fields.jsx
 #: src/screens/Searches.jsx
 #: src/time.js
 msgid "Off"
@@ -6076,7 +6082,7 @@ msgstr "Only the owner can run {0}"
 msgid "Open"
 msgstr "Open"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Open · 7d"
 msgstr "Open · 7d"
 
@@ -6086,7 +6092,7 @@ msgid "Open {0} — the base résumé"
 msgstr "Open {0} — the base résumé"
 
 #. placeholder {0}: urls.length
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Open {0} career pages"
 msgstr "Open {0} career pages"
 
@@ -6099,7 +6105,7 @@ msgstr "Open ↗"
 msgid "Open = not rejected"
 msgstr "Open = not rejected"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Open career page"
 msgstr "Open career page"
 
@@ -6148,11 +6154,11 @@ msgstr "Open posting ↗"
 msgid "Open posting ↗ · original may have expired"
 msgstr "Open posting ↗ · original may have expired"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Open roles"
 msgstr "Open roles"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Open roles in the Job Feed · postings found in the last 7 days — the +N counts everything the scraper discovered, including titles the filters rejected"
 msgstr "Open roles in the Job Feed · postings found in the last 7 days — the +N counts everything the scraper discovered, including titles the filters rejected"
 
@@ -6224,7 +6230,7 @@ msgstr "Optional. Keeps rate limits, CAPTCHAs or bans off your real profile. Wit
 msgid "or at least"
 msgstr "or at least"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/ats.js
 msgid "Oracle HCM"
 msgstr "Oracle HCM"
 
@@ -6238,7 +6244,7 @@ msgstr "Other"
 msgid "Other accounts: {0}. Adding or removing people is {1} job — ask them."
 msgstr "Other accounts: {0}. Adding or removing people is {1} job — ask them."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 #: src/screens/Searches.jsx
 msgid "Out"
 msgstr "Out"
@@ -6283,7 +6289,7 @@ msgstr "Pacific Islander"
 
 #. placeholder {0}: p.page
 #. placeholder {1}: p.clicked ? t`Clicked ${p.clicked_via?.selector || ''} — ${p.clicked_via?.text || ''}` : t`No next button found`
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "Page {0} · {1}"
 msgstr "Page {0} · {1}"
 
@@ -6291,11 +6297,11 @@ msgstr "Page {0} · {1}"
 msgid "Page footer"
 msgstr "Page footer"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "Page-by-page details"
 msgstr "Page-by-page details"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Pages to read"
 msgstr "Pages to read"
 
@@ -6343,7 +6349,7 @@ msgstr "Passive capture on linkedin.com/jobs/collections/* · title filters appl
 msgid "Password"
 msgstr "Password"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "Paste a careers URL — the ATS is read from it."
 msgstr "Paste a careers URL — the ATS is read from it."
 
@@ -6383,7 +6389,7 @@ msgstr "paused"
 msgid "Paused"
 msgstr "Paused"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "paused, so it is not counted"
 msgstr "paused, so it is not counted"
 
@@ -6426,7 +6432,7 @@ msgstr "Per device"
 msgid "Permanent resident"
 msgstr "Permanent resident"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/fields.jsx
 #: src/screens/Persona.jsx
 #: src/screens/Resumes.jsx
 #: src/screens/SettingsAccounts.jsx
@@ -6577,7 +6583,7 @@ msgstr "posting"
 msgid "Posting · notes"
 msgstr "Posting · notes"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 #: src/screens/Searches.jsx
 msgid "posting body text check was skipped"
 msgstr "posting body text check was skipped"
@@ -6616,7 +6622,7 @@ msgstr "Posting{0}"
 msgid "Postings from the highlighted sources open in the reader view. The others open the live page."
 msgstr "Postings from the highlighted sources open in the reader view. The others open the live page."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Postings under these names are matched to this company."
 msgstr "Postings under these names are matched to this company."
 
@@ -6653,7 +6659,7 @@ msgstr "Preview failed — the PDF could not be rendered."
 msgid "Preview failed. Showing the previous version"
 msgstr "Preview failed. Showing the previous version"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Preview run — shows what would be kept, saves nothing"
 msgstr "Preview run — shows what would be kept, saves nothing"
 
@@ -6685,7 +6691,8 @@ msgstr "Primary provider · model"
 msgid "Print your name, the job title and the company at the foot of every page of this résumé's PDF and Word downloads."
 msgstr "Print your name, the job title and the company at the foot of every page of this résumé's PDF and Word downloads."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Priority tier"
 msgstr "Priority tier"
 
@@ -6741,7 +6748,7 @@ msgstr "Query params removed from job URLs before duplicate detection. All utm_*
 msgid "Question as the form asks it…"
 msgstr "Question as the form asks it…"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/Searches.jsx
 msgid "Queued: another scrape is running, this one starts when it finishes"
 msgstr "Queued: another scrape is running, this one starts when it finishes"
@@ -6795,7 +6802,7 @@ msgstr "Reader view"
 msgid "Reader view by default"
 msgstr "Reader view by default"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Reading the board — nothing is saved"
 msgstr "Reading the board — nothing is saved"
 
@@ -6823,7 +6830,7 @@ msgstr "Reads TrulyRemoteWork.com’s full corpus of worldwide-remote roles. Eve
 msgid "Ready ✓"
 msgstr "Ready ✓"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "Reason"
 msgstr "Reason"
 
@@ -6990,7 +6997,7 @@ msgstr "Remove role"
 msgid "Remove this interview"
 msgstr "Remove this interview"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/fields.jsx
 msgid "Remove this URL"
 msgstr "Remove this URL"
 
@@ -7239,7 +7246,7 @@ msgstr "Résumé template"
 msgid "Resume the schedule"
 msgstr "Resume the schedule"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Resumes.jsx
 #: src/Shell.jsx
@@ -7317,11 +7324,11 @@ msgstr "Rough activity counts"
 msgid "Rounded up to the steps of each board (see Boards)"
 msgstr "Rounded up to the steps of each board (see Boards)"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Row order"
 msgstr "Row order"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/Searches.jsx
 #: src/screens/Stats.jsx
 msgid "Run"
@@ -7390,7 +7397,7 @@ msgstr "Run scoring"
 msgid "Run the command below once; the login is kept for this account."
 msgstr "Run the command below once; the login is kept for this account."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/Searches.jsx
 msgid "Running"
 msgstr "Running"
@@ -7488,7 +7495,7 @@ msgid "Saturday"
 msgstr "Saturday"
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/SettingsAccounts.jsx
 #: src/TelemetryChoice.jsx
@@ -7507,12 +7514,12 @@ msgstr "Save / unsave"
 msgid "Save application"
 msgstr "Save application"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 #: src/screens/Searches.jsx
 msgid "Save changes"
 msgstr "Save changes"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Save failed — nothing was changed. Try again."
 msgstr "Save failed — nothing was changed. Try again."
 
@@ -7595,7 +7602,8 @@ msgid "Saving refreshes the session cookie so iframes keep working."
 msgstr "Saving refreshes the session cookie so iframes keep working."
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 #: src/screens/ResumeEditor.jsx
 #: src/screens/Searches.jsx
 msgid "Saving…"
@@ -7663,11 +7671,11 @@ msgstr "Score breakdown"
 msgid "Score distribution"
 msgstr "Score distribution"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "Score new jobs against"
 msgstr "Score new jobs against"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Score new jobs automatically"
 msgstr "Score new jobs automatically"
 
@@ -7707,7 +7715,7 @@ msgstr "Score threshold"
 msgid "Scored"
 msgstr "Scored"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Scored against your default résumé from Settings"
 msgstr "Scored against your default résumé from Settings"
 
@@ -7733,7 +7741,7 @@ msgstr "Scores a tailored résumé as soon as tailoring finishes."
 msgid "Scores only"
 msgstr "Scores only"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/fields.jsx
 msgid "Scores only, no report"
 msgstr "Scores only, no report"
 
@@ -7812,11 +7820,12 @@ msgstr "Scrape all companies"
 msgid "Scrape all searches & companies"
 msgstr "Scrape all searches & companies"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Scrape interval in minutes"
 msgstr "Scrape interval in minutes"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Scrape this company now"
 msgstr "Scrape this company now"
 
@@ -7828,7 +7837,7 @@ msgstr "Scraper healthy · {healthAgo}"
 msgid "Scraper run failed · {healthAgo}"
 msgstr "Scraper run failed · {healthAgo}"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Scraper tuning"
 msgstr "Scraper tuning"
 
@@ -7836,11 +7845,11 @@ msgstr "Scraper tuning"
 msgid "Scrapes at once"
 msgstr "Scrapes at once"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "Scrapes on the next scheduled run"
 msgstr "Scrapes on the next scheduled run"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "scraping now…"
 msgstr "scraping now…"
 
@@ -7857,7 +7866,7 @@ msgstr "Search {0} models, or paste a model id…"
 msgid "Search bases, copies, archived…"
 msgstr "Search bases, copies, archived…"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/JobFeed.jsx
 msgid "Search companies"
 msgstr "Search companies"
@@ -7882,7 +7891,7 @@ msgstr "Search jobs…"
 msgid "Search letters, companies… "
 msgstr "Search letters, companies… "
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Search name, alias, URL or ATS…"
 msgstr "Search name, alias, URL or ATS…"
 
@@ -8125,7 +8134,7 @@ msgstr "Short stub used in the tracked link, e.g. l, w, gh"
 msgid "show"
 msgstr "show"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 #: src/screens/Settings.jsx
 msgid "Show"
 msgstr "Show"
@@ -8245,7 +8254,7 @@ msgstr "Skip my active companies"
 msgid "Skip postings whose description contains any of these phrases."
 msgstr "Skip postings whose description contains any of these phrases."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Skip titles containing"
 msgstr "Skip titles containing"
 
@@ -8287,7 +8296,7 @@ msgid "Something went wrong — try again."
 msgstr "Something went wrong — try again."
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/JobFeed.jsx
 msgid "Sort"
 msgstr "Sort"
@@ -8352,7 +8361,8 @@ msgid "Stats"
 msgstr "Stats"
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Searches.jsx
 #: src/screens/Stats.jsx
@@ -8369,7 +8379,7 @@ msgstr "Status · {0}{1}"
 msgid "Stone"
 msgstr "Stone"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Stop counting this company as needing attention. The warning stays here; a run that fails after this raises it again."
 msgstr "Stop counting this company as needing attention. The warning stays here; a run that fails after this raises it again."
 
@@ -8436,7 +8446,7 @@ msgstr "Sun"
 msgid "Sunday"
 msgstr "Sunday"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Supports AND, OR and parentheses. Blank keeps every title."
 msgstr "Supports AND, OR and parentheses. Blank keeps every title."
 
@@ -8656,7 +8666,7 @@ msgstr "Terms: Eluta’s robots.txt disallows its RSS search and its terms forbi
 msgid "Terms: Himalayas allows its public API on condition that applicants go through its job link and the job is credited to Himalayas. The job keeps that link and shows Himalayas as its source. See LEGAL_DISCLAIMER.md."
 msgstr "Terms: Himalayas allows its public API on condition that applicants go through its job link and the job is credited to Himalayas. The job keeps that link and shows Himalayas as its source. See LEGAL_DISCLAIMER.md."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/Settings.jsx
 msgid "Test"
 msgstr "Test"
@@ -8674,16 +8684,16 @@ msgstr "Test run expired or not found"
 msgid "Test run not found"
 msgstr "Test run not found"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Test scrape"
 msgstr "Test scrape"
 
 #. placeholder {0}: test.company
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "Test scrape — {0}"
 msgstr "Test scrape — {0}"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "Test scrape — Error"
 msgstr "Test scrape — Error"
 
@@ -8691,7 +8701,8 @@ msgstr "Test scrape — Error"
 msgid "Test timed out after 5 minutes — check Stats › Run History"
 msgstr "Test timed out after 5 minutes — check Stats › Run History"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Testing…"
 msgstr "Testing…"
 
@@ -8712,7 +8723,7 @@ msgstr "That account no longer exists."
 msgid "That account token is no longer valid — create a new one."
 msgstr "That account token is no longer valid — create a new one."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "That company is already being scraped"
 msgstr "That company is already being scraped"
 
@@ -8748,7 +8759,7 @@ msgstr "The AI reads the file — one LLM call; nothing is stored as a résumé"
 msgid "The app’s look: colours, fonts and shapes. Saved in this browser."
 msgstr "The app’s look: colours, fonts and shapes. Saved in this browser."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "The ATS is detected once you paste a URL."
 msgstr "The ATS is detected once you paste a URL."
 
@@ -8905,7 +8916,7 @@ msgstr "The same role posted again under a new id in the same city, with a word-
 msgid "The same role, which you skipped in another place"
 msgstr "The same role, which you skipped in another place"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/Searches.jsx
 msgid "The scheduled scrape is running — try again when it finishes"
 msgstr "The scheduled scrape is running — try again when it finishes"
@@ -9059,15 +9070,16 @@ msgstr "Thu"
 msgid "Thursday"
 msgstr "Thursday"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Tier"
 msgstr "Tier"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/format.js
 msgid "Tier {letter}"
 msgstr "Tier {letter}"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Tier A first, untiered last"
 msgstr "Tier A first, untiered last"
 
@@ -9076,7 +9088,7 @@ msgid "Time"
 msgstr "Time"
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 #: src/screens/ResumeSections.jsx
 #: src/screens/Searches.jsx
 msgid "Title"
@@ -9091,7 +9103,7 @@ msgstr "Title and company are required"
 msgid "Title exclude"
 msgstr "Title exclude"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "Title filters, wait-for selector and max pages use the defaults. Change them in the company settings if needed."
 msgstr "Title filters, wait-for selector and max pages use the defaults. Change them in the company settings if needed."
 
@@ -9099,7 +9111,7 @@ msgstr "Title filters, wait-for selector and max pages use the defaults. Change 
 msgid "Title include · comma-separated"
 msgstr "Title include · comma-separated"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Title must match"
 msgstr "Title must match"
 
@@ -9186,7 +9198,7 @@ msgid "try again"
 msgstr "try again"
 
 #: src/screens/Applications.jsx
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/CoverLetters.jsx
 #: src/screens/JobFeed.jsx
@@ -9288,7 +9300,7 @@ msgstr "Unknown Company"
 msgid "unknown error"
 msgstr "unknown error"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "Unknown job board. The page is read as HTML. If no jobs are found, set a wait-for selector in the company settings."
 msgstr "Unknown job board. The page is read as HTML. If no jobs are found, set a wait-for selector in the company settings."
 
@@ -9334,7 +9346,8 @@ msgstr "Unsaved"
 msgid "Unscheduled"
 msgstr "Unscheduled"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
+#: src/screens/companies/format.js
 msgid "Untiered"
 msgstr "Untiered"
 
@@ -9357,7 +9370,7 @@ msgid "URL style"
 msgstr "URL style"
 
 #. placeholder {0}: urls.length
-#: src/screens/Companies.jsx
+#: src/screens/companies/TestScrapeModal.jsx
 msgid "URLs scraped · {0}"
 msgstr "URLs scraped · {0}"
 
@@ -9366,7 +9379,8 @@ msgstr "URLs scraped · {0}"
 msgid "US Letter"
 msgstr "US Letter"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Use global interval"
 msgstr "Use global interval"
 
@@ -9398,7 +9412,7 @@ msgstr "Used when a company has no résumés of its own selected."
 msgid "Used when neither the company nor the search sets its own."
 msgstr "Used when neither the company nor the search sets its own."
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "using defaults"
 msgstr "using defaults"
 
@@ -9427,7 +9441,7 @@ msgstr "View cached snapshot"
 msgid "View job in feed"
 msgstr "View job in feed"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "View jobs in feed"
 msgstr "View jobs in feed"
 
@@ -9456,11 +9470,11 @@ msgstr "voice and length unknown for this letter"
 msgid "Voice presets"
 msgstr "Voice presets"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Wait for element"
 msgstr "Wait for element"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/Searches.jsx
 msgid "Waiting"
 msgstr "Waiting"
@@ -9469,7 +9483,7 @@ msgstr "Waiting"
 msgid "Waiting for another scrape"
 msgstr "Waiting for another scrape"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "waiting for another scrape…"
 msgstr "waiting for another scrape…"
 
@@ -9486,7 +9500,7 @@ msgstr "Waiting on a first response"
 msgid "Wana Create"
 msgstr "Wana Create"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Warnings, then active, then inactive"
 msgstr "Warnings, then active, then inactive"
 
@@ -9571,11 +9585,11 @@ msgstr "Which base résumé"
 msgid "Which PDF"
 msgstr "Which PDF"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/CompanyDrawer.jsx
 msgid "Which postings to keep"
 msgstr "Which postings to keep"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/Companies.jsx
 msgid "Which résumés new jobs from this company are scored against"
 msgstr "Which résumés new jobs from this company are scored against"
 
@@ -9746,7 +9760,7 @@ msgstr "Your bot’s token from @BotFather."
 msgid "Your colour"
 msgstr "Your colour"
 
-#: src/screens/Companies.jsx
+#: src/screens/companies/AddCompanyModal.jsx
 msgid "your default résumé from Settings"
 msgstr "your default résumé from Settings"
 

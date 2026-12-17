@@ -504,7 +504,7 @@ def test_auto_created_company_never_gets_the_owners_resume(test_db, accounts):
     comes from the member's own default, not the owner's install value."""
     from unittest.mock import MagicMock
 
-    from backend.api.routes_companies import auto_create_from_jobs
+    from backend.companies.routes import auto_create_from_jobs
     from backend.models.db import Company
     from backend.tests.r4_support import make_job
 

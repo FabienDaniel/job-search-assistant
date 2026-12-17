@@ -13,7 +13,6 @@ from backend.accounts.settings import get_install_setting, install_row, put_sett
 from backend.api.routes_accounts import router as accounts_router
 from backend.api.routes_applications import router as applications_router
 from backend.api.routes_autofill import router as autofill_router
-from backend.api.routes_companies import router as companies_router
 from backend.api.routes_cover_letters import router as cover_letters_router
 from backend.api.routes_gmail import router as gmail_router
 from backend.api.routes_jobs import router as jobs_router
@@ -24,6 +23,7 @@ from backend.api.routes_resumes import router as resumes_router
 from backend.api.routes_searches import router as searches_router
 from backend.api.routes_settings import router as settings_router
 from backend.api.routes_telemetry import router as telemetry_router
+from backend.companies.routes import router as companies_router
 from backend.config import INITIAL_API_KEY, TELEGRAM_BOT_TOKEN
 from backend.job_monitor import (
     JobAlreadyRunningError,

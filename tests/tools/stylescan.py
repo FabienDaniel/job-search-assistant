@@ -14,12 +14,17 @@ import os
 import re
 import sys
 
-# Same scanned set as stylelint.py: frontend/src/*.jsx + frontend/src/screens/*.jsx.
+# Same scanned set as stylelint.py: frontend/src/*.jsx + frontend/src/screens/*.jsx
+# + frontend/src/screens/companies/*.jsx.
 # design-base/ (git-ignored /ui gallery +
 # /toasts lab) and __tests__/ are deliberately not scanned — design-base renders
 # primitives on purpose, so its signatures are not screen drift.
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "src")
-DIRS = [ROOT, os.path.join(ROOT, "screens")]
+DIRS = [
+    ROOT,
+    os.path.join(ROOT, "screens"),
+    os.path.join(ROOT, "screens", "companies"),
+]
 KEEP = [
     "background",
     "backgroundColor",
@@ -370,7 +375,7 @@ def main():
     w = o.write
     w("# D1 static scan — inline style objects by role\n\n")
     w(
-        f"{total} `style={{{{…}}}}` objects across `frontend/src/*.jsx` + `frontend/src/screens/*.jsx`. Roles are heuristic; the `unclassified` list is for manual triage. Each row = one distinct signature (design-relevant keys only) + hover class; sites are `file:line`.\n\n"
+        f"{total} `style={{{{…}}}}` objects across `frontend/src/*.jsx` + `frontend/src/screens/*.jsx` + `frontend/src/screens/companies/*.jsx`. Roles are heuristic; the `unclassified` list is for manual triage. Each row = one distinct signature (design-relevant keys only) + hover class; sites are `file:line`.\n\n"
     )
     w("| role | signatures | sites |\n|---|---|---|\n")
     for r in sorted(groups, key=lambda r: -sum(len(v) for v in groups[r].values())):

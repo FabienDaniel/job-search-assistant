@@ -141,7 +141,7 @@ def _no_outbound(monkeypatch):
 
     import backend.analyzer.h1b_checker as h1b
     import backend.api.routes_applications as ra
-    import backend.api.routes_companies as rc
+    import backend.companies.routes as rc
     import backend.scraper.web.page_cache as page_cache
 
     monkeypatch.setattr(page_cache, "_cache_job_page", _noop)

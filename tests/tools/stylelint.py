@@ -1,8 +1,8 @@
 """D5 lint: fail on styling that bypasses the primitive layer.
 
 Usage: py tests/tools/stylelint.py [--strict]
-Checks frontend/src/*.jsx and frontend/src/screens/*.jsx (except ui.jsx) plus theme.css for raw
-colours, font/radius/shadow literals outside ui.jsx, hover classes on non-primitives, and
+Checks frontend/src/*.jsx, frontend/src/screens/*.jsx and frontend/src/screens/companies/*.jsx
+(except ui.jsx) plus theme.css for raw colours, font/radius/shadow literals outside ui.jsx, hover classes on non-primitives, and
 light/dark token parity.
 Lines carrying `// ui: keep` or `// lint: allow` are exempt (reported separately as allowed).
 Exit 1 on any finding unless every finding is allowed.
@@ -15,11 +15,15 @@ import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "src")
-# The design system is src/*.jsx + src/screens/*.jsx. design-base/ is the git-ignored
-# lab pages and __tests__/
+# The design system is src/*.jsx + src/screens/*.jsx + src/screens/companies/*.jsx.
+# design-base/ is the git-ignored lab pages and __tests__/
 # is Vitest — none of them are screens, so none are scanned; only ui.jsx (the
 # primitive layer, the one file allowed to carry literals) needs skipping.
-DIRS = [ROOT, os.path.join(ROOT, "screens")]
+DIRS = [
+    ROOT,
+    os.path.join(ROOT, "screens"),
+    os.path.join(ROOT, "screens", "companies"),
+]
 SKIP = {"ui.jsx"}
 HOVER = re.compile(
     r"\bv2-(bdc?|act|row|crow|arow|card|chip|menuitem|hover-[a-z-]+|dashadd|navlink|clhead)\b"
