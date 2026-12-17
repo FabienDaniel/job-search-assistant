@@ -4554,6 +4554,10 @@ msgstr "Inclure"
 msgid "Include by default"
 msgstr "Inclure par défaut"
 
+#: src/screens/companies/Companies.jsx
+msgid "Include the hidden companies"
+msgstr "Inclure les entreprises masquées"
+
 #: src/screens/Searches.jsx
 msgid "Indeed, Glassdoor and Google apply it. LinkedIn ignores it without login, so LinkedIn rows can be on-site."
 msgstr "Indeed, Glassdoor et Google l’appliquent. LinkedIn l’ignore sans connexion : ses résultats peuvent donc être sur site."
@@ -6143,10 +6147,6 @@ msgstr "Ouvrir la page carrières"
 #: src/screens/Applications.jsx
 msgid "Open cover letter"
 msgstr "Ouvrir la lettre de motivation"
-
-#: src/screens/companies/Companies.jsx
-msgid "Open every letter and include the hidden companies"
-msgstr "Ouvrir toutes les lettres et inclure les entreprises masquées"
 
 #: src/screens/ResumeEditor.jsx
 msgid "Open in feed"

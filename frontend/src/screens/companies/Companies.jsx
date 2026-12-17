@@ -39,7 +39,7 @@ export default function Companies() {
   const [sortBy, setSortBy] = useState(() => { try { return localStorage.getItem('company_sort') || 'health' } catch { return 'health' } })
   const [openLetters, setOpenLetters] = useState(() => { try { return JSON.parse(localStorage.getItem('company_open_letters')) || [] } catch { return [] } })
   const [showAll, setShowAll] = useState(false)   // hidden companies too; off on each visit
-  // A search or Show all opens every section. Folds made meanwhile are kept apart, so ending it brings the remembered ones back.
+  // A search opens every section. Folds made meanwhile are kept apart, so clearing it brings the remembered ones back.
   const [tempShut, setTempShut] = useState([])
   const [sortOpen, setSortOpen] = useState(false)
   const [menuId, setMenuId] = useState(null)
@@ -107,7 +107,7 @@ export default function Companies() {
   useEffect(() => { try { localStorage.setItem('company_query', query) } catch {} }, [query])
   useEffect(() => { try { localStorage.setItem('company_sort', sortBy) } catch {} }, [sortBy])
   useEffect(() => { try { localStorage.setItem('company_open_letters', JSON.stringify(openLetters)) } catch {} }, [openLetters])
-  useEffect(() => { setTempShut([]) }, [query, showAll])
+  useEffect(() => { setTempShut([]) }, [query])
 
   // close menus on outside click / escape
   useEffect(() => {
@@ -149,7 +149,7 @@ export default function Companies() {
   }, [matching, showAll, sortBy, downMap])
 
   const sections = useMemo(() => groupByLetter(filtered), [filtered])
-  const allOpen = showAll || !!query.trim()
+  const allOpen = !!query.trim()
   const isOpen = (letter) => (allOpen ? !tempShut.includes(letter) : openLetters.includes(letter))
   const toggleLetter = (letter) => (allOpen ? setTempShut : setOpenLetters)((p) => (p.includes(letter) ? p.filter((x) => x !== letter) : [...p, letter]))
   const openLetter = (name) => setOpenLetters((p) => [...new Set([...p, letterOf(name)])])
@@ -361,7 +361,7 @@ export default function Companies() {
             style={{ height: 30, fontSize: 12, color: 'var(--warn)' }}><Trans>Make {activeInFilter.length} inactive</Trans></Button>
         )}
         <span style={{ marginLeft: 'auto', flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 14 }}>
-          <Pill on={showAll} onClick={() => setShowAll((v) => !v)} title={t`Open every letter and include the hidden companies`}><Trans>Show all</Trans></Pill>
+          <Pill on={showAll} onClick={() => setShowAll((v) => !v)} title={t`Include the hidden companies`}><Trans>Show all</Trans></Pill>
           <span style={{ position: 'relative', display: 'flex' }} onClick={(e) => e.stopPropagation()}>
             <div onClick={() => setSortOpen((v) => !v)} title={t`Change row order`}
               style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, color: 'var(--muted)', cursor: 'pointer' }}>
@@ -411,7 +411,7 @@ export default function Companies() {
                 </SectionHead>
               </Card>
               {open && rows.map((c) => (
-                <CompanyRow key={c.id} c={c} cols={cols} health={healthOf(c)} resumeLine={resumeNames(c)} downReason={downMap[c.id]}
+                <CompanyRow key={c.id} c={c} cols={cols} showTick={showAll} health={healthOf(c)} resumeLine={resumeNames(c)} downReason={downMap[c.id]}
                   scraping={scraping[c.id]} testing={testingId === c.id} testBusy={testBusy}
                   menuOpen={menuId === c.id} onMenu={(show) => setMenuId(show ? c.id : null)}
                   onOpen={openDrawer} onPatch={patchCompany} onHide={setHidden} onRun={runScrape} onTest={runTest} onDelete={deleteCompany} />

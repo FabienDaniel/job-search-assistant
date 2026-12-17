@@ -80,7 +80,7 @@ A few well-known companies are seeded but switched off so you can see the shape.
 - **Scrape interval** (empty = the global one from Settings) and a priority tier.
 - **Aliases**: other spellings of the name so applications and emails match up.
 
-Companies are grouped by first letter. Click a letter to open it. Untick a company to hide it from the list, which also stops its scraping, and use **Show all** to see the hidden ones again.
+Companies are grouped by first letter. Click a letter to open it. To hide a company, click **Show all** and untick it, which also stops its scraping. **Show all** is also where you find the hidden ones and tick them again.
 
 Turn the company on and press its run button once. The result shows on the row (open roles, last scrape, "needs attention" when a scrape returned nothing).
 

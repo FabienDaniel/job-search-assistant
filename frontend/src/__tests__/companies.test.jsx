@@ -88,14 +88,31 @@ describe('hidden companies', () => {
   const tick = (name) => screen.getByRole('checkbox', { name: `Show ${name} in the list` })
   const patches = () => api.patch.mock.calls.map(([path, body]) => [path.split('/').pop(), body])
 
-  it('unticking hides the company, and Undo restores its active state', async () => {
+  const toggleAll = () => fireEvent.click(screen.getByText('Show all'))
+
+  it('boxes appear only with Show all, and their column keeps its width', async () => {
+    await mount([company('Alan')])
+    fireEvent.click(letter('A'))
+    const tickCell = () => screen.getByText('Alan').closest('.v2-crow').firstElementChild
+    const off = tickCell().style.flex
+    expect(off).toBeTruthy()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    toggleAll()
+    expect(tick('Alan').getAttribute('aria-checked')).toBe('true')
+    expect(tickCell().style.flex).toBe(off)
+  })
+
+  it('unticking hides the company once Show all is off, and Undo restores its active state', async () => {
     await mount([company('Alan', { active: true }), company('Azur')])
     fireEvent.click(letter('A'))
+    toggleAll()
     fireEvent.click(tick('Alan'))
-    await waitFor(() => expect(screen.queryByText('Alan')).toBeNull())
-    expect(screen.getByText('Azur')).toBeTruthy()
+    await waitFor(() => expect(tick('Alan').getAttribute('aria-checked')).toBe('false'))
     expect(screen.getByText(/· 1 hidden$/)).toBeTruthy()
     expect(screen.queryByText('Save changes')).toBeNull()   // the drawer stayed closed
+    toggleAll()
+    expect(screen.queryByText('Alan')).toBeNull()
+    expect(screen.getByText('Azur')).toBeTruthy()
     fireEvent.click(screen.getByText('Undo'))
     expect(await screen.findByText('Alan')).toBeTruthy()
     expect(patches()).toEqual([['alan', { hidden: true }], ['alan', { hidden: false, active: true }]])
@@ -104,24 +121,24 @@ describe('hidden companies', () => {
   it('a key press on the tick does not open the drawer', async () => {
     await mount([company('Alan')])
     fireEvent.click(letter('A'))
+    toggleAll()
     fireEvent.keyDown(tick('Alan'), { key: 'Enter' })
     await waitFor(() => expect(patches()).toEqual([['alan', { hidden: true }]]))
     expect(screen.queryByText('Save changes')).toBeNull()
   })
 
-  it('Show all opens every letter with the hidden companies, and off restores the folds', async () => {
-    await mount([company('Alan'), company('Beta', { hidden: true })])
+  it('Show all adds the hidden companies and leaves the letters as they are', async () => {
+    await mount([company('Alan'), company('Azur', { hidden: true }), company('Beta', { hidden: true }), company('Cisco')])
+    fireEvent.click(letter('A'))
     expect(screen.queryByRole('button', { name: /^B ?\d/ })).toBeNull()
-    fireEvent.click(screen.getByText('Show all'))
+    toggleAll()
+    expect(screen.getByText('Azur')).toBeTruthy()
+    expect(letter('B').getAttribute('aria-expanded')).toBe('false')
+    expect(letter('C').getAttribute('aria-expanded')).toBe('false')
+    toggleAll()
     expect(screen.getByText('Alan')).toBeTruthy()
-    expect(tick('Beta').getAttribute('aria-checked')).toBe('false')
-    expect(tick('Alan').getAttribute('aria-checked')).toBe('true')
-    fireEvent.click(tick('Beta'))
-    await waitFor(() => expect(tick('Beta').getAttribute('aria-checked')).toBe('true'))
-    expect(patches()).toEqual([['beta', { hidden: false }]])
-    fireEvent.click(screen.getByText('Show all'))
-    expect(screen.queryByText('Alan')).toBeNull()
-    expect(letter('B')).toBeTruthy()
+    expect(screen.queryByText('Azur')).toBeNull()
+    expect(JSON.parse(localStorage.getItem('company_open_letters'))).toEqual(['A'])
   })
 
   it('a search that only matches hidden companies offers Show all', async () => {

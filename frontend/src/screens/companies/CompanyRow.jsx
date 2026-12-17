@@ -8,12 +8,12 @@ import { atsShort, atsSlug, detectAts } from './ats'
 
 const fitColor = (f) => (f == null ? 'var(--muted)' : f >= 80 ? 'var(--good)' : f >= 65 ? 'var(--text-2)' : 'var(--warn)')
 
-// Width of the tickbox column, shared with the table head.
+// Width of the tickbox column, shared with the table head. It is kept when the boxes are off, so the other columns never move.
 export const TICK_W = 28
 
 // ── one company in the table ─────────────────────────────────────────────────
 // `cols` is the set of columns the pane is wide enough for, shared with the table head.
-export default function CompanyRow({ c, cols, health: h, resumeLine: rn, downReason, scraping, testing, testBusy, menuOpen, onMenu, onOpen, onPatch, onHide, onRun, onTest, onDelete }) {
+export default function CompanyRow({ c, cols, showTick, health: h, resumeLine: rn, downReason, scraping, testing, testBusy, menuOpen, onMenu, onOpen, onPatch, onHide, onRun, onTest, onDelete }) {
   const navigate = useNavigate()
   const { showResumes, showAts, showFit, showApps, healthMin } = cols
   const urls = c.scrape_urls || []
@@ -24,8 +24,8 @@ export default function CompanyRow({ c, cols, health: h, resumeLine: rn, downRea
       style={{ gap: 0, padding: '0 30px 0 24px' }}>
       {/* shown / hidden. Clicks and keys stop here, or the row would open the drawer. */}
       <span style={{ flex: `0 0 ${TICK_W}px`, display: 'flex', alignItems: 'center' }} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key !== 'Escape') e.stopPropagation() }}>
-        <Check checked={!c.hidden} onChange={(shown) => onHide(c, !shown)} ariaLabel={t`Show ${c.name} in the list`}
-          title={c.hidden ? t`Hidden. Tick to show it in the list again; it stays inactive.` : t`Untick to hide it from the list and stop scraping it`} />
+        {showTick && <Check checked={!c.hidden} onChange={(shown) => onHide(c, !shown)} ariaLabel={t`Show ${c.name} in the list`}
+          title={c.hidden ? t`Hidden. Tick to show it in the list again; it stays inactive.` : t`Untick to hide it from the list and stop scraping it`} />}
       </span>
       {/* company */}
       <span style={{ flex: 1, minWidth: 118, display: 'flex', alignItems: 'center', gap: 7, paddingRight: 10 }}>
