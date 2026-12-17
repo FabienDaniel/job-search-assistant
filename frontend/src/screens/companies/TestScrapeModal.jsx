@@ -24,7 +24,7 @@ export default function TestModal({ test, onClose, showShots, setShowShots }) {
   const kept = test.after_filter ?? jobs.filter((j) => j.kept).length
   const rejected = test.total_rejected || 0
   const found = test.total_found ?? jobs.length
-  // total_found already excludes the validation-rejected rows (routes_companies.py:
+  // total_found already excludes the validation-rejected rows (company_pages/dry_run.py:
   // len(all_jobs) vs len(all_rejected)), so the four numbers add up to the rows shown.
   const passCo = typeof test.after_company_filter === 'number' ? test.after_company_filter : null
   // the run also drops jobs whose body matches a body_exclusion_phrases entry, stored as `ignored` —

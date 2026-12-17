@@ -27,7 +27,7 @@ backend/scraper/
 | `POST /api/searches/{id}/run` (`api/routes_searches.py`) | `orchestrator._run_search_by_id` | One search, caller's account only, no shared fetch |
 | `POST /api/scrape/company/{id}` (`main.py`) | `company_pages.scrape_single_career_page` + `record_company_scrape_log` | One company |
 | `POST /api/searches/{id}/test` | `sources.<module>.preview(search, db)` | Dry run for the Test button. Writes no jobs |
-| `POST /api/companies/{id}/test-scrape` (`api/routes_companies.py`) | `company_pages.preview(company, db)` | Dry run of a company. Writes no jobs |
+| `POST /api/companies/{id}/test-scrape` (`companies/routes.py`) | `company_pages.preview(company, db)` | Dry run of a company. Writes no jobs |
 | `POST /api/jobs/linkedin-import` (`api/routes_jobs.py`) | `sources.linkedin.extension.enrich` | LinkedIn job ids pushed by the Chrome extension |
 
 `orchestrator.run_search(search)` dispatches one search to its source module. `orchestrator.run_company(company)` does the same for one company.
@@ -139,7 +139,7 @@ Handler contract (`ats/<name>.py`):
 | `meta`, `google` | Playwright DOM scraping with pagination |
 | `generic` | Playwright fallback: link heuristics, pagination, the company's `wait_for_selector` |
 
-`ats/registry.py` holds the one ordered list of handlers (`HANDLERS`). `detect(url)` picks the handler, `scrape_type(url)` gives its label for the dashboard chip, target keys and telemetry, and `needs_browser(urls)` decides whether Chromium is launched at all, so a company that only uses API handlers never starts a browser. The order matters: checks that can match any host (Phenom's `POST|` spec, TalentBrew's AJAX path, Oracle's `/sites/` path) come first. `detectAts` in `frontend/src/screens/Companies.jsx` mirrors the list for the live chip.
+`ats/registry.py` holds the one ordered list of handlers (`HANDLERS`). `detect(url)` picks the handler, `scrape_type(url)` gives its label for the dashboard chip, target keys and telemetry, and `needs_browser(urls)` decides whether Chromium is launched at all, so a company that only uses API handlers never starts a browser. The order matters: checks that can match any host (Phenom's `POST|` spec, TalentBrew's AJAX path, Oracle's `/sites/` path) come first. `detectAts` in `frontend/src/screens/companies/ats.js` mirrors the list for the live chip.
 
 `company_pages.fetch._dispatch_ats` calls the registry's handler or the generic reader. `_fetch_postings` is the fetch half that a shared company target runs once. Max pages reaches the Playwright handlers on runs and on Test alike.
 

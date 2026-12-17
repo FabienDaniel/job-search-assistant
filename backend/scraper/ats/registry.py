@@ -7,7 +7,7 @@ Order matters. Phenom's `POST|` spec, TalentBrew's AJAX path and Oracle's `/site
 path can sit on any host, so they are checked before the hostname matches.
 A URL no handler claims goes to `ats.generic`.
 
-`frontend/src/screens/Companies.jsx` (`detectAts`) mirrors this list for the live chip.
+`frontend/src/screens/companies/ats.js` (`detectAts`) mirrors this list for the live chip.
 """
 
 from dataclasses import dataclass
