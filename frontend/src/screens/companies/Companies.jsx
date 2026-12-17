@@ -12,7 +12,7 @@ import { Button, HeaderRow, Helper, Label, Link, Menu, MenuItem, Mono, PageTitle
 import { ago, warnTextOf, warnMuted, isAlarming, errSuffix, tierKey, tierLabel } from './format'
 import { atsId, detectAts } from './ats'
 import { letterOf, groupByLetter } from './letters'
-import CompanyRow from './CompanyRow'
+import CompanyRow, { TICK_W } from './CompanyRow'
 import Drawer from './CompanyDrawer'
 import AddModal from './AddCompanyModal'
 import TestModal from './TestScrapeModal'
@@ -38,8 +38,9 @@ export default function Companies() {
   const [tiers, setTiers] = useState(() => { try { return JSON.parse(localStorage.getItem('company_filter_tiers')) || [] } catch { return [] } })
   const [sortBy, setSortBy] = useState(() => { try { return localStorage.getItem('company_sort') || 'health' } catch { return 'health' } })
   const [openLetters, setOpenLetters] = useState(() => { try { return JSON.parse(localStorage.getItem('company_open_letters')) || [] } catch { return [] } })
-  // A search opens every section. Folds made meanwhile are kept apart, so clearing it brings the remembered ones back.
-  const [searchShut, setSearchShut] = useState([])
+  const [showAll, setShowAll] = useState(false)   // hidden companies too; off on each visit
+  // A search or Show all opens every section. Folds made meanwhile are kept apart, so ending it brings the remembered ones back.
+  const [tempShut, setTempShut] = useState([])
   const [sortOpen, setSortOpen] = useState(false)
   const [menuId, setMenuId] = useState(null)
   const [drawer, setDrawer] = useState(null)          // {company, draft}
@@ -106,7 +107,7 @@ export default function Companies() {
   useEffect(() => { try { localStorage.setItem('company_query', query) } catch {} }, [query])
   useEffect(() => { try { localStorage.setItem('company_sort', sortBy) } catch {} }, [sortBy])
   useEffect(() => { try { localStorage.setItem('company_open_letters', JSON.stringify(openLetters)) } catch {} }, [openLetters])
-  useEffect(() => { setSearchShut([]) }, [query])
+  useEffect(() => { setTempShut([]) }, [query, showAll])
 
   // close menus on outside click / escape
   useEffect(() => {
@@ -119,18 +120,20 @@ export default function Companies() {
   // ── derived ──
   const tierCounts = useMemo(() => {
     const m = { 1: 0, 2: 0, 3: 0, none: 0 }
-    companies.forEach((c) => { m[tierKey(c)]++ })
+    companies.forEach((c) => { if (showAll || !c.hidden) m[tierKey(c)]++ })
     return m
-  }, [companies])
+  }, [companies, showAll])
 
-  const filtered = useMemo(() => {
+  const matching = useMemo(() => {
     const q = query.trim().toLowerCase()
-    let list = companies.filter((c) => {
+    return companies.filter((c) => {
       if (tiers.length && !tiers.includes(tierKey(c))) return false
       if (!q) return true
       const hay = [c.name, ...(c.aliases || []), ...(c.scrape_urls || []), ...Object.values(c.detected_scrape_types || {})].join(' ').toLowerCase()
       return hay.includes(q)
     })
+  }, [companies, query, tiers])
+  const filtered = useMemo(() => {
     // row ▲, health line and drawer banner all treat last_error as "needs attention"; sort and
     // count must agree, including skipping paused/acknowledged rows.
     const down = (c) => isAlarming(c, downMap[c.id])
@@ -142,16 +145,18 @@ export default function Companies() {
       fit: (a, b) => (b.avg_fit ?? -1) - (a.avg_fit ?? -1) || a.name.localeCompare(b.name),
       run: (a, b) => (new Date(a.last_scraped_at || 0)) - (new Date(b.last_scraped_at || 0)) || a.name.localeCompare(b.name),
     }[sortBy] || (() => 0)
-    return [...list].sort(cmp)
-  }, [companies, query, tiers, sortBy, downMap])
+    return matching.filter((c) => showAll || !c.hidden).sort(cmp)
+  }, [matching, showAll, sortBy, downMap])
 
   const sections = useMemo(() => groupByLetter(filtered), [filtered])
-  const allOpen = !!query.trim()
-  const isOpen = (letter) => (allOpen ? !searchShut.includes(letter) : openLetters.includes(letter))
-  const toggleLetter = (letter) => (allOpen ? setSearchShut : setOpenLetters)((p) => (p.includes(letter) ? p.filter((x) => x !== letter) : [...p, letter]))
+  const allOpen = showAll || !!query.trim()
+  const isOpen = (letter) => (allOpen ? !tempShut.includes(letter) : openLetters.includes(letter))
+  const toggleLetter = (letter) => (allOpen ? setTempShut : setOpenLetters)((p) => (p.includes(letter) ? p.filter((x) => x !== letter) : [...p, letter]))
   const openLetter = (name) => setOpenLetters((p) => [...new Set([...p, letterOf(name)])])
 
   const activeCount = companies.filter((c) => c.active).length
+  const hiddenCount = companies.filter((c) => c.hidden).length
+  const hiddenMatches = matching.filter((c) => c.hidden).length
   const downCount = companies.filter((c) => isAlarming(c, downMap[c.id])).length
   // Warm start: the subtitle's three numbers and the tier pills' counts are the
   // same on the frame after a refresh as they were before it. They paint from the
@@ -159,15 +164,18 @@ export default function Companies() {
   // `!loadErr`: a settled-but-failed load carries zeroes, and neither the cache
   // nor the subtitle may claim them (R4-T2A-08 / R4-T2B-03).
   const { warm, style: warmStyle } = useWarm('companies', ready
-    ? { n: companies.length, active: activeCount, down: downCount, tiers: tierCounts }
+    ? { n: companies.length, active: activeCount, down: downCount, hidden: hiddenCount, tiers: tierCounts }
     : null, ready, !loadErr)
   const countLine = warm ? t`${warm.n} tracked · ${warm.active} active · ${warm.down} need attention` : loadErr ? DASH : NBSP
+  const hiddenNote = warm?.hidden ? ` · ${plural(warm.hidden, { one: '# hidden', other: '# hidden' })}` : ''
   const warmTier = (t) => (warm && warm.tiers ? warm.tiers[t] : undefined)
-  const inactiveInFilter = filtered.filter((c) => !c.active)
-  const activeInFilter = filtered.filter((c) => c.active)
-  const bulkHint = tiers.length || query.trim()
-    ? t`Applies to the ${filtered.length} companies shown. Jobs already found are kept.`
-    : t`Applies to all ${filtered.length} companies · jobs already found are kept`
+  // Bulk actions skip hidden companies: activating one would bring it back to the list.
+  const bulkable = filtered.filter((c) => !c.hidden)
+  const inactiveInFilter = bulkable.filter((c) => !c.active)
+  const activeInFilter = bulkable.filter((c) => c.active)
+  const bulkHint = tiers.length || query.trim() || hiddenCount
+    ? t`Applies to the ${bulkable.length} companies shown. Jobs already found are kept.`
+    : t`Applies to all ${bulkable.length} companies · jobs already found are kept`
 
   // ── actions ──
   // the shell re-reads its rail badges (including the amber health dot) on this
@@ -178,6 +186,12 @@ export default function Companies() {
     // header count and the rail dot are all re-read — not just the list.
     try { await api.patch(`/companies/${id}`, patch); fetchCompanies(); fetchHealth(); bumpCounts(); return true }
     catch (e) { console.error(e); pushToast({ kind: 'error', msg: t`Could not save company changes` + errSuffix(e) }); return false }
+  }
+  // The server pauses a company it hides, so Undo has to send the old active state back.
+  const setHidden = async (c, hidden) => {
+    if (!await patchCompany(c.id, { hidden }) || !hidden) return
+    pushToast({ kind: 'undo', msg: c.active ? t`${c.name} hidden and no longer scraped.` : t`${c.name} hidden.`, action: t`Undo`,
+      onAction: () => patchCompany(c.id, { hidden: false, active: c.active }) })
   }
   // "I have seen this, stop shouting" — the warning stays on the row, muted,
   // and /health/entities re-raises it by itself once a newer run fails.
@@ -305,7 +319,7 @@ export default function Companies() {
           <PageTitle><Trans>Companies</Trans></PageTitle>
           {/* integer line-height: at inherited 1.5 this 13px line is 19.5px tall, ending the header
               on a half pixel and dropping the 1px border on alternating rows below. */}
-          <span style={{ fontSize: 13, lineHeight: '20px', color: 'var(--muted)', ...warmStyle }}>{countLine}</span>
+          <span style={{ fontSize: 13, lineHeight: '20px', color: 'var(--muted)', ...warmStyle }}>{countLine}{hiddenNote}</span>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
           <CopyFrom kind="companies" pushToast={pushToast} onCloned={async (row) => {
@@ -346,7 +360,8 @@ export default function Companies() {
           <Button variant="secondary" size="sm" hover="v2-bd-warn" onClick={() => bulkSet(false)} title={bulkHint}
             style={{ height: 30, fontSize: 12, color: 'var(--warn)' }}><Trans>Make {activeInFilter.length} inactive</Trans></Button>
         )}
-        <span style={{ marginLeft: 'auto', flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ marginLeft: 'auto', flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <Pill on={showAll} onClick={() => setShowAll((v) => !v)} title={t`Open every letter and include the hidden companies`}><Trans>Show all</Trans></Pill>
           <span style={{ position: 'relative', display: 'flex' }} onClick={(e) => e.stopPropagation()}>
             <div onClick={() => setSortOpen((v) => !v)} title={t`Change row order`}
               style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, color: 'var(--muted)', cursor: 'pointer' }}>
@@ -371,6 +386,7 @@ export default function Companies() {
           tracks the rows' — otherwise the body scrollbar shifts every column) */}
       <div ref={tableRef} className="v2-scroll" style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
         <TableHead height={30} pad="0 30px 0 24px" style={{ position: 'sticky', top: 0, zIndex: 3 }}>
+          <span style={{ flex: `0 0 ${TICK_W}px` }} />
           <span style={{ flex: 1, minWidth: 118 }}><Trans>Company</Trans></span>
           <span style={{ flex: '0 0 62px' }}><Trans>Tier</Trans></span>
           <span style={{ flex: 1.9, minWidth: healthMin }}><Trans>Health</Trans></span>
@@ -396,7 +412,7 @@ export default function Companies() {
                 <CompanyRow key={c.id} c={c} cols={cols} health={healthOf(c)} resumeLine={resumeNames(c)} downReason={downMap[c.id]}
                   scraping={scraping[c.id]} testing={testingId === c.id} testBusy={testBusy}
                   menuOpen={menuId === c.id} onMenu={(show) => setMenuId(show ? c.id : null)}
-                  onOpen={openDrawer} onPatch={patchCompany} onRun={runScrape} onTest={runTest} onDelete={deleteCompany} />
+                  onOpen={openDrawer} onPatch={patchCompany} onHide={setHidden} onRun={runScrape} onTest={runTest} onDelete={deleteCompany} />
               ))}
             </React.Fragment>
           )
@@ -410,7 +426,13 @@ export default function Companies() {
             <Link onClick={() => setReload((n) => n + 1)} style={{ paddingTop: 2 }}><Trans>Try again</Trans></Link>
           </div>
         )}
-        {ready && filtered.length === 0 && !(loadErr && companies.length === 0) && (
+        {ready && filtered.length === 0 && hiddenMatches > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '44px 28px' }}>
+            <span style={{ fontSize: 13, color: 'var(--text-2)' }}>{plural(hiddenMatches, { one: 'Only # hidden company matches', other: 'Only # hidden companies match' })}</span>
+            <Link onClick={() => setShowAll(true)} style={{ paddingTop: 2 }}><Trans>Show all</Trans></Link>
+          </div>
+        )}
+        {ready && filtered.length === 0 && hiddenMatches === 0 && !(loadErr && companies.length === 0) && (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '44px 28px' }}>
             <span style={{ fontSize: 13, color: 'var(--text-2)' }}>{companies.length === 0 ? t`No companies yet` : t`No companies match`}</span>
             <Helper>{companies.length === 0 ? t`Add one with + Add company — its career page is scraped and the jobs appear in the Feed.` : query.trim() ? t`Nothing matches "${query}" in names, aliases, URLs or ATS.` : t`No companies in ${tiers.map((t) => (t === null || t === 'none' || t === 'untiered' ? 'Untiered' : tierLabel(t, { long: true }))).join(', ')}.`}</Helper>

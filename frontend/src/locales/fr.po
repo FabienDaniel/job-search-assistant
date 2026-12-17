@@ -254,6 +254,11 @@ msgstr "{0, plural, one {# configuration} other {# configurations}}"
 msgid "{0, plural, one {# copy} other {# copies}}"
 msgstr "{0, plural, one {# copie} other {# copies}}"
 
+#. placeholder {0}: warm.hidden
+#: src/screens/companies/Companies.jsx
+msgid "{0, plural, one {# hidden} other {# hidden}}"
+msgstr "{0, plural, one {# masquée} other {# masquées}}"
+
 #. placeholder {0}: scoreBands[String(n)] ?? 0
 #: src/screens/JobFeed.jsx
 msgid "{0, plural, one {# job score {n} or better} other {# jobs score {n} or better}}"
@@ -490,6 +495,16 @@ msgstr "{0} postes filtrés · {1} arrivés aujourd’hui · {2} pas encore not�
 #: src/screens/companies/TestScrapeModal.jsx
 msgid "{0} found · {kept} kept · {1} removed by title filter"
 msgstr "{0} trouvées · {kept} conservées · {1} retirées par le filtre d’intitulé"
+
+#. placeholder {0}: c.name
+#: src/screens/companies/Companies.jsx
+msgid "{0} hidden and no longer scraped."
+msgstr "{0} : masquée, scraping arrêté."
+
+#. placeholder {0}: c.name
+#: src/screens/companies/Companies.jsx
+msgid "{0} hidden."
+msgstr "{0} : masquée."
 
 #. placeholder {0}: job.name
 #: src/screens/Stats.jsx
@@ -807,6 +822,10 @@ msgstr "{h} h {0} min"
 #: src/time.js
 msgid "{h}h ago"
 msgstr "il y a {h} h"
+
+#: src/screens/companies/Companies.jsx
+msgid "{hiddenMatches, plural, one {Only # hidden company matches} other {Only # hidden companies match}}"
+msgstr "{hiddenMatches, plural, one {Seule # entreprise masquée correspond} other {Seules # entreprises masquées correspondent}}"
 
 #: src/screens/Stats.jsx
 msgid "{inPlay} open"
@@ -1804,12 +1823,12 @@ msgstr "Candidature avec {0}"
 msgid "Applies the auto-reject threshold."
 msgstr "Applique le seuil de rejet automatique."
 
-#. placeholder {0}: filtered.length
+#. placeholder {0}: bulkable.length
 #: src/screens/companies/Companies.jsx
 msgid "Applies to all {0} companies · jobs already found are kept"
 msgstr "S’applique aux {0} entreprises · les offres déjà trouvées sont conservées"
 
-#. placeholder {0}: filtered.length
+#. placeholder {0}: bulkable.length
 #: src/screens/companies/Companies.jsx
 msgid "Applies to the {0} companies shown. Jobs already found are kept."
 msgstr "S’applique aux {0} entreprises affichées. Les offres déjà trouvées sont conservées."
@@ -2295,6 +2314,10 @@ msgstr "Cliquez pour suspendre le scraping"
 #: src/screens/companies/CompanyRow.jsx
 msgid "Click to resume scraping"
 msgstr "Cliquez pour reprendre le scraping"
+
+#: src/screens/companies/CompanyRow.jsx
+msgid "Click to resume scraping and show it in the list again"
+msgstr "Cliquez pour reprendre le scraping et réafficher l’entreprise dans la liste"
 
 #. placeholder {0}: p.clicked_via?.selector || ''
 #. placeholder {1}: p.clicked_via?.text || ''
@@ -4308,6 +4331,10 @@ msgstr "Hétérosexuel(le)"
 msgid "Hidden — postings open at last selected zoom level."
 msgstr "Masqué : les offres s’ouvrent au dernier niveau de zoom choisi."
 
+#: src/screens/companies/CompanyRow.jsx
+msgid "Hidden. Tick to show it in the list again; it stays inactive."
+msgstr "Masquée. Cochez pour la réafficher dans la liste ; elle reste inactive."
+
 #: src/LoginModal.jsx
 msgid "hide"
 msgstr "masquer"
@@ -6116,6 +6143,10 @@ msgstr "Ouvrir la page carrières"
 #: src/screens/Applications.jsx
 msgid "Open cover letter"
 msgstr "Ouvrir la lettre de motivation"
+
+#: src/screens/companies/Companies.jsx
+msgid "Open every letter and include the hidden companies"
+msgstr "Ouvrir toutes les lettres et inclure les entreprises masquées"
 
 #: src/screens/ResumeEditor.jsx
 msgid "Open in feed"
@@ -8143,9 +8174,18 @@ msgstr "afficher"
 msgid "Show"
 msgstr "Afficher"
 
+#. placeholder {0}: c.name
+#: src/screens/companies/CompanyRow.jsx
+msgid "Show {0} in the list"
+msgstr "Afficher {0} dans la liste"
+
 #: src/ui.jsx
 msgid "Show {n} more"
 msgstr "Afficher {n} de plus"
+
+#: src/screens/companies/Companies.jsx
+msgid "Show all"
+msgstr "Tout afficher"
 
 #: src/LoginModal.jsx
 msgid "Show API key"
@@ -9280,6 +9320,7 @@ msgid "Under 30"
 msgstr "Moins de 30 ans"
 
 #: src/screens/Applications.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Persona.jsx
@@ -9349,6 +9390,10 @@ msgstr "Retirée"
 #: src/screens/Applications.jsx
 msgid "Unscheduled"
 msgstr "Non planifié"
+
+#: src/screens/companies/CompanyRow.jsx
+msgid "Untick to hide it from the list and stop scraping it"
+msgstr "Décochez pour la masquer de la liste et arrêter son scraping"
 
 #: src/screens/companies/Companies.jsx
 #: src/screens/companies/format.js

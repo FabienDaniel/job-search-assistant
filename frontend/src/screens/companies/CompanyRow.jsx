@@ -2,15 +2,18 @@ import React from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { useNavigate } from 'react-router-dom'
-import { Dot, FlaskGlyph, Helper, IconButton, Menu, MenuItem, Pill, Row, Spinner, Tag } from '../../ui'
+import { Check, Dot, FlaskGlyph, Helper, IconButton, Menu, MenuItem, Pill, Row, Spinner, Tag } from '../../ui'
 import { ago, warnTextOf, isAlarming, tierKey, tierSlug, tierLabel } from './format'
 import { atsShort, atsSlug, detectAts } from './ats'
 
 const fitColor = (f) => (f == null ? 'var(--muted)' : f >= 80 ? 'var(--good)' : f >= 65 ? 'var(--text-2)' : 'var(--warn)')
 
+// Width of the tickbox column, shared with the table head.
+export const TICK_W = 28
+
 // ── one company in the table ─────────────────────────────────────────────────
 // `cols` is the set of columns the pane is wide enough for, shared with the table head.
-export default function CompanyRow({ c, cols, health: h, resumeLine: rn, downReason, scraping, testing, testBusy, menuOpen, onMenu, onOpen, onPatch, onRun, onTest, onDelete }) {
+export default function CompanyRow({ c, cols, health: h, resumeLine: rn, downReason, scraping, testing, testBusy, menuOpen, onMenu, onOpen, onPatch, onHide, onRun, onTest, onDelete }) {
   const navigate = useNavigate()
   const { showResumes, showAts, showFit, showApps, healthMin } = cols
   const urls = c.scrape_urls || []
@@ -19,10 +22,15 @@ export default function CompanyRow({ c, cols, health: h, resumeLine: rn, downRea
   return (
     <Row flush divider onClick={() => onOpen(c)} className="v2-crow"
       style={{ gap: 0, padding: '0 30px 0 24px' }}>
+      {/* shown / hidden. Clicks and keys stop here, or the row would open the drawer. */}
+      <span style={{ flex: `0 0 ${TICK_W}px`, display: 'flex', alignItems: 'center' }} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key !== 'Escape') e.stopPropagation() }}>
+        <Check checked={!c.hidden} onChange={(shown) => onHide(c, !shown)} ariaLabel={t`Show ${c.name} in the list`}
+          title={c.hidden ? t`Hidden. Tick to show it in the list again; it stays inactive.` : t`Untick to hide it from the list and stop scraping it`} />
+      </span>
       {/* company */}
       <span style={{ flex: 1, minWidth: 118, display: 'flex', alignItems: 'center', gap: 7, paddingRight: 10 }}>
         {isAlarming(c, downReason) && <span title={t`Needs attention — ${warnTextOf(c, downReason)}`} style={{ flex: '0 0 auto', fontSize: 11, color: c.last_error ? 'var(--bad)' : 'var(--warn)' }}>▲</span>}
-        <span title={c.h1b_lca_count ? (c.h1b_approval_rate ? t`${c.name} · ${c.h1b_lca_count} H-1B filings, ${c.h1b_approval_rate}% approved. Used for each job's H-1B verdict.` : t`${c.name} · ${c.h1b_lca_count} H-1B filings. Used for each job's H-1B verdict.`) : c.name} style={{ flex: '0 1 auto', minWidth: 0, fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span>
+        <span title={c.h1b_lca_count ? (c.h1b_approval_rate ? t`${c.name} · ${c.h1b_lca_count} H-1B filings, ${c.h1b_approval_rate}% approved. Used for each job's H-1B verdict.` : t`${c.name} · ${c.h1b_lca_count} H-1B filings. Used for each job's H-1B verdict.`) : c.name} style={{ flex: '0 1 auto', minWidth: 0, fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(c.hidden ? { color: 'var(--muted)' } : null) }}>{c.name}</span>
         {/* ui: keep — the “+N aliases” count badge: 9.5 on --surface-2, pad 1 5; Tag is 10/pad 2 8 uppercase */}
         {aliases.length > 0 && <span title={t`Also scraped as ${aliases.join(', ')}`} style={{ flex: '0 0 auto', position: 'relative', top: 1, fontSize: 9.5, padding: '1px 5px', borderRadius: 'var(--radius-control)', background: 'var(--surface-2)', color: 'var(--muted)', whiteSpace: 'nowrap' }}>+{aliases.length}</span>}
       </span>
@@ -56,7 +64,7 @@ export default function CompanyRow({ c, cols, health: h, resumeLine: rn, downRea
         {/* round 7 #16: `xs`, the size Run/Test beside it already are —
             `sm` is a 26px box against their 25 and read as taller */}
         <Pill size="xs" on={c.active} onClick={(e) => { e.stopPropagation(); onPatch(c.id, { active: !c.active }) }}
-          title={c.active ? t`Click to pause scraping` : t`Click to resume scraping`}>{c.active ? t`Active` : t`Inactive`}</Pill>
+          title={c.active ? t`Click to pause scraping` : c.hidden ? t`Click to resume scraping and show it in the list again` : t`Click to resume scraping`}>{c.active ? t`Active` : t`Inactive`}</Pill>
       </span>
       {/* actions: pinned to the right edge of the scroller so the ⋯ stays reachable when the row is wider than the pane at 1024px */}
       {/* position:sticky makes this cell its own stacking context, trapping the menu's z-index 40 inside it;

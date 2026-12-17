@@ -1,4 +1,4 @@
-// Companies screen: sections by first letter.
+// Companies screen: sections by first letter, and hidden companies.
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -81,5 +81,61 @@ describe('letter sections', () => {
     fireEvent.change(screen.getByLabelText('Company name'), { target: { value: 'Zed' } })
     fireEvent.click(screen.getByText('Save'))
     expect(await screen.findByText('Zed')).toBeTruthy()
+  })
+})
+
+describe('hidden companies', () => {
+  const tick = (name) => screen.getByRole('checkbox', { name: `Show ${name} in the list` })
+  const patches = () => api.patch.mock.calls.map(([path, body]) => [path.split('/').pop(), body])
+
+  it('unticking hides the company, and Undo restores its active state', async () => {
+    await mount([company('Alan', { active: true }), company('Azur')])
+    fireEvent.click(letter('A'))
+    fireEvent.click(tick('Alan'))
+    await waitFor(() => expect(screen.queryByText('Alan')).toBeNull())
+    expect(screen.getByText('Azur')).toBeTruthy()
+    expect(screen.getByText(/· 1 hidden$/)).toBeTruthy()
+    expect(screen.queryByText('Save changes')).toBeNull()   // the drawer stayed closed
+    fireEvent.click(screen.getByText('Undo'))
+    expect(await screen.findByText('Alan')).toBeTruthy()
+    expect(patches()).toEqual([['alan', { hidden: true }], ['alan', { hidden: false, active: true }]])
+  })
+
+  it('a key press on the tick does not open the drawer', async () => {
+    await mount([company('Alan')])
+    fireEvent.click(letter('A'))
+    fireEvent.keyDown(tick('Alan'), { key: 'Enter' })
+    await waitFor(() => expect(patches()).toEqual([['alan', { hidden: true }]]))
+    expect(screen.queryByText('Save changes')).toBeNull()
+  })
+
+  it('Show all opens every letter with the hidden companies, and off restores the folds', async () => {
+    await mount([company('Alan'), company('Beta', { hidden: true })])
+    expect(screen.queryByRole('button', { name: /^B ?\d/ })).toBeNull()
+    fireEvent.click(screen.getByText('Show all'))
+    expect(screen.getByText('Alan')).toBeTruthy()
+    expect(tick('Beta').getAttribute('aria-checked')).toBe('false')
+    expect(tick('Alan').getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(tick('Beta'))
+    await waitFor(() => expect(tick('Beta').getAttribute('aria-checked')).toBe('true'))
+    expect(patches()).toEqual([['beta', { hidden: false }]])
+    fireEvent.click(screen.getByText('Show all'))
+    expect(screen.queryByText('Alan')).toBeNull()
+    expect(letter('B')).toBeTruthy()
+  })
+
+  it('a search that only matches hidden companies offers Show all', async () => {
+    await mount([company('Alan'), company('Beta', { hidden: true })])
+    search('beta')
+    expect(screen.getByText('Only 1 hidden company matches')).toBeTruthy()
+    fireEvent.click(screen.getAllByText('Show all').pop())
+    expect(screen.getByText('Beta')).toBeTruthy()
+  })
+
+  it('bulk activation skips hidden companies, even with Show all on', async () => {
+    await mount([company('Alan'), company('Beta', { hidden: true })])
+    fireEvent.click(screen.getByText('Show all'))
+    fireEvent.click(screen.getByText('Make 1 active'))
+    await waitFor(() => expect(patches()).toEqual([['alan', { active: true }]]))
   })
 })
