@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import text
 
+import backend.companies.seed as company_seed
 import backend.seed as seed
 from backend.models.db import (
     Application,
@@ -288,23 +289,23 @@ def test_the_rewrite_logs_only_when_something_changed(test_db, caplog):
 
 def test_seed_companies_fills_an_empty_table_once(test_db):
     """Seed companies land inactive with playwright on; a second run is a no-op."""
-    seed.seed_companies(test_db)
+    company_seed.seed_companies(test_db)
     names = {c.name for c in test_db.query(Company).all()}
-    assert names == {c["name"] for c in seed.SEED_COMPANIES}
+    assert names == {c["name"] for c in company_seed.SEED_COMPANIES}
 
     cf = test_db.query(Company).filter(Company.name == "Cloudflare").one()
     assert cf.active is False and cf.playwright_enabled is True
     assert cf.scrape_urls == ["https://boards.greenhouse.io/cloudflare"]
 
-    seed.seed_companies(test_db)
-    assert test_db.query(Company).count() == len(seed.SEED_COMPANIES)
+    company_seed.seed_companies(test_db)
+    assert test_db.query(Company).count() == len(company_seed.SEED_COMPANIES)
 
 
 def test_seed_companies_bails_when_any_company_exists(test_db):
     """One user-added company is enough to suppress the whole seed list."""
     test_db.add(Company(name="MyOwnCo"))
     test_db.commit()
-    seed.seed_companies(test_db)
+    company_seed.seed_companies(test_db)
     assert [c.name for c in test_db.query(Company).all()] == ["MyOwnCo"]
 
 
@@ -313,17 +314,17 @@ def test_seed_companies_bails_when_any_company_exists(test_db):
 
 def test_seed_h1b_slugs_is_a_no_op_with_no_overrides(test_db):
     """The shipped override map is empty, so the migration touches nothing."""
-    assert seed.H1B_SLUG_OVERRIDES == {}
+    assert company_seed.H1B_SLUG_OVERRIDES == {}
     test_db.add(Company(name="Acme"))
     test_db.commit()
-    seed.seed_h1b_slugs(test_db)
+    company_seed.seed_h1b_slugs(test_db)
     assert test_db.query(Company).filter(Company.name == "Acme").one().h1b_slug is None
 
 
 def test_seed_h1b_slugs_fills_only_empty_slugs_of_known_companies(test_db, monkeypatch):
     """An override applies to a matching company with no slug; it never overwrites one."""
     monkeypatch.setattr(
-        seed,
+        company_seed,
         "H1B_SLUG_OVERRIDES",
         {"Acme": "acme-corporation", "Beta": "beta-inc", "Ghost": "ghost-co"},
     )
@@ -331,7 +332,7 @@ def test_seed_h1b_slugs_fills_only_empty_slugs_of_known_companies(test_db, monke
     test_db.add(Company(name="Beta", h1b_slug="already-set"))
     test_db.commit()
 
-    seed.seed_h1b_slugs(test_db)
+    company_seed.seed_h1b_slugs(test_db)
 
     assert (
         test_db.query(Company).filter(Company.name == "Acme").one().h1b_slug
@@ -874,7 +875,7 @@ def test_run_seeds_brings_an_empty_database_up(test_db):
     # The one-shot secret is generated, not left at its seeded empty value.
     assert len(settings["telegram_webhook_secret"]) >= 32
 
-    assert test_db.query(Company).count() == len(seed.SEED_COMPANIES)
+    assert test_db.query(Company).count() == len(company_seed.SEED_COMPANIES)
     assert {s.search_mode for s in test_db.query(Search).all()} == {
         s["search_mode"] for s in seed.SEED_SEARCHES
     }
@@ -908,6 +909,6 @@ def test_run_seeds_is_idempotent(test_db):
     assert (
         test_db.query(Resume).filter(Resume.name == "Sample PM").one().id == resume_id
     )
-    assert test_db.query(Company).count() == len(seed.SEED_COMPANIES)
+    assert test_db.query(Company).count() == len(company_seed.SEED_COMPANIES)
     assert test_db.query(Search).count() == len(seed.SEED_SEARCHES)
     assert test_db.query(Persona).count() == 1
