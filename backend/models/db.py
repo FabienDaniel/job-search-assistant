@@ -287,6 +287,10 @@ class Company(AccountScoped, Base):
     account_id = _account_fk()
     name = Column(String, nullable=False)
     active = Column(Boolean, default=True)
+    # Left out of the Companies list until "Show all". A hidden company is never active.
+    hidden = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     scrape_urls = Column(JSON, default=[])  # list of career/search URLs
     tier = Column(Integer, nullable=True)
     selected_resume_ids = Column(

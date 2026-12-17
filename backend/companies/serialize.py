@@ -25,6 +25,7 @@ def _company_to_dict(
         "aliases": c.aliases or [],
         "auto_scoring_depth": c.auto_scoring_depth,
         "active": c.active,
+        "hidden": c.hidden,
         "scrape_urls": urls,
         "tier": c.tier,
         "selected_resume_ids": c.selected_resume_ids or [],

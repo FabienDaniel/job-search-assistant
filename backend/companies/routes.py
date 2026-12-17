@@ -289,6 +289,7 @@ def update_company(
     allowed = {
         "name",
         "active",
+        "hidden",
         "scrape_urls",
         "tier",
         "selected_resume_ids",
@@ -316,6 +317,13 @@ def update_company(
             }
         except _CompanyInputError as e:
             return e.response()
+    if "hidden" in updates and not isinstance(updates["hidden"], bool):
+        raise HTTPException(status_code=422, detail="hidden must be true or false")
+    # A hidden company is never active: hiding pauses it, activating shows it.
+    if updates.get("hidden"):
+        updates = {**updates, "active": False}
+    elif updates.get("active"):
+        updates = {**updates, "hidden": False}
     for key, value in updates.items():
         if key in allowed:
             setattr(company, key, value)
@@ -417,8 +425,10 @@ def auto_create_from_jobs(
 
 @router.post("/bulk-activate")
 def bulk_activate(data: BulkActivate, db: Session = Depends(get_db)):
-    """Set companies active or inactive, optionally filtered by tiers."""
+    """Set companies active or inactive, optionally filtered by tiers. Activating skips hidden companies."""
     q = db.query(Company)
+    if data.active:
+        q = q.filter(Company.hidden.is_(False))
     if data.tiers:
         # `tiers` is List[str] on the wire, so int() on a free-text value was an
         # unguarded ValueError -> 500 (R4-T1-19).

@@ -1262,6 +1262,7 @@ END $$;""",
             # counting it while its newest ScrapeLog row is no newer than this stamp.
             "ALTER TABLE searches ADD COLUMN IF NOT EXISTS warning_acknowledged_at TIMESTAMPTZ",
             "ALTER TABLE companies ADD COLUMN IF NOT EXISTS warning_acknowledged_at TIMESTAMPTZ",
+            "ALTER TABLE companies ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE",
             # searches.country picks the Indeed domain and API country header. The
             # column arrives WITHOUT a default on purpose: `ADD COLUMN ... DEFAULT x`
             # writes x into every existing row, and the NULL rows are exactly the
