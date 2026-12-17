@@ -20,7 +20,7 @@ const mount = async (list) => {
   render(<MemoryRouter><Companies /></MemoryRouter>)
   await waitFor(() => expect(screen.getByText(new RegExp(`^${list.length} tracked`))).toBeTruthy())
 }
-const letter = (l) => screen.getByRole('button', { name: new RegExp(`^${l} ?\\d+`) })
+const letter = (l) => screen.getByRole('button', { name: new RegExp(`^${l} ?\\(\\d+\\)`) })
 const search = (q) => fireEvent.change(screen.getByLabelText('Search companies'), { target: { value: q } })
 
 beforeEach(() => {
@@ -130,7 +130,7 @@ describe('hidden companies', () => {
   it('Show all adds the hidden companies and leaves the letters as they are', async () => {
     await mount([company('Alan'), company('Azur', { hidden: true }), company('Beta', { hidden: true }), company('Cisco')])
     fireEvent.click(letter('A'))
-    expect(screen.queryByRole('button', { name: /^B ?\d/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^B ?\(\d/ })).toBeNull()
     toggleAll()
     expect(screen.getByText('Azur')).toBeTruthy()
     expect(letter('B').getAttribute('aria-expanded')).toBe('false')

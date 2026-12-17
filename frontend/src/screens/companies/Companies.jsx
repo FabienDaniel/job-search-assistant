@@ -408,7 +408,7 @@ export default function Companies() {
                   {/* own caret in a fixed box: the two glyphs differ in width, and the letter would shift on toggle */}
                   <span aria-hidden="true" style={{ flex: '0 0 10px', fontSize: 'var(--t-10)', lineHeight: 1, color: 'var(--label-ink)' }}>{open ? '⌄' : '›'}</span>
                   <Heading strong={600} size={17} style={{ flex: '0 0 18px' }}>{letter}</Heading>
-                  <Mono style={{ color: 'var(--good)' }}>{rows.length}</Mono>
+                  <Mono style={{ color: 'var(--good)' }}>({rows.length})</Mono>
                   {alarms > 0 && <span title={plural(alarms, { one: '# company needs attention', other: '# companies need attention' })} style={{ fontSize: 11, color: 'var(--warn)' }}>▲</span>}
                 </SectionHead>
               </Card>
