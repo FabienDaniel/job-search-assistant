@@ -8,7 +8,7 @@ import { useToasts, ToastStack } from '../../Toast'
 import ConfirmDialog from '../../ConfirmDialog'
 import CopyFrom from '../../CopyFrom'
 import { useSettled, useWarm, NBSP, DASH } from '../../hooks'
-import { Button, HeaderRow, Helper, Label, Link, Menu, MenuItem, Mono, PageTitle, Pill, Rule, SearchInput, SectionHead, TableHead } from '../../ui'
+import { Button, Card, HeaderRow, Heading, Helper, Link, Menu, MenuItem, Mono, PageTitle, Pill, Rule, SearchInput, SectionHead, TableHead } from '../../ui'
 import { ago, warnTextOf, warnMuted, isAlarming, errSuffix, tierKey, tierLabel } from './format'
 import { atsId, detectAts } from './ats'
 import { letterOf, groupByLetter } from './letters'
@@ -403,11 +403,13 @@ export default function Companies() {
           const alarms = rows.filter((c) => isAlarming(c, downMap[c.id])).length
           return (
             <React.Fragment key={letter}>
-              <SectionHead open={open} onToggle={() => toggleLetter(letter)} style={{ gap: 8, padding: '12px 30px 8px 24px' }}>
-                <Label>{letter}</Label>
-                <Mono tone="faint">{rows.length}</Mono>
-                {alarms > 0 && <span title={plural(alarms, { one: '# company needs attention', other: '# companies need attention' })} style={{ fontSize: 11, color: 'var(--warn)' }}>▲</span>}
-              </SectionHead>
+              <Card style={{ padding: 0, margin: '8px 30px 0 24px' }}>
+                <SectionHead card hover="v2-clhead" open={open} onToggle={() => toggleLetter(letter)} style={{ padding: '8px 14px' }}>
+                  <Heading strong={600} size={17}>{letter}</Heading>
+                  <Mono tone="faint">{rows.length}</Mono>
+                  {alarms > 0 && <span title={plural(alarms, { one: '# company needs attention', other: '# companies need attention' })} style={{ fontSize: 11, color: 'var(--warn)' }}>▲</span>}
+                </SectionHead>
+              </Card>
               {open && rows.map((c) => (
                 <CompanyRow key={c.id} c={c} cols={cols} health={healthOf(c)} resumeLine={resumeNames(c)} downReason={downMap[c.id]}
                   scraping={scraping[c.id]} testing={testingId === c.id} testBusy={testBusy}
