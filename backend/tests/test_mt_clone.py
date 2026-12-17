@@ -136,9 +136,13 @@ def test_sources_flag_names_the_caller_already_has(client, test_db, owner):
 def test_company_clone_result(client, test_db, owner):
     m = _member(test_db)
     src = _company(test_db, m.id, "Theirs Co")
+    with unscoped():
+        src.hidden = True
+        test_db.commit()
     r = client.post("/api/companies/clone", json={"source_id": str(src.id)})
     assert r.status_code == 200
     body = r.json()
+    assert body["hidden"] is False  # a company just copied is visible
     assert body["id"] != str(src.id) and body["name"] == "Theirs Co"
     assert body["selected_resume_ids"] == []  # résumé ids dropped
     assert body["last_scraped_at"] is None  # due now

@@ -25,6 +25,7 @@ export const errSuffix = (e) => {
   return typeof d?.detail === 'string' ? ' — ' + d.detail : ''
 }
 
+export const tierKey = (c) => (c.tier == null ? 'none' : String(c.tier))
 export const tierSlug = (key) => 'cc-tier' + (key === 'none' ? 'none' : key)
 // Company.tier is stored as an integer 1/2/3 (nullable) — backend/models/db.py.
 // The UI shows priority tiers as letters; tierLabel(1) -> 'A', tierLabel(1, { long: true }) -> 'Tier A'.

@@ -254,6 +254,11 @@ msgstr "{0, plural, one {# configuration} other {# configurations}}"
 msgid "{0, plural, one {# copy} other {# copies}}"
 msgstr "{0, plural, one {# copie} other {# copies}}"
 
+#. placeholder {0}: warm.hidden
+#: src/screens/companies/Companies.jsx
+msgid "{0, plural, one {# hidden} other {# hidden}}"
+msgstr "{0, plural, one {# masquée} other {# masquées}}"
+
 #. placeholder {0}: scoreBands[String(n)] ?? 0
 #: src/screens/JobFeed.jsx
 msgid "{0, plural, one {# job score {n} or better} other {# jobs score {n} or better}}"
@@ -375,13 +380,13 @@ msgstr "{0, plural, one {PIN incorrect · # essai restant} other {PIN incorrect 
 #. placeholder {0}: c.name
 #. placeholder {1}: c.h1b_lca_count
 #. placeholder {2}: c.h1b_approval_rate
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "{0} · {1} H-1B filings, {2}% approved. Used for each job's H-1B verdict."
 msgstr "{0} · {1} dossiers H-1B, {2} % approuvés. Sert au verdict H-1B de chaque offre."
 
 #. placeholder {0}: c.name
 #. placeholder {1}: c.h1b_lca_count
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "{0} · {1} H-1B filings. Used for each job's H-1B verdict."
 msgstr "{0} · {1} dossiers H-1B. Sert au verdict H-1B de chaque offre."
 
@@ -425,7 +430,7 @@ msgstr "{0} : accusé réception, n’est plus compté jusqu’à l’échec d�
 
 #. placeholder {0}: c.name
 #. placeholder {0}: s.name
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "{0} actions"
 msgstr "{0} actions"
@@ -491,6 +496,16 @@ msgstr "{0} postes filtrés · {1} arrivés aujourd’hui · {2} pas encore not�
 msgid "{0} found · {kept} kept · {1} removed by title filter"
 msgstr "{0} trouvées · {kept} conservées · {1} retirées par le filtre d’intitulé"
 
+#. placeholder {0}: c.name
+#: src/screens/companies/Companies.jsx
+msgid "{0} hidden and no longer scraped."
+msgstr "{0} : masquée, scraping arrêté."
+
+#. placeholder {0}: c.name
+#: src/screens/companies/Companies.jsx
+msgid "{0} hidden."
+msgstr "{0} : masquée."
+
 #. placeholder {0}: job.name
 #: src/screens/Stats.jsx
 msgid "{0} is already running."
@@ -543,7 +558,7 @@ msgstr "{0} lors de la dernière exécution"
 #. placeholder {0}: c.open_jobs || 0
 #. placeholder {1}: c.name
 #. placeholder {2}: c.open_jobs_week || 0
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "{0} open roles from {1} in the Job Feed · {2} found in the last 7 days — everything discovered, including titles the filters rejected"
 msgstr "{0} postes ouverts de {1} dans le fil · {2} trouvés ces 7 derniers jours : tout ce qui a été découvert, y compris les intitulés rejetés par les filtres"
 
@@ -717,6 +732,10 @@ msgstr "{0}Déverrouillez pour modifier les valeurs partagées en tant que {owne
 msgid "{0}w ago"
 msgstr "il y a {0} sem."
 
+#: src/screens/companies/Companies.jsx
+msgid "{alarms, plural, one {# company needs attention} other {# companies need attention}}"
+msgstr "{alarms, plural, one {# entreprise à vérifier} other {# entreprises à vérifier}}"
+
 #: src/useTitle.js
 msgid "{APP} Dashboard"
 msgstr "Tableau de bord {APP}"
@@ -803,6 +822,10 @@ msgstr "{h} h {0} min"
 #: src/time.js
 msgid "{h}h ago"
 msgstr "il y a {h} h"
+
+#: src/screens/companies/Companies.jsx
+msgid "{hiddenMatches, plural, one {Only # hidden company matches} other {Only # hidden companies match}}"
+msgstr "{hiddenMatches, plural, one {Seule # entreprise masquée correspond} other {Seules # entreprises masquées correspondent}}"
 
 #: src/screens/Stats.jsx
 msgid "{inPlay} open"
@@ -1280,8 +1303,8 @@ msgstr "Une copie adaptée existe déjà : adapter à nouveau en ajoute une aut
 msgid "A tailored copy already exists for this job."
 msgstr "Une copie adaptée existe déjà pour cette offre."
 
-#: src/screens/companies/Companies.jsx
 #: src/screens/companies/CompanyDrawer.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "A test is already running"
 msgstr "Un test est déjà en cours"
@@ -1356,7 +1379,7 @@ msgstr "Actions comme enregistrer une offre, lancer une recherche ou exporter un
 msgid "Activate a company"
 msgstr "Activer une entreprise"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "Active"
 msgstr "Active"
@@ -1608,7 +1631,7 @@ msgid "Also scores the copy afterwards at {chain} depth · 1 more LLM call · ch
 msgstr "Note aussi la copie ensuite au niveau {chain} · 1 appel LLM de plus · à modifier dans Paramètres › IA"
 
 #. placeholder {0}: aliases.join(', ')
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Also scraped as {0}"
 msgstr "Également analysée comme {0}"
 
@@ -1800,12 +1823,12 @@ msgstr "Candidature avec {0}"
 msgid "Applies the auto-reject threshold."
 msgstr "Applique le seuil de rejet automatique."
 
-#. placeholder {0}: filtered.length
+#. placeholder {0}: bulkable.length
 #: src/screens/companies/Companies.jsx
 msgid "Applies to all {0} companies · jobs already found are kept"
 msgstr "S’applique aux {0} entreprises · les offres déjà trouvées sont conservées"
 
-#. placeholder {0}: filtered.length
+#. placeholder {0}: bulkable.length
 #: src/screens/companies/Companies.jsx
 msgid "Applies to the {0} companies shown. Jobs already found are kept."
 msgstr "S’applique aux {0} entreprises affichées. Les offres déjà trouvées sont conservées."
@@ -1957,7 +1980,7 @@ msgid "Average fit"
 msgstr "Adéquation moyenne"
 
 #. placeholder {0}: c.avg_fit
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Average fit {0} across this company's scored roles"
 msgstr "Adéquation moyenne de {0} sur les postes notés de cette entreprise"
 
@@ -2284,13 +2307,17 @@ msgstr "Effacer la recherche"
 msgid "Clear the selection"
 msgstr "Effacer la sélection"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Click to pause scraping"
 msgstr "Cliquez pour suspendre le scraping"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Click to resume scraping"
 msgstr "Cliquez pour reprendre le scraping"
+
+#: src/screens/companies/CompanyRow.jsx
+msgid "Click to resume scraping and show it in the list again"
+msgstr "Cliquez pour reprendre le scraping et réafficher l’entreprise dans la liste"
 
 #. placeholder {0}: p.clicked_via?.selector || ''
 #. placeholder {1}: p.clicked_via?.text || ''
@@ -3248,7 +3275,7 @@ msgstr "Refusée : le texte de base est restauré"
 msgid "Dedup tracking params"
 msgstr "Dédupliquer les paramètres de suivi"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Default"
 msgstr "Par défaut"
 
@@ -3325,7 +3352,7 @@ msgstr "Supprimer {0} ?"
 msgid "Delete application"
 msgstr "Supprimer la candidature"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Delete company"
 msgstr "Supprimer l’entreprise"
 
@@ -3633,7 +3660,7 @@ msgstr "Modifier les règles de {0}"
 msgid "Edit a base résumé and fill Persona (contact, work auth) so jobs score against your profile."
 msgstr "Modifiez un CV de base et remplissez le Profil (contact, autorisation de travail) pour que les offres soient notées selon votre profil."
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Edit config"
 msgstr "Modifier la configuration"
 
@@ -4304,6 +4331,10 @@ msgstr "Hétérosexuel(le)"
 msgid "Hidden — postings open at last selected zoom level."
 msgstr "Masqué : les offres s’ouvrent au dernier niveau de zoom choisi."
 
+#: src/screens/companies/CompanyRow.jsx
+msgid "Hidden. Tick to show it in the list again; it stays inactive."
+msgstr "Masquée. Cochez pour la réafficher dans la liste ; elle reste inactive."
+
 #: src/LoginModal.jsx
 msgid "hide"
 msgstr "masquer"
@@ -4502,11 +4533,11 @@ msgstr "en {monthList}"
 msgid "In your feed shortlist"
 msgstr "Dans la présélection de votre fil"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Inactive"
 msgstr "Inactive"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Inactive — jobs already found are kept"
 msgstr "Inactive : les offres déjà trouvées sont conservées"
 
@@ -4522,6 +4553,10 @@ msgstr "Inclure"
 #: src/screens/Settings.jsx
 msgid "Include by default"
 msgstr "Inclure par défaut"
+
+#: src/screens/companies/Companies.jsx
+msgid "Include the hidden companies"
+msgstr "Inclure les entreprises masquées"
 
 #: src/screens/Searches.jsx
 msgid "Indeed, Glassdoor and Google apply it. LinkedIn ignores it without login, so LinkedIn rows can be on-site."
@@ -4876,7 +4911,7 @@ msgid "Last selected: the template you last picked in the résumé editor (yours
 msgstr "Dernier choisi : le dernier modèle sélectionné dans l’éditeur de CV (le vôtre uniquement, jamais celui d’un autre compte). Un modèle : chaque nouveau CV le reçoit. S’applique à un CV vierge ou importé et à un CV adapté depuis le Profil ; une copie adaptée d’un CV garde le modèle de ce CV. Sans choix préalable, le premier modèle de la liste."
 
 #. placeholder {0}: ago(c.last_scraped_at)
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Last successful run {0}"
 msgstr "Dernière exécution réussie {0}"
 
@@ -5328,7 +5363,7 @@ msgid "More"
 msgstr "Plus"
 
 #: src/screens/Applications.jsx
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Searches.jsx
@@ -5380,7 +5415,7 @@ msgid "Moved to {0}."
 msgstr "Déplacée vers {0}."
 
 #. placeholder {0}: c.h1b_slug || 'auto-detected'
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "MyVisaJobs company id · {0}"
 msgstr "ID d’entreprise MyVisaJobs · {0}"
 
@@ -5409,8 +5444,8 @@ msgstr "à vérifier"
 msgid "Needs attention"
 msgstr "À vérifier"
 
-#. placeholder {0}: warnTextOf(c, downMap[c.id])
-#: src/screens/companies/Companies.jsx
+#. placeholder {0}: warnTextOf(c, downReason)
+#: src/screens/companies/CompanyRow.jsx
 msgid "Needs attention — {0}"
 msgstr "À vérifier : {0}"
 
@@ -5730,7 +5765,7 @@ msgstr "Aucune tâche planifiée."
 msgid "No scored jobs yet."
 msgstr "Aucune offre notée pour l’instant."
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "No scored roles yet"
 msgstr "Aucun poste noté pour l’instant"
 
@@ -6092,7 +6127,7 @@ msgid "Open {0} — the base résumé"
 msgstr "Ouvrir {0} : le CV de base"
 
 #. placeholder {0}: urls.length
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Open {0} career pages"
 msgstr "Ouvrir {0} pages carrières"
 
@@ -6105,7 +6140,7 @@ msgstr "Ouvrir ↗"
 msgid "Open = not rejected"
 msgstr "Ouverte = non rejetée"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Open career page"
 msgstr "Ouvrir la page carrières"
 
@@ -6659,7 +6694,7 @@ msgstr "Échec de l’aperçu : le PDF n’a pas pu être généré."
 msgid "Preview failed. Showing the previous version"
 msgstr "Échec de l’aperçu. Affichage de la version précédente"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Preview run — shows what would be kept, saves nothing"
 msgstr "Exécution d’aperçu : montre ce qui serait conservé, n’enregistre rien"
 
@@ -6748,7 +6783,7 @@ msgstr "Paramètres retirés des URL d’offres avant la détection des doublons
 msgid "Question as the form asks it…"
 msgstr "Question telle que posée par le formulaire…"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "Queued: another scrape is running, this one starts when it finishes"
 msgstr "En file d’attente : un autre scraping est en cours, celui-ci démarrera à sa fin"
@@ -6802,7 +6837,7 @@ msgstr "Vue lecture"
 msgid "Reader view by default"
 msgstr "Vue lecture par défaut"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Reading the board — nothing is saved"
 msgstr "Lecture du site : rien n’est enregistré"
 
@@ -7328,7 +7363,7 @@ msgstr "Arrondi aux paliers de chaque site (voir Sites)"
 msgid "Row order"
 msgstr "Ordre des lignes"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 #: src/screens/Stats.jsx
 msgid "Run"
@@ -7397,7 +7432,7 @@ msgstr "Lancer la notation"
 msgid "Run the command below once; the login is kept for this account."
 msgstr "Exécutez une fois la commande ci-dessous ; la connexion est conservée pour ce compte."
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "Running"
 msgstr "En cours"
@@ -7715,7 +7750,7 @@ msgstr "Seuil de score"
 msgid "Scored"
 msgstr "Notée"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Scored against your default résumé from Settings"
 msgstr "Notée selon votre CV par défaut des paramètres"
 
@@ -7825,7 +7860,7 @@ msgstr "Analyser toutes les recherches et entreprises"
 msgid "Scrape interval in minutes"
 msgstr "Intervalle de scraping en minutes"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Scrape this company now"
 msgstr "Analyser cette entreprise maintenant"
 
@@ -8139,9 +8174,22 @@ msgstr "afficher"
 msgid "Show"
 msgstr "Afficher"
 
+#. placeholder {0}: c.name
+#: src/screens/companies/CompanyRow.jsx
+msgid "Show {0} in the list"
+msgstr "Afficher {0} dans la liste"
+
 #: src/ui.jsx
 msgid "Show {n} more"
 msgstr "Afficher {n} de plus"
+
+#: src/screens/companies/Companies.jsx
+msgid "Show all"
+msgstr "Tout afficher"
+
+#: src/screens/companies/Companies.jsx
+msgid "Show all includes every tier. Turn it off to filter by tier."
+msgstr "« Tout afficher » inclut tous les niveaux. Désactivez-le pour filtrer par niveau."
 
 #: src/LoginModal.jsx
 msgid "Show API key"
@@ -8666,7 +8714,7 @@ msgstr "Conditions : le fichier robots.txt d’Eluta interdit sa recherche RSS 
 msgid "Terms: Himalayas allows its public API on condition that applicants go through its job link and the job is credited to Himalayas. The job keeps that link and shows Himalayas as its source. See LEGAL_DISCLAIMER.md."
 msgstr "Conditions : Himalayas autorise son API publique à condition que les candidats passent par son lien et que l’offre lui soit attribuée. L’offre garde ce lien et affiche Himalayas comme source. Voir LEGAL_DISCLAIMER.md."
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Settings.jsx
 msgid "Test"
 msgstr "Tester"
@@ -8701,8 +8749,8 @@ msgstr "Scraping de test : erreur"
 msgid "Test timed out after 5 minutes — check Stats › Run History"
 msgstr "Le test a dépassé 5 minutes : consultez Statistiques › Historique des exécutions"
 
-#: src/screens/companies/Companies.jsx
 #: src/screens/companies/CompanyDrawer.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Testing…"
 msgstr "Test…"
 
@@ -9276,6 +9324,7 @@ msgid "Under 30"
 msgstr "Moins de 30 ans"
 
 #: src/screens/Applications.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Persona.jsx
@@ -9345,6 +9394,10 @@ msgstr "Retirée"
 #: src/screens/Applications.jsx
 msgid "Unscheduled"
 msgstr "Non planifié"
+
+#: src/screens/companies/CompanyRow.jsx
+msgid "Untick to hide it from the list and stop scraping it"
+msgstr "Décochez pour la masquer de la liste et arrêter son scraping"
 
 #: src/screens/companies/Companies.jsx
 #: src/screens/companies/format.js
@@ -9441,7 +9494,7 @@ msgstr "Voir l’instantané en cache"
 msgid "View job in feed"
 msgstr "Voir l’offre dans le fil"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "View jobs in feed"
 msgstr "Voir les offres dans le fil"
 
@@ -9474,7 +9527,7 @@ msgstr "Styles de rédaction"
 msgid "Wait for element"
 msgstr "Attendre l’élément"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "Waiting"
 msgstr "En attente"

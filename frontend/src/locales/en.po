@@ -254,6 +254,11 @@ msgstr "{0, plural, one {# config} other {# configs}}"
 msgid "{0, plural, one {# copy} other {# copies}}"
 msgstr "{0, plural, one {# copy} other {# copies}}"
 
+#. placeholder {0}: warm.hidden
+#: src/screens/companies/Companies.jsx
+msgid "{0, plural, one {# hidden} other {# hidden}}"
+msgstr "{0, plural, one {# hidden} other {# hidden}}"
+
 #. placeholder {0}: scoreBands[String(n)] ?? 0
 #: src/screens/JobFeed.jsx
 msgid "{0, plural, one {# job score {n} or better} other {# jobs score {n} or better}}"
@@ -375,13 +380,13 @@ msgstr "{0, plural, one {Wrong PIN · # try left} other {Wrong PIN · # tries le
 #. placeholder {0}: c.name
 #. placeholder {1}: c.h1b_lca_count
 #. placeholder {2}: c.h1b_approval_rate
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "{0} · {1} H-1B filings, {2}% approved. Used for each job's H-1B verdict."
 msgstr "{0} · {1} H-1B filings, {2}% approved. Used for each job's H-1B verdict."
 
 #. placeholder {0}: c.name
 #. placeholder {1}: c.h1b_lca_count
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "{0} · {1} H-1B filings. Used for each job's H-1B verdict."
 msgstr "{0} · {1} H-1B filings. Used for each job's H-1B verdict."
 
@@ -425,7 +430,7 @@ msgstr "{0} acknowledged — it stops counting until a later run fails"
 
 #. placeholder {0}: c.name
 #. placeholder {0}: s.name
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "{0} actions"
 msgstr "{0} actions"
@@ -491,6 +496,16 @@ msgstr "{0} filtered offers · {1} arrived today · {2} not yet scored"
 msgid "{0} found · {kept} kept · {1} removed by title filter"
 msgstr "{0} found · {kept} kept · {1} removed by title filter"
 
+#. placeholder {0}: c.name
+#: src/screens/companies/Companies.jsx
+msgid "{0} hidden and no longer scraped."
+msgstr "{0} hidden and no longer scraped."
+
+#. placeholder {0}: c.name
+#: src/screens/companies/Companies.jsx
+msgid "{0} hidden."
+msgstr "{0} hidden."
+
 #. placeholder {0}: job.name
 #: src/screens/Stats.jsx
 msgid "{0} is already running."
@@ -543,7 +558,7 @@ msgstr "{0} on the last run"
 #. placeholder {0}: c.open_jobs || 0
 #. placeholder {1}: c.name
 #. placeholder {2}: c.open_jobs_week || 0
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "{0} open roles from {1} in the Job Feed · {2} found in the last 7 days — everything discovered, including titles the filters rejected"
 msgstr "{0} open roles from {1} in the Job Feed · {2} found in the last 7 days — everything discovered, including titles the filters rejected"
 
@@ -717,6 +732,10 @@ msgstr "{0}Unlock to change the shared values as {ownerName} for 15 minutes. {NO
 msgid "{0}w ago"
 msgstr "{0}w ago"
 
+#: src/screens/companies/Companies.jsx
+msgid "{alarms, plural, one {# company needs attention} other {# companies need attention}}"
+msgstr "{alarms, plural, one {# company needs attention} other {# companies need attention}}"
+
 #: src/useTitle.js
 msgid "{APP} Dashboard"
 msgstr "{APP} Dashboard"
@@ -803,6 +822,10 @@ msgstr "{h}h {0}m"
 #: src/time.js
 msgid "{h}h ago"
 msgstr "{h}h ago"
+
+#: src/screens/companies/Companies.jsx
+msgid "{hiddenMatches, plural, one {Only # hidden company matches} other {Only # hidden companies match}}"
+msgstr "{hiddenMatches, plural, one {Only # hidden company matches} other {Only # hidden companies match}}"
 
 #: src/screens/Stats.jsx
 msgid "{inPlay} open"
@@ -1280,8 +1303,8 @@ msgstr "A tailored copy already exists — tailoring again adds another"
 msgid "A tailored copy already exists for this job."
 msgstr "A tailored copy already exists for this job."
 
-#: src/screens/companies/Companies.jsx
 #: src/screens/companies/CompanyDrawer.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "A test is already running"
 msgstr "A test is already running"
@@ -1356,7 +1379,7 @@ msgstr "Actions such as saving a job, running a search or exporting a résumé (
 msgid "Activate a company"
 msgstr "Activate a company"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "Active"
 msgstr "Active"
@@ -1608,7 +1631,7 @@ msgid "Also scores the copy afterwards at {chain} depth · 1 more LLM call · ch
 msgstr "Also scores the copy afterwards at {chain} depth · 1 more LLM call · change under Settings › AI"
 
 #. placeholder {0}: aliases.join(', ')
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Also scraped as {0}"
 msgstr "Also scraped as {0}"
 
@@ -1800,12 +1823,12 @@ msgstr "Applied with {0}"
 msgid "Applies the auto-reject threshold."
 msgstr "Applies the auto-reject threshold."
 
-#. placeholder {0}: filtered.length
+#. placeholder {0}: bulkable.length
 #: src/screens/companies/Companies.jsx
 msgid "Applies to all {0} companies · jobs already found are kept"
 msgstr "Applies to all {0} companies · jobs already found are kept"
 
-#. placeholder {0}: filtered.length
+#. placeholder {0}: bulkable.length
 #: src/screens/companies/Companies.jsx
 msgid "Applies to the {0} companies shown. Jobs already found are kept."
 msgstr "Applies to the {0} companies shown. Jobs already found are kept."
@@ -1957,7 +1980,7 @@ msgid "Average fit"
 msgstr "Average fit"
 
 #. placeholder {0}: c.avg_fit
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Average fit {0} across this company's scored roles"
 msgstr "Average fit {0} across this company's scored roles"
 
@@ -2284,13 +2307,17 @@ msgstr "Clear search"
 msgid "Clear the selection"
 msgstr "Clear the selection"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Click to pause scraping"
 msgstr "Click to pause scraping"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Click to resume scraping"
 msgstr "Click to resume scraping"
+
+#: src/screens/companies/CompanyRow.jsx
+msgid "Click to resume scraping and show it in the list again"
+msgstr "Click to resume scraping and show it in the list again"
 
 #. placeholder {0}: p.clicked_via?.selector || ''
 #. placeholder {1}: p.clicked_via?.text || ''
@@ -3248,7 +3275,7 @@ msgstr "Declined — the base text is restored"
 msgid "Dedup tracking params"
 msgstr "Dedup tracking params"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Default"
 msgstr "Default"
 
@@ -3325,7 +3352,7 @@ msgstr "Delete {0}?"
 msgid "Delete application"
 msgstr "Delete application"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Delete company"
 msgstr "Delete company"
 
@@ -3633,7 +3660,7 @@ msgstr "Edit {0}’s policies"
 msgid "Edit a base résumé and fill Persona (contact, work auth) so jobs score against your profile."
 msgstr "Edit a base résumé and fill Persona (contact, work auth) so jobs score against your profile."
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Edit config"
 msgstr "Edit config"
 
@@ -4304,6 +4331,10 @@ msgstr "Heterosexual / straight"
 msgid "Hidden — postings open at last selected zoom level."
 msgstr "Hidden — postings open at last selected zoom level."
 
+#: src/screens/companies/CompanyRow.jsx
+msgid "Hidden. Tick to show it in the list again; it stays inactive."
+msgstr "Hidden. Tick to show it in the list again; it stays inactive."
+
 #: src/LoginModal.jsx
 msgid "hide"
 msgstr "hide"
@@ -4502,11 +4533,11 @@ msgstr "in {monthList}"
 msgid "In your feed shortlist"
 msgstr "In your feed shortlist"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Inactive"
 msgstr "Inactive"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Inactive — jobs already found are kept"
 msgstr "Inactive — jobs already found are kept"
 
@@ -4522,6 +4553,10 @@ msgstr "Include"
 #: src/screens/Settings.jsx
 msgid "Include by default"
 msgstr "Include by default"
+
+#: src/screens/companies/Companies.jsx
+msgid "Include the hidden companies"
+msgstr "Include the hidden companies"
 
 #: src/screens/Searches.jsx
 msgid "Indeed, Glassdoor and Google apply it. LinkedIn ignores it without login, so LinkedIn rows can be on-site."
@@ -4876,7 +4911,7 @@ msgid "Last selected: the template you last picked in the résumé editor (yours
 msgstr "Last selected: the template you last picked in the résumé editor (yours only, never another account’s). A template: every new résumé gets it. Applies to a blank or imported résumé and one tailored from Persona; a copy tailored from a résumé keeps that résumé’s template. Before any pick, the first template on the list."
 
 #. placeholder {0}: ago(c.last_scraped_at)
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Last successful run {0}"
 msgstr "Last successful run {0}"
 
@@ -5328,7 +5363,7 @@ msgid "More"
 msgstr "More"
 
 #: src/screens/Applications.jsx
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Searches.jsx
@@ -5380,7 +5415,7 @@ msgid "Moved to {0}."
 msgstr "Moved to {0}."
 
 #. placeholder {0}: c.h1b_slug || 'auto-detected'
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "MyVisaJobs company id · {0}"
 msgstr "MyVisaJobs company id · {0}"
 
@@ -5409,8 +5444,8 @@ msgstr "needs attention"
 msgid "Needs attention"
 msgstr "Needs attention"
 
-#. placeholder {0}: warnTextOf(c, downMap[c.id])
-#: src/screens/companies/Companies.jsx
+#. placeholder {0}: warnTextOf(c, downReason)
+#: src/screens/companies/CompanyRow.jsx
 msgid "Needs attention — {0}"
 msgstr "Needs attention — {0}"
 
@@ -5730,7 +5765,7 @@ msgstr "No scheduled jobs."
 msgid "No scored jobs yet."
 msgstr "No scored jobs yet."
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "No scored roles yet"
 msgstr "No scored roles yet"
 
@@ -6092,7 +6127,7 @@ msgid "Open {0} — the base résumé"
 msgstr "Open {0} — the base résumé"
 
 #. placeholder {0}: urls.length
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Open {0} career pages"
 msgstr "Open {0} career pages"
 
@@ -6105,7 +6140,7 @@ msgstr "Open ↗"
 msgid "Open = not rejected"
 msgstr "Open = not rejected"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Open career page"
 msgstr "Open career page"
 
@@ -6659,7 +6694,7 @@ msgstr "Preview failed — the PDF could not be rendered."
 msgid "Preview failed. Showing the previous version"
 msgstr "Preview failed. Showing the previous version"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Preview run — shows what would be kept, saves nothing"
 msgstr "Preview run — shows what would be kept, saves nothing"
 
@@ -6748,7 +6783,7 @@ msgstr "Query params removed from job URLs before duplicate detection. All utm_*
 msgid "Question as the form asks it…"
 msgstr "Question as the form asks it…"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "Queued: another scrape is running, this one starts when it finishes"
 msgstr "Queued: another scrape is running, this one starts when it finishes"
@@ -6802,7 +6837,7 @@ msgstr "Reader view"
 msgid "Reader view by default"
 msgstr "Reader view by default"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Reading the board — nothing is saved"
 msgstr "Reading the board — nothing is saved"
 
@@ -7328,7 +7363,7 @@ msgstr "Rounded up to the steps of each board (see Boards)"
 msgid "Row order"
 msgstr "Row order"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 #: src/screens/Stats.jsx
 msgid "Run"
@@ -7397,7 +7432,7 @@ msgstr "Run scoring"
 msgid "Run the command below once; the login is kept for this account."
 msgstr "Run the command below once; the login is kept for this account."
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "Running"
 msgstr "Running"
@@ -7715,7 +7750,7 @@ msgstr "Score threshold"
 msgid "Scored"
 msgstr "Scored"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Scored against your default résumé from Settings"
 msgstr "Scored against your default résumé from Settings"
 
@@ -7825,7 +7860,7 @@ msgstr "Scrape all searches & companies"
 msgid "Scrape interval in minutes"
 msgstr "Scrape interval in minutes"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Scrape this company now"
 msgstr "Scrape this company now"
 
@@ -8139,9 +8174,22 @@ msgstr "show"
 msgid "Show"
 msgstr "Show"
 
+#. placeholder {0}: c.name
+#: src/screens/companies/CompanyRow.jsx
+msgid "Show {0} in the list"
+msgstr "Show {0} in the list"
+
 #: src/ui.jsx
 msgid "Show {n} more"
 msgstr "Show {n} more"
+
+#: src/screens/companies/Companies.jsx
+msgid "Show all"
+msgstr "Show all"
+
+#: src/screens/companies/Companies.jsx
+msgid "Show all includes every tier. Turn it off to filter by tier."
+msgstr "Show all includes every tier. Turn it off to filter by tier."
 
 #: src/LoginModal.jsx
 msgid "Show API key"
@@ -8666,7 +8714,7 @@ msgstr "Terms: Eluta’s robots.txt disallows its RSS search and its terms forbi
 msgid "Terms: Himalayas allows its public API on condition that applicants go through its job link and the job is credited to Himalayas. The job keeps that link and shows Himalayas as its source. See LEGAL_DISCLAIMER.md."
 msgstr "Terms: Himalayas allows its public API on condition that applicants go through its job link and the job is credited to Himalayas. The job keeps that link and shows Himalayas as its source. See LEGAL_DISCLAIMER.md."
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Settings.jsx
 msgid "Test"
 msgstr "Test"
@@ -8701,8 +8749,8 @@ msgstr "Test scrape — Error"
 msgid "Test timed out after 5 minutes — check Stats › Run History"
 msgstr "Test timed out after 5 minutes — check Stats › Run History"
 
-#: src/screens/companies/Companies.jsx
 #: src/screens/companies/CompanyDrawer.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "Testing…"
 msgstr "Testing…"
 
@@ -9276,6 +9324,7 @@ msgid "Under 30"
 msgstr "Under 30"
 
 #: src/screens/Applications.jsx
+#: src/screens/companies/Companies.jsx
 #: src/screens/CoverLetterEditor.jsx
 #: src/screens/JobFeed.jsx
 #: src/screens/Persona.jsx
@@ -9345,6 +9394,10 @@ msgstr "Unsaved"
 #: src/screens/Applications.jsx
 msgid "Unscheduled"
 msgstr "Unscheduled"
+
+#: src/screens/companies/CompanyRow.jsx
+msgid "Untick to hide it from the list and stop scraping it"
+msgstr "Untick to hide it from the list and stop scraping it"
 
 #: src/screens/companies/Companies.jsx
 #: src/screens/companies/format.js
@@ -9441,7 +9494,7 @@ msgstr "View cached snapshot"
 msgid "View job in feed"
 msgstr "View job in feed"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 msgid "View jobs in feed"
 msgstr "View jobs in feed"
 
@@ -9474,7 +9527,7 @@ msgstr "Voice presets"
 msgid "Wait for element"
 msgstr "Wait for element"
 
-#: src/screens/companies/Companies.jsx
+#: src/screens/companies/CompanyRow.jsx
 #: src/screens/Searches.jsx
 msgid "Waiting"
 msgstr "Waiting"

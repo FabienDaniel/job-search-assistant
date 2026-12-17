@@ -314,7 +314,7 @@ def clone_company(db, source_id):
             raise CloneError(
                 409, "name_taken", f"You already have a company named {src.name}."
             )
-        new = _company_copy(src, Company, caller, [], notes=None)
+        new = _company_copy(src, Company, caller, [], notes=None, hidden=False)
         db.add(new)
         db.commit()
         new_id = new.id
