@@ -46,7 +46,7 @@ def _fake_uber(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_uber_url_is_read_by_the_uber_handler(test_db, _fake_uber):
-    from backend.api.routes_companies import test_scrape_company
+    from backend.companies.routes import test_scrape_company
 
     c = Company(
         name="ZZ Uber",

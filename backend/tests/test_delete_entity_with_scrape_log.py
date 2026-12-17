@@ -3,8 +3,8 @@
 import pytest
 from fastapi import HTTPException
 
-from backend.api.routes_companies import delete_company
 from backend.api.routes_searches import delete_search
+from backend.companies.routes import delete_company
 from backend.models.db import Company, Job, ScrapeLog, Search
 
 CO_ID = "8b888888-88b8-48b8-8888-888888888888"

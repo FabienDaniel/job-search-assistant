@@ -182,7 +182,7 @@ def _cjob(title, description=None):
 
 @pytest.mark.asyncio
 async def test_company_preview_marks_the_body_excluded_row(test_db, _fake_board):
-    from backend.api.routes_companies import test_scrape_company
+    from backend.companies.routes import test_scrape_company
 
     _phrases(test_db)
     _fake_board(
@@ -218,7 +218,7 @@ async def test_company_preview_marks_the_body_excluded_row(test_db, _fake_board)
 @pytest.mark.asyncio
 async def test_company_preview_says_when_it_cannot_check(test_db, _fake_board):
     """ATS list endpoints carry no description — the preview must admit that."""
-    from backend.api.routes_companies import test_scrape_company
+    from backend.companies.routes import test_scrape_company
 
     _phrases(test_db)
     _fake_board([_cjob("SOX Manager")])  # no description key at all
@@ -246,7 +246,7 @@ async def test_company_preview_body_scan_runs_after_the_title_layers(
     test_db, _fake_board
 ):
     """A title-filtered row is never body-scanned — the run never gets that far."""
-    from backend.api.routes_companies import test_scrape_company
+    from backend.companies.routes import test_scrape_company
 
     _phrases(test_db)
     _fake_board([_cjob("Software Engineer", BODY_HIT)])
