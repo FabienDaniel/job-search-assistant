@@ -1,6 +1,6 @@
 // Companies screen: sections by first letter, and hidden companies.
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Companies from '../screens/companies/Companies'
 import { groupByLetter, letterOf } from '../screens/companies/letters'
@@ -160,6 +160,22 @@ describe('hidden companies', () => {
     expect(tierA().getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText('Alan')).toBeTruthy()
     expect(screen.queryByText('Azur')).toBeNull()
+  })
+
+  it('Show all stays as it was after leaving the screen and coming back', async () => {
+    const list = [company('Alan'), company('Beta', { hidden: true })]
+    const pressed = () => screen.getByText('Show all').getAttribute('aria-pressed')
+    await mount(list)
+    expect(pressed()).toBe('false')
+    toggleAll()
+    cleanup()
+    await mount(list)
+    expect(pressed()).toBe('true')
+    expect(letter('B')).toBeTruthy()
+    toggleAll()
+    cleanup()
+    await mount(list)
+    expect(pressed()).toBe('false')
   })
 
   it('a search that only matches hidden companies offers Show all', async () => {

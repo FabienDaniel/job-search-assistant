@@ -38,7 +38,7 @@ export default function Companies() {
   const [tiers, setTiers] = useState(() => { try { return JSON.parse(localStorage.getItem('company_filter_tiers')) || [] } catch { return [] } })
   const [sortBy, setSortBy] = useState(() => { try { return localStorage.getItem('company_sort') || 'health' } catch { return 'health' } })
   const [openLetters, setOpenLetters] = useState(() => { try { return JSON.parse(localStorage.getItem('company_open_letters')) || [] } catch { return [] } })
-  const [showAll, setShowAll] = useState(false)   // hidden companies too; off on each visit
+  const [showAll, setShowAll] = useState(() => { try { return localStorage.getItem('company_show_all') === 'true' } catch { return false } })   // hidden companies too
   // A search opens every section. Folds made meanwhile are kept apart, so clearing it brings the remembered ones back.
   const [tempShut, setTempShut] = useState([])
   const [sortOpen, setSortOpen] = useState(false)
@@ -106,6 +106,7 @@ export default function Companies() {
   useEffect(() => { try { localStorage.setItem('company_filter_tiers', JSON.stringify(tiers)) } catch {} }, [tiers])
   useEffect(() => { try { localStorage.setItem('company_query', query) } catch {} }, [query])
   useEffect(() => { try { localStorage.setItem('company_sort', sortBy) } catch {} }, [sortBy])
+  useEffect(() => { try { localStorage.setItem('company_show_all', String(showAll)) } catch {} }, [showAll])
   useEffect(() => { try { localStorage.setItem('company_open_letters', JSON.stringify(openLetters)) } catch {} }, [openLetters])
   useEffect(() => { setTempShut([]) }, [query])
 
