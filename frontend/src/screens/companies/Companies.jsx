@@ -423,6 +423,8 @@ export default function Companies() {
             </React.Fragment>
           )
         })}
+        {/* room to scroll the last row up to the middle of the pane */}
+        {sections.length > 0 && <div aria-hidden="true" style={{ height: '45vh' }} />}
         {/* no "Loading companies…" row — the table keeps its container and stays empty until the settle, then draws once */}
         {/* loadErr is checked separately so a failed GET never reads as "nothing matches your search", where Clear filters would fix nothing */}
         {ready && loadErr && companies.length === 0 && (
