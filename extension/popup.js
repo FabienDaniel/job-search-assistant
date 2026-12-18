@@ -115,6 +115,16 @@ function _extractDescFn() {
   return '';
 }
 
+function _pageTextFn() { return (document.querySelector('main') || document.body).innerText; }
+
+// The posting shown on a LinkedIn jobs page. The generic extractors would return the whole page,
+// with the results list and "Linkedin" as the company.
+const isLinkedInJobs = (url) => hostMatches(url, 'linkedin.com') && new URL(url).pathname.startsWith('/jobs/');
+async function readLinkedInPosting(tabId) {
+  const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: _pageTextFn });
+  return window.__linkedinPosting.parseLinkedInPosting((r && r.result) || '');
+}
+
 // ---- state ----
 const state = {
   screen: 'capture', url: '', host: '', path: '',
@@ -340,7 +350,8 @@ async function doSend() {
   let description = '';
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (tab) { const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: _extractDescFn }); if (r && r.result) description = r.result; }
+    if (tab && isLinkedInJobs(tab.url)) description = (await readLinkedInPosting(tab.id)).description.substring(0, 15000);
+    else if (tab) { const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: _extractDescFn }); if (r && r.result) description = r.result; }
   } catch {}
   try {
     const resp = await fetch(`${state.serverUrl}/api/jobs/save-from-extension`, {
@@ -422,7 +433,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     state.url = tab.url || '';
     try { const u = new URL(state.url); state.host = u.hostname.replace(/^www\./, ''); state.path = (u.pathname + u.search).slice(0, 40); } catch { state.host = state.url.slice(0, 40); }
     if (tab.favIconUrl) { $('favicon').src = tab.favIconUrl; } else { $('favicon').style.background = '#DCE7F3'; }
-    const co = detectCompany(state.url); if (co) $('company').value = co;
+    let co = '';
+    if (isLinkedInJobs(state.url)) { try { co = (await readLinkedInPosting(tab.id)).company; } catch {} }
+    else co = detectCompany(state.url);
+    if (co) $('company').value = co;
     render();
     try {
       const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: _extractTitleFn });
