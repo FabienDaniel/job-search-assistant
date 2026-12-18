@@ -1543,7 +1543,11 @@ def get_cached_page(job_id: str, db: Session = Depends(get_db)):
 @router.get("/{job_id}/reader")
 async def get_reader(job_id: str, db: Session = Depends(get_db)):
     """The posting's reader view: LinkedIn's own description for a LinkedIn posting, else the stored description."""
-    from backend.scraper.web.reader import description_html, linkedin_posting
+    from backend.scraper.web.reader import (
+        company_section_html,
+        description_html,
+        linkedin_posting,
+    )
 
     job = db.query(Job).filter(Job.id == job_id).first()
     if not job:
@@ -1557,6 +1561,7 @@ async def get_reader(job_id: str, db: Session = Depends(get_db)):
             job.description_html = body
             db.commit()
     if body:
+        body += company_section_html(job.description)
         return HTMLResponse(
             content=_reader_html(body, "LinkedIn posting"), headers=_READER_CSP
         )

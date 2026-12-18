@@ -122,6 +122,19 @@ def tighten_breaks(body: str) -> str:
     return str(soup)
 
 
+# The heading the extension gives LinkedIn's company block (extension/lib/linkedin_posting.js).
+_COMPANY_SECTION = re.compile(
+    r"^## (?:About the company|À propos de l[’']entreprise)\s*$", re.I | re.M
+)
+
+
+def company_section_html(text: str) -> str:
+    """The company block of a description the extension saved from LinkedIn, or "".
+    LinkedIn's guest page does not have it."""
+    found = list(_COMPANY_SECTION.finditer(text or ""))
+    return (description_html(text[found[-1].start() :]) or "") if found else ""
+
+
 def description_html(text: str) -> str | None:
     """The stored description rendered from Markdown, reduced to the reader's allowed tags."""
     import markdown

@@ -196,3 +196,30 @@ def test_reader_drops_linkedin_paragraph_breaks(client, test_db, guest):
     )
     r = assert_clean(client.get(f"/api/jobs/{job.id}/reader"), 200)
     assert "<p>First.</p><p>Second.</p>" in r.text
+
+
+_EXTENSION_TEXT = (
+    "## À propos de l’offre d’emploi\n\nflat stored text\n\n"
+    "## À propos de l’entreprise\n\nAcme\n\nAcme is a company."
+)
+
+
+def test_linkedin_job_saved_by_the_extension_adds_the_company_section(
+    client, test_db, guest
+):
+    job = _linkedin_job(test_db, description=_EXTENSION_TEXT)
+    r = assert_clean(client.get(f"/api/jobs/{job.id}/reader"), 200)
+    assert "un Chef de Projet Data" in r.text
+    assert "Acme is a company." in r.text
+    assert "flat stored text" not in r.text
+    # rendered from the description each time, not stored with the guest text
+    test_db.refresh(job)
+    assert "Acme is a company." not in job.description_html
+
+
+def test_both_sections_show_when_linkedin_refuses(client, test_db, guest):
+    guest.resp = _Resp("", status_code=429)
+    job = _linkedin_job(test_db, description=_EXTENSION_TEXT)
+    r = assert_clean(client.get(f"/api/jobs/{job.id}/reader"), 200)
+    assert "flat stored text" in r.text
+    assert r.text.count("Acme is a company.") == 1
