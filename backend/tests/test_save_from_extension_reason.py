@@ -178,3 +178,41 @@ async def test_resaving_a_kept_job_reports_saved_true(test_db, _no_h1b):
     assert second["new"] is False
     assert second["saved"] is True
     assert "reason" not in second
+
+
+_WTTJ = "https://www.welcometothejungle.com/fr/companies/hugging-face/jobs/ml-engineer_paris"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "apply_url, stored, kind",
+    [
+        (
+            "https://apply.workable.com/huggingface/j/81B46579FE/",
+            "https://apply.workable.com/huggingface/j/81B46579FE/",
+            "direct",
+        ),
+        ("https://acme.test/careers/1", "https://acme.test/careers/1", "direct"),
+        (_WTTJ + "/apply", None, "board"),
+        ("javascript:alert(1)", None, "board"),
+        ("", None, "board"),
+        (None, None, "board"),
+    ],
+)
+async def test_employer_link_is_kept_only_when_it_leaves_the_boards(
+    test_db, _no_h1b, apply_url, stored, kind
+):
+    from backend.api.routes_jobs import save_from_extension
+
+    _ext_search(test_db)
+    await save_from_extension(
+        {
+            "title": "ML Engineer",
+            "company": "Hugging Face",
+            "url": _WTTJ,
+            "apply_url": apply_url,
+        },
+        db=test_db,
+    )
+    job = test_db.query(Job).one()
+    assert (job.url, job.apply_url, job.link_kind) == (_WTTJ, stored, kind)

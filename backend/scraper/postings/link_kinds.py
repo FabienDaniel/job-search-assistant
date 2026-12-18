@@ -75,6 +75,14 @@ def _on_board(url: str) -> bool:
     return not host or any(_is(host, b) for b in BOARD_HOSTS)
 
 
+def employer_site(url) -> str | None:
+    """`url` unwrapped when it is a web link that leaves the job boards, else None."""
+    plain = unwrap(url or "")
+    if not plain.lower().startswith(("http://", "https://")) or _on_board(plain):
+        return None
+    return plain
+
+
 def link_kind(url, apply_url) -> str:
     """`direct` or `board` for a job's links (see the module docstring)."""
     for link in (apply_url, url):

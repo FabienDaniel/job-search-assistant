@@ -115,14 +115,15 @@ function _extractDescFn() {
   return '';
 }
 
-function _pageTextFn() { return (document.querySelector('main') || document.body).innerText; }
-
-// The posting shown on a LinkedIn jobs page. The generic extractors would return the whole page,
-// with the results list and "Linkedin" as the company.
-const isLinkedInJobs = (url) => hostMatches(url, 'linkedin.com') && new URL(url).pathname.startsWith('/jobs/');
-async function readLinkedInPosting(tabId) {
-  const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: _pageTextFn });
-  return window.__linkedinPosting.parseLinkedInPosting((r && r.result) || '');
+// The posting on a site with a reader of its own (lib/posting_readers.js), else null. The generic
+// extractors would return the whole page there, and the site's name as the company.
+async function readPosting(tab) {
+  const reader = window.__postingReaders.readerFor(tab.url);
+  if (!reader) return null;
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: reader.page });
+    return reader.parse((r && r.result) || '');
+  } catch { return {}; }
 }
 
 // ---- state ----
@@ -347,16 +348,17 @@ async function doSend() {
   const title = $('title').value.trim(), company = $('company').value.trim(), url = state.url.trim();
   if (!title || !company || !url) return;
   state.errHint = ''; state.send = 'sending'; render();
-  let description = '';
+  let description = '', apply_url = '';
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (tab && isLinkedInJobs(tab.url)) description = (await readLinkedInPosting(tab.id)).description.substring(0, 15000);
+    const posting = tab && await readPosting(tab);
+    if (posting) { description = (posting.description || '').substring(0, 15000); apply_url = posting.applyUrl || ''; }
     else if (tab) { const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: _extractDescFn }); if (r && r.result) description = r.result; }
   } catch {}
   try {
     const resp = await fetch(`${state.serverUrl}/api/jobs/save-from-extension`, {
       method: 'POST', headers: apiHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ title, company, url, description }),
+      body: JSON.stringify({ title, company, url, description, apply_url }),
     });
     if (!resp.ok) { await noteIfAccountGone(resp); throw new Error(String(resp.status)); }
     // OPEN-12: a 200 does not mean it reached the feed — the Extension search's
@@ -433,14 +435,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     state.url = tab.url || '';
     try { const u = new URL(state.url); state.host = u.hostname.replace(/^www\./, ''); state.path = (u.pathname + u.search).slice(0, 40); } catch { state.host = state.url.slice(0, 40); }
     if (tab.favIconUrl) { $('favicon').src = tab.favIconUrl; } else { $('favicon').style.background = '#DCE7F3'; }
-    let co = '';
-    if (isLinkedInJobs(state.url)) { try { co = (await readLinkedInPosting(tab.id)).company; } catch {} }
-    else co = detectCompany(state.url);
+    const posting = await readPosting(tab);
+    const co = posting ? posting.company : detectCompany(state.url);
     if (co) $('company').value = co;
     render();
     try {
       const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: _extractTitleFn });
       if (r && r.result) $('title').value = r.result;
+      if (posting && posting.title) $('title').value = posting.title;
     } catch { if (tab.title) $('title').value = tab.title.split(' - ')[0].split(' | ')[0].trim(); }
   }
   render();
