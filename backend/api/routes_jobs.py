@@ -1013,6 +1013,7 @@ async def save_from_extension(body: dict, db: Session = Depends(get_db)):
 
     from backend.analyzer.h1b_checker import check_job_h1b
     from backend.models.db import Search
+    from backend.scraper.postings.link_kinds import employer_site
 
     # str_field answers 400 for a wrongly typed value the same way the blank
     # checks below answer 400 for an empty one (R4-T1-20).
@@ -1020,6 +1021,7 @@ async def save_from_extension(body: dict, db: Session = Depends(get_db)):
     company = str_field(body, "company")
     url = str_field(body, "url")
     description = str_field(body, "description") or None
+    apply_url = employer_site(str_field(body, "apply_url"))
     if not title or not company or not url:
         raise HTTPException(
             status_code=400, detail="title, company, and url are required"
@@ -1113,6 +1115,7 @@ async def save_from_extension(body: dict, db: Session = Depends(get_db)):
         company=company,
         title=title,
         url=url,
+        apply_url=apply_url,
         description=description,
         source="extension",
         search_id=ext_search.id if ext_search else None,
